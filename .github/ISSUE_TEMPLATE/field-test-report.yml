@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thank you for helping validate **OpenGate Studio** on camera hardware!
-        **Reminder:** Never upload Sony firmware binaries (`.DAT`, `.bin`, `.so` from the camera) or full private dump archives containing proprietary strings if unsure—stick to verdict output, `bionz_clip_check.py` JSON, and observed camera behavior.
+        **Clean-Room Policy:** Never upload `.DAT` firmware updaters, `nflasha*` dumps, raw camera RAM dumps (`sessions/camera_private/`), Sony `.so`/`.bin`/`.elf` binaries, or decryption keys. Issues containing proprietary Sony files will be deleted immediately—stick to verdict output, `bionz_clip_check.py` JSON, and observed camera behavior.
 
   - type: dropdown
     id: camera_body

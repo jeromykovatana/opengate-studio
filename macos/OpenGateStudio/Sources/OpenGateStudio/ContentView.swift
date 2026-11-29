@@ -83,6 +83,10 @@ public struct ContentView: View {
             GyroflowPresetsSheetView()
                 .environmentObject(appState)
         }
+        .sheet(isPresented: $appState.showLegalNoticeSheet) {
+            LegalNoticeSheetView()
+                .environmentObject(appState)
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task {
                 await appState.handleAppDidBecomeActive()

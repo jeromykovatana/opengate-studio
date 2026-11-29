@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please do **not** attach Sony firmware files or proprietary binaries.
+        **Clean-Room Policy:** Never attach `.DAT` firmware updaters, `nflasha*` partitions, camera RAM dumps, Sony `.so`/`.bin`/`.elf` binaries, or decryption keys. Issues containing proprietary Sony files will be deleted immediately.
         If the issue happened during USB service mode, include the exact error output and whether `--dry-run` / `--mock-camera` succeeds.
 
   - type: dropdown

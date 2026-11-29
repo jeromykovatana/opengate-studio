@@ -472,7 +472,7 @@ public struct CameraWorkspaceView: View {
 
     private func secondaryActionsRow(stage: CameraWorkflowStage) -> some View {
         let experimentalActive = appState.selectedPacks.contains(where: {
-            ["hdmi32", "high_bitrate", "xavc_si", "fx3_playback"].contains($0)
+            ["raster_2560", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "hdmi32", "high_bitrate", "xavc_si", "fx3_playback"].contains($0)
         })
 
         return HStack(spacing: 12) {
@@ -509,6 +509,11 @@ public struct CameraWorkspaceView: View {
                 Task { await appState.runPreflight() }
             }
             .disabled(appState.isRunningPreflight || appState.isLiveSessionActive)
+
+            Button("Capture Read-Only RAM Dump") {
+                Task { await appState.runDump() }
+            }
+            .disabled(appState.offlineMockCamera || appState.isRunningPreflight || appState.isLiveSessionActive)
 
             Button("Step-by-Step Apply + Movie Dump") {
                 Task { await appState.runLegacyStepByStepApply() }
@@ -685,8 +690,13 @@ public struct CameraWorkspaceView: View {
     }
 
     private var visibleModularPackIds: [String] {
-        AppState.modularPackOrder.filter { packId in
-            packId != "fx3_playback" || appState.selectedBody?.packs[packId] != nil
+        let bodyExclusive: Set<String> = ["fx3_playback", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma"]
+        let isBionzX = appState.selectedBodyId == "a7c_203" || appState.selectedBodyId == "zve10_203"
+        return AppState.modularPackOrder.filter { packId in
+            if isBionzX, let packs = appState.selectedBody?.packs {
+                return packs[packId] != nil
+            }
+            return !bodyExclusive.contains(packId) || appState.selectedBody?.packs[packId] != nil
         }
     }
 
@@ -786,6 +796,13 @@ public struct CameraWorkspaceView: View {
                 Text("Test one normal 16:9 clip first. If an open-gate clip shows Unable to Display, do NOT retry Playback.")
                     .font(.caption)
                     .foregroundStyle(.orange)
+                    .padding(.leading, 36)
+            }
+
+            if packId == "scinetone_gamma" {
+                Text("Select a Picture Profile with Gamma = Cine1 on the a7C to shoot with the injected S-Cinetone transfer curve.")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
                     .padding(.leading, 36)
             }
         }

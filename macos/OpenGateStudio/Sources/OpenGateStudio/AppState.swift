@@ -286,12 +286,19 @@ public final class AppState: ObservableObject {
 
     // One-time Express safety consent & passive USB detection
     public static let expressSafetyTermsDefaultsKey = "og.acceptedExpressSafetyTermsV1"
+    public static let legalNoticeDefaultsKey = "opengate.acceptedLegalNotice.v1"
     private let userDefaults: UserDefaults
     @Published public var hasAcceptedExpressSafetyTerms: Bool {
         didSet {
             userDefaults.set(hasAcceptedExpressSafetyTerms, forKey: Self.expressSafetyTermsDefaultsKey)
         }
     }
+    @Published public var hasAcceptedLegalNotice: Bool {
+        didSet {
+            userDefaults.set(hasAcceptedLegalNotice, forKey: Self.legalNoticeDefaultsKey)
+        }
+    }
+    @Published public var showLegalNoticeSheet: Bool = false
     @Published public var detectedUsbCamera: DetectedUsbCameraResult?
     @Published public var isDetectingUsbCamera: Bool = false
 
@@ -391,6 +398,9 @@ public final class AppState: ObservableObject {
 
     public static let modularPackOrder: [String] = [
         "mp4_3x2",
+        "dfe_diag_guard",
+        "movie_nr_off",
+        "scinetone_gamma",
         "raster_2560",
         "screen_3x2",
         "hdmi32",
@@ -406,6 +416,7 @@ public final class AppState: ObservableObject {
     ) {
         self.userDefaults = userDefaults
         self.hasAcceptedExpressSafetyTerms = userDefaults.bool(forKey: Self.expressSafetyTermsDefaultsKey)
+        self.hasAcceptedLegalNotice = userDefaults.bool(forKey: Self.legalNoticeDefaultsKey)
 
         if let sessionDirectory {
             self.sessionDir = sessionDirectory
@@ -643,12 +654,20 @@ public final class AppState: ObservableObject {
         await runPreflight()
     }
 
+    public func acceptLegalNotice() {
+        hasAcceptedLegalNotice = true
+        showLegalNoticeSheet = false
+    }
+
     public func bootstrapIfNeeded() async {
         guard bodies.isEmpty else { return }
         await loadBodies()
         await verifyPins()
         await refreshDetectedUsbCamera()
         startUsbWatcherIfNeeded()
+        if !hasAcceptedLegalNotice && activeLiveSession == nil {
+            showLegalNoticeSheet = true
+        }
     }
 
     public func retryLocateBridge() async {
@@ -792,6 +811,22 @@ public final class AppState: ObservableObject {
         }
     }
 
+    public func runDump() async {
+        guard bridge != nil else { return }
+        stepperError = nil
+
+        if offlineMockCamera {
+            stepperError = "Read-Only RAM Dump requires Live USB Mode (not available in Offline Mock Simulation)."
+            return
+        }
+
+        guard pinResult == nil || pinsVerifiedForAllOrSelected else {
+            stepperError = "Cannot start Live USB RAM dump: SHA-256 kit pin verification failed. Open Diagnostics -> Kit Integrity to inspect."
+            return
+        }
+        presentLiveSession(action: .dump)
+    }
+
     public func applySelectedPacks() async {
         guard let bridge, isApplyUnlocked else { return }
         stepperError = nil
@@ -866,7 +901,7 @@ public final class AppState: ObservableObject {
                 return
             }
             presentLiveSession(action: .expressApply)
-            if hasAcceptedExpressSafetyTerms && (StudioBridge.canRunPasswordlessSudo() || useSystemAuthDialog) {
+            if hasAcceptedLegalNotice && hasAcceptedExpressSafetyTerms && (StudioBridge.canRunPasswordlessSudo() || useSystemAuthDialog) {
                 await authorizeAndStartLiveSession()
             }
             return
@@ -919,7 +954,7 @@ public final class AppState: ObservableObject {
                 return
             }
             presentLiveSession(action: .expressPutback)
-            if hasAcceptedExpressSafetyTerms && (StudioBridge.canRunPasswordlessSudo() || useSystemAuthDialog) {
+            if hasAcceptedLegalNotice && hasAcceptedExpressSafetyTerms && (StudioBridge.canRunPasswordlessSudo() || useSystemAuthDialog) {
                 await authorizeAndStartLiveSession()
             }
             return
@@ -1866,7 +1901,9 @@ public final class AppState: ObservableObject {
 
     private func estimateStepsPreview(for action: LiveCommandAction, packs: [String]) -> [String] {
         switch action {
-        case .preflight, .dump:
+        case .preflight:
+            return ["CHECK (Read-Only)"]
+        case .dump:
             return ["DUMP (Read-Only)"]
         case .apply:
             guard let body = selectedBody else {

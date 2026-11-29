@@ -28,6 +28,12 @@ struct OpenGateStudioApp: App {
         }
         .defaultSize(width: 1040, height: 720)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Legal, Warranty & Licenses…") {
+                    appState.showLegalNoticeSheet = true
+                }
+            }
+
             CommandMenu("Camera") {
                 Button("Camera Setup Guide…") {
                     appState.showSetupGuideSheet = true

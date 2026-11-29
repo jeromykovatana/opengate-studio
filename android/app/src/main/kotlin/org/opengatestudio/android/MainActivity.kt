@@ -534,7 +534,7 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                             }
                         )
                         Text(
-                            text = "FW ${selectedBody.firmware} · Volatile RAM only (battery >= 10s resets)",
+                            text = "FW ${selectedBody.firmware} · Volatile RAM only, AS-IS at my own risk (may affect warranty; >=10s battery pull resets)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -991,9 +991,22 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
+                        Text(
+                            text = "Legal & Licenses: Independent open-source tool (GPL-3.0-or-later; includes MIT sony-pmca-re). Not affiliated with or endorsed by Sony Group Corporation. Provided AS-IS at your sole risk; USB service mode may affect manufacturer warranty.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
+
+            Text(
+                text = "OpenGate Studio · Independent open-source tool (GPL-3.0 / MIT). Not affiliated with Sony. Provided AS-IS at your sole risk.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
     }
 }

@@ -121,7 +121,7 @@ bash scripts/package_release.sh --version v0.3.1-alpha --apk android/app/build/o
 *(Pass `APPLE_DEVELOPER_ID_APP` and `APPLE_NOTARY_PROFILE` in the environment for a notarized archive. Pass `--apk <path>` to copy the Android debug/release APK into `dist/OpenGate-Field-Companion-<version>-debug.apk` and include it in `dist/SHA256SUMS.txt`.)*
 
 This produces:
-- `dist/Sony-OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip`
+- `dist/OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip`
 - `dist/OpenGate-Field-Companion-v0.3.1-alpha-debug.apk` *(when `--apk` is passed)*
 - `dist/SHA256SUMS.txt`
 
@@ -130,11 +130,11 @@ This produces:
 
 ### Staged Archive Contents & Exclusions
 
-The release `.zip` unpacks to `Sony-OpenGate-Studio-<version>-macos-arm64/` containing:
+The release `.zip` unpacks to `OpenGate-Studio-<version>-macos-arm64/` containing:
 - `OpenGate Studio.app`
 - `cli/`, `kits/`, `presets/`, `transport/`, `scripts/`
 - `macos/run_live_inapp.sh`, `macos/run_live_terminal.sh`
-- `requirements.txt`, `requirements-build.txt`, `setup_and_open_mac.command`, `README.md`, `docs/`, `LICENSE`
+- `requirements.txt`, `requirements-build.txt`, `setup_and_open_mac.command`, `README.md`, `docs/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
 
 Explicitly excluded from staging:
 - `.git/`, `.venv/`, `.DS_Store`, `__pycache__/`, `*.pyc`, `*.pyo`, `dist/`, `.build/`, `sessions/`, `camera_private/`, `*.log`
@@ -144,22 +144,22 @@ Explicitly excluded from staging:
 ## 4. Checksum Verification (`SHA256SUMS.txt`)
 
 `dist/SHA256SUMS.txt` contains **96 SHA-256 entries** (or **97 entries** when `--apk` is passed):
-1. `Sony-OpenGate-Studio-<version>-macos-arm64.zip` (1 archive)
+1. `OpenGate-Studio-<version>-macos-arm64.zip` (1 archive)
 2. `OpenGate-Field-Companion-<version>-debug.apk` (1 Android companion APK, when `--apk` is passed)
 3. `kits/<body_id>/manifest.json` (5 manifests: `a7c_203`, `a7s3_501`, `fx3_702`, `zve10_203`, `zve1_202`)
 4. `kits/<body_id>/*.so` (90 helper binaries)
 
 ### Verifying the Downloaded Archive
 
-In the directory containing both `Sony-OpenGate-Studio-<version>-macos-arm64.zip` and `SHA256SUMS.txt`:
+In the directory containing both `OpenGate-Studio-<version>-macos-arm64.zip` and `SHA256SUMS.txt`:
 
 ```bash
-grep "Sony-OpenGate-Studio-" SHA256SUMS.txt | shasum -a 256 -c -
+grep "OpenGate-Studio-" SHA256SUMS.txt | shasum -a 256 -c -
 ```
 
 ### Verifying Extracted Kit Manifests & `.so` Helpers
 
-Inside the extracted `Sony-OpenGate-Studio-<version>-macos-arm64/` directory:
+Inside the extracted `OpenGate-Studio-<version>-macos-arm64/` directory:
 
 ```bash
 grep "^[0-9a-f]*  kits/" ../SHA256SUMS.txt | shasum -a 256 -c -
@@ -179,7 +179,7 @@ python3 cli/studio_cli.py verify-pins --json
 3. Create and publish the GitHub pre-release (never mark alpha builds as latest production):
    ```bash
    gh release create v0.3.1-alpha \
-     dist/Sony-OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip \
+     dist/OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip \
      dist/OpenGate-Field-Companion-v0.3.1-alpha-debug.apk \
      dist/SHA256SUMS.txt \
      --prerelease \

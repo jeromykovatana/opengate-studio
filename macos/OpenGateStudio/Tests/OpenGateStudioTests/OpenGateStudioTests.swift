@@ -1185,6 +1185,78 @@ struct OpenGateStudioTests {
         #expect(osascriptUsb.hasSuffix(" (macOS blocked AppleScript USB access; use Direct sudo Password in the sheet and retry)"))
     }
 
+    @Test("a7c_203 exposes dfe_diag_guard, movie_nr_off, scinetone_gamma and supports dry-run dump")
+    func testA7cOptionalPacksAndDryRunDump() async throws {
+        let sessionDir = try makeTempDir(prefix: "ogs-a7c-packs-dump")
+        defer { try? FileManager.default.removeItem(at: sessionDir) }
+        let bridge = try makeBridge(sessionDir: sessionDir)
+
+        let (bodiesRes, _) = try await bridge.listBodies()
+        let a7c = try #require(bodiesRes.bodies.first(where: { $0.bodyId == "a7c_203" }))
+        #expect(a7c.packs["dfe_diag_guard"]?.applySteps == ["S1"])
+        #expect(a7c.packs["dfe_diag_guard"]?.putbackSteps == ["S2"])
+        #expect(a7c.packs["movie_nr_off"]?.applySteps == ["M1"])
+        #expect(a7c.packs["movie_nr_off"]?.putbackSteps == ["M2"])
+        #expect(a7c.packs["scinetone_gamma"]?.applySteps == ["C1"])
+        #expect(a7c.packs["scinetone_gamma"]?.putbackSteps == ["C2"])
+        #expect(a7c.packs["raster_2560"]?.applySteps == ["L16", "L19"])
+
+        for otherId in ["zve10_203", "zve1_202", "a7s3_501", "fx3_702"] {
+            let other = try #require(bodiesRes.bodies.first(where: { $0.bodyId == otherId }))
+            #expect(other.packs["dfe_diag_guard"] == nil)
+            #expect(other.packs["movie_nr_off"] == nil)
+            #expect(other.packs["scinetone_gamma"] == nil)
+        }
+
+        let (stock, _) = try await bridge.preflight(
+            bodyId: "a7c_203",
+            mockCamera: true,
+            mockState: .stock,
+            sessionDir: sessionDir
+        )
+        #expect(stock.ok == true)
+        #expect(stock.ready == true)
+
+        let optionalPacks = ["dfe_diag_guard", "movie_nr_off", "scinetone_gamma"]
+        let (applied, _) = try await bridge.apply(
+            bodyId: "a7c_203",
+            packs: optionalPacks,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(applied.ok == true)
+        #expect(applied.stepsRun.map(\.step) == ["L5", "S1", "M1", "C1"])
+        #expect(applied.closingDumpVerdict.contains("VERDICT READY"))
+
+        let (putback, _) = try await bridge.putback(
+            bodyId: "a7c_203",
+            packs: optionalPacks,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(putback.ok == true)
+        #expect(putback.stepsRun.map(\.step) == ["C2", "M2", "S2", "L6"])
+        #expect(putback.state == "stock")
+
+        let (handle, task) = bridge.startLiveInAppRun(
+            action: .dump,
+            bodyId: "a7c_203",
+            firmwareConfirmed: "2.03",
+            confirmVolatileRam: false,
+            sessionDir: sessionDir,
+            dryRunSimulate: true,
+            noMovieSession: false,
+            onEvent: { _ in },
+            onLogChunk: { _ in }
+        )
+        defer { try? FileManager.default.removeItem(at: handle.runDirectory) }
+
+        let dumpResult = try await task.value
+        #expect(dumpResult.exitCode == 0)
+        #expect(dumpResult.events.last?.type == "complete")
+        #expect(dumpResult.events.last?.ready == true)
+    }
+
     private func generate57KClipFixture(repoRoot: URL, mp4URL: URL, xmlURL: URL) throws {
         let script = """
         import pathlib, sys

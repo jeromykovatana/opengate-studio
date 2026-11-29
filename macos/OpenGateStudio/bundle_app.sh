@@ -52,6 +52,36 @@ if [[ -f "$SCRIPT_DIR/Resources/AppIcon.icns" ]]; then
     cp "$SCRIPT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
+REPO_ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+for legal_doc in LICENSE THIRD_PARTY_NOTICES.md; do
+    if [[ -f "$REPO_ROOT_DIR/$legal_doc" ]]; then
+        cp "$REPO_ROOT_DIR/$legal_doc" "$RESOURCES_DIR/$legal_doc"
+    fi
+done
+
+cat > "$RESOURCES_DIR/Credits.html" << 'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; line-height: 1.45; color: #333; margin: 8px; }
+  p { margin: 0 0 8px 0; }
+  a { color: #0066cc; }
+</style>
+</head>
+<body>
+<p><strong>Independent Open-Source Project — Not Affiliated with Sony</strong><br>
+OpenGate Studio is not affiliated with, endorsed by, sponsored by, or authorized by Sony Group Corporation. Sony, Alpha, Cinema Line, FX3, a7S, a7C, ZV-E1, ZV-E10, BIONZ XR, and XAVC are trademarks of Sony Group Corporation.</p>
+<p><strong>Volatile RAM Only · No Warranty</strong><br>
+Provided AS-IS under GPL-3.0-or-later without warranty of any kind. Entering USB service mode is at the camera owner's sole risk and may affect manufacturer warranty coverage.</p>
+<p><strong>Open-Source Licenses &amp; Corresponding Source</strong><br>
+Licensed under GNU GPL-3.0-or-later. Includes MIT-licensed components from <em>ma1co/Sony-PMCA-RE</em>. See bundled <code>LICENSE</code> and <code>THIRD_PARTY_NOTICES.md</code>.<br>
+Source: <a href="https://github.com/jeromykovatana/opengate-studio">https://github.com/jeromykovatana/opengate-studio</a></p>
+</body>
+</html>
+EOF
+
 cat > "$CONTENTS_DIR/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -81,6 +111,8 @@ cat > "$CONTENTS_DIR/Info.plist" << EOF
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Licensed under GPL-3.0-or-later. Independent project; not affiliated with Sony Group Corporation.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
 </dict>
@@ -93,6 +125,8 @@ cat > "$RESOURCES_DIR/StudioMetadata.json" << EOF
   "version": "${BUNDLE_SHORT_VERSION}",
   "license": "GPL-3.0-or-later",
   "mode": "volatile-ram-only",
+  "source_repository": "https://github.com/jeromykovatana/opengate-studio",
+  "non_affiliation": "Independent project; not affiliated with or endorsed by Sony Group Corporation.",
   "supported_bodies": ["zve1_202", "a7s3_501", "fx3_702", "a7c_203", "zve10_203"]
 }
 EOF

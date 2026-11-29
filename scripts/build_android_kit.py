@@ -103,6 +103,11 @@ def collect_android_kit_entries(repo_root: Path = REPO_ROOT) -> list[tuple[str, 
         for py_file in sorted(android_py_dir.glob("*.py")):
             entries[f"android_runtime/opengate_android/{py_file.name}"] = py_file
 
+    for legal_name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        legal_path = repo_root / legal_name
+        if legal_path.is_file():
+            entries[legal_name] = legal_path
+
     missing = [arc for arc, src in entries.items() if not src.is_file()]
     if missing:
         raise FileNotFoundError(f"Missing files for Android kit: {missing}")

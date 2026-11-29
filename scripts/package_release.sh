@@ -111,7 +111,7 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
     exit 1
 fi
 
-RELEASE_STEM="Sony-OpenGate-Studio-${VERSION}-macos-arm64"
+RELEASE_STEM="OpenGate-Studio-${VERSION}-macos-arm64"
 ZIP_NAME="${RELEASE_STEM}.zip"
 APK_NAME="OpenGate-Field-Companion-${VERSION}-debug.apk"
 
@@ -214,7 +214,7 @@ for script_path in "${LIVE_SCRIPTS[@]}"; do
     cp -p "$script_path" "$STAGE_DIR/macos/"
 done
 
-for file_name in requirements.txt requirements-build.txt setup_and_open_mac.command README.md LICENSE; do
+for file_name in requirements.txt requirements-build.txt setup_and_open_mac.command README.md LICENSE THIRD_PARTY_NOTICES.md; do
     if [[ ! -f "$REPO_ROOT/$file_name" ]]; then
         echo "ERROR: Required runtime file missing: $file_name" >&2
         exit 1

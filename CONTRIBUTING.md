@@ -12,6 +12,13 @@ All pull requests are automatically checked by `scripts/verify_clean_room.py` in
 4. **Zero Paid DRM Bypasses:** Paid Sony license checks (`CUSTOM_GRID`, `C2PA`, `DIGITAL_SIGNATURE`, paid regional `DCI4K_24P`/`4K120P`) are strictly excluded.
 5. **Reproducible Helper Binaries:** Any `.so` helpers in `kits/` must be compiled cleanly with `ziglang 0.13.0` (`clang version 18.1.6`), export only allowed symbols, and have updated SHA-256 pins in `kits/<body_id>/manifest.json`.
 
+## Contributor License & Clean-Room Attestation
+
+By submitting a pull request to **OpenGate Studio**, you certify and agree that:
+
+1. **Original Clean-Room Work:** Your contribution is your original work (or properly attributed permissive/GPL-compatible open-source code) and contains **zero** Sony proprietary binaries, firmware excerpts, or decryption keys.
+2. **GPL-3.0-or-later + Platform Store Distribution Permission:** You license your contribution under **`GPL-3.0-or-later`** (`LICENSE`), and you also grant the project maintainers a perpetual, worldwide, non-exclusive, royalty-free right to package, sign, and distribute your contribution as part of **OpenGate Studio** through platform software distribution channels (such as the Apple App Store or Google Play) where platform terms apply alongside the open-source distribution.
+
 ## Local Verification Before Opening a PR
 
 Run the full offline verification suite from the repo root:

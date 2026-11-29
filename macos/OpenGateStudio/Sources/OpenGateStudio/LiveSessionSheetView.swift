@@ -5,6 +5,7 @@ public struct LiveSessionSheetView: View {
     @EnvironmentObject private var appState: AppState
     @State private var pulseActive: Bool = false
     @State private var showConfirmAdvanced: Bool = false
+    @State private var showLegalSheetInSession: Bool = false
     @State private var sudoPassword: String = ""
     @State private var isSudoCached: Bool = false
 
@@ -39,6 +40,10 @@ public struct LiveSessionSheetView: View {
                 }
                 .onDisappear {
                     sudoPassword = ""
+                }
+                .sheet(isPresented: $showLegalSheetInSession) {
+                    LegalNoticeSheetView()
+                        .environmentObject(appState)
                 }
             } else {
                 EmptyView()
@@ -460,6 +465,21 @@ public struct LiveSessionSheetView: View {
 
                 Divider()
 
+                if !appState.hasAcceptedLegalNotice {
+                    VStack(alignment: .leading, spacing: 8) {
+                        StudioCallout(
+                            icon: "exclamationmark.shield.fill",
+                            color: .orange,
+                            title: "Accept Legal & Warranty Risk Notice First",
+                            detail: "OpenGate Studio is independent GPL-3.0 software (not affiliated with Sony), provided AS-IS at your own risk."
+                        )
+                        Button("Review & Accept Risk Notice…") {
+                            showLegalSheetInSession = true
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+
                 inlineAdminAuthSection(session)
 
                 Button {
@@ -471,7 +491,12 @@ public struct LiveSessionSheetView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(actionAccent(for: session.action))
                 .controlSize(.large)
-                .disabled(!session.canAuthorizeAndStart || missingPassword)
+                .disabled(!appState.hasAcceptedLegalNotice || !session.canAuthorizeAndStart || missingPassword)
+
+                Text("Independent open-source tool (GPL-3.0 / MIT sony-pmca-re); not affiliated with Sony. Provided AS-IS at your sole risk; USB service mode may affect warranty.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 HStack(alignment: .top) {
                     DisclosureGroup("Planned Steps (\(session.estimatedStepsPreview.count))", isExpanded: $showConfirmAdvanced) {
@@ -741,10 +766,14 @@ public struct LiveSessionSheetView: View {
                 return isReady
                     ? "Open-Gate 3:2 Active — Unplug USB-C, Switch to Movie (24p/25p/30p) & Shoot!"
                     : "Express Apply Completed — Verification Needs Review"
-            case .preflight, .dump:
+            case .preflight:
                 return isReady
                     ? "Camera Verified Clean RAM — Ready to Apply"
                     : "Preflight Blocked — Camera Not Ready"
+            case .dump:
+                return isReady
+                    ? "Read-Only RAM Dump Saved"
+                    : "RAM Dump Completed — Camera Not in Stock State"
             case .putback, .expressPutback:
                 return isReady
                     ? "Camera Restored & Verified Stock RAM"
@@ -758,10 +787,14 @@ public struct LiveSessionSheetView: View {
                 return isReady
                     ? "Keep the camera ON while shooting 24p / 25p / 30p open-gate clips. Pull battery >= 10s anytime to return to stock."
                     : (session.completionVerdict ?? "Check the closing verification verdict before recording.")
-            case .preflight, .dump:
+            case .preflight:
                 return isReady
                     ? "You can now apply Open-Gate 3:2 in the Camera workspace."
                     : "Pull the battery for >= 10 seconds to clear residual RAM state, then run Read-Only Check again."
+            case .dump:
+                return isReady
+                    ? "Diagnostic RAM pages and camlog snapshot saved to sessions/camera_private/ (0 bytes written to camera)."
+                    : (session.completionVerdict ?? "Diagnostic snapshot saved. Pull battery >= 10s if you want clean stock RAM before applying.")
             case .putback, .expressPutback:
                 return isReady
                     ? "Volatile RAM patches were reversed and verified back to stock state."

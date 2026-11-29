@@ -260,7 +260,9 @@ public struct ModularPackDescriptor: Identifiable {
         switch packId {
         case "core_open_gate":
             let coreSubtitle: String
-            if bodyId == "a7c_203" || bodyId == "zve10_203" {
+            if bodyId == "a7c_203" {
+                coreSubtitle = "Enables DFE-matched 3:2 open-gate readout (+92 lines, NTSC/PAL auto-detect) squeezed into 3840x2160 XAVC S 4K."
+            } else if bodyId == "zve10_203" {
                 coreSubtitle = "Enables full 6000x4000 3:2 sensor readout squeezed into 3840x2160 XAVC S 4K (1.185x post vertical de-squeeze)."
             } else {
                 coreSubtitle = "Enables 3840x2560 full-sensor 3:2 readout in volatile RAM."
@@ -271,6 +273,30 @@ public struct ModularPackDescriptor: Identifiable {
                 subtitle: coreSubtitle,
                 icon: "camera.aperture",
                 tier: .recommended
+            )
+        case "dfe_diag_guard":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "DFE Refresh Guard & Logging",
+                subtitle: "Standalone S-Ele Refresh norestart (.text branch) and DrvSgc0Start DFE diagnostic logging (0x0f) in volatile RAM (already bundled inside Open-Gate Core).",
+                icon: "stethoscope",
+                tier: .untestedHardware
+            )
+        case "movie_nr_off":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Movie Noise Reduction Off",
+                subtitle: "Bypasses CAMNRMOV Y/C noise reduction across all ISOs in volatile RAM.",
+                icon: "wand.and.stars",
+                tier: .untestedHardware
+            )
+        case "scinetone_gamma":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "S-Cinetone Gamma (PP Cine1)",
+                subtitle: "Loads a clean-room analytic 1025-entry S-Cinetone transfer curve into Picture Profile Cine1 (Bank 0/1) in volatile RAM.",
+                icon: "paintpalette",
+                tier: .untestedHardware
             )
         case "raster_2560":
             return ModularPackDescriptor(

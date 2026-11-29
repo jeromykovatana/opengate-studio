@@ -202,6 +202,16 @@ def verify_clean_room(root: Path = REPO_ROOT) -> dict[str, Any]:
             for label, pat in FORBIDDEN_CODE_PATTERNS:
                 if pat.search(text):
                     errors.append(f"{rel}: forbidden clean-room pattern ({label})")
+            if path.suffix.lower() == ".h" and len(rel_parts_lower) >= 2 and rel_parts_lower[0] == "src":
+                for m in re.finditer(r"\bu8\s+(?:stock|changed|bytes)\[(\d+)\]", text):
+                    if int(m.group(1)) > 64:
+                        errors.append(f"{rel}: guard/patch byte slice [{m.group(1)}] exceeds 64-byte clean-room cap")
+                for m in re.finditer(r"([A-Za-z0-9_]+(?:\[[^\]]*\])*)\s*=\s*\{([^{}]+)\}", text):
+                    inner = m.group(2).strip()
+                    if re.fullmatch(r"(?:0x[0-9a-fA-F]+|\d+)(?:\s*,\s*(?:0x[0-9a-fA-F]+|\d+))+", inner):
+                        count = inner.count(",") + 1
+                        if count > 8192:
+                            errors.append(f"{rel}: numeric array {m.group(1)} ({count} items) exceeds 8192-byte clean-room cap")
 
     pmca_root = root / "transport" / "third_party" / "sony-pmca-re"
     if not pmca_root.is_dir():
