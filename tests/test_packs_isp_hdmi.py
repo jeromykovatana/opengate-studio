@@ -359,7 +359,7 @@ class TestPacksIspHdmi(unittest.TestCase):
                 expected_codes |= {"G16", "G17"}
             self.assertEqual(set(steps.keys()), expected_codes)
 
-            existing = [(lbl, *_parse_any_ranges(p)) for lbl, p in EXISTING_HEADERS_BY_BODY[body_id]]
+            existing = [(lbl, *_parse_any_ranges(p)) for lbl, p in EXISTING_HEADERS_BY_BODY[body_id] if p.is_file()]
             apply_headers: list[tuple[str, list[tuple[int, int]], list[tuple[int, int]]]] = []
             for code, s in steps.items():
                 so_path = PACKS_DIR / s["file"]

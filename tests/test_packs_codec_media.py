@@ -26,6 +26,16 @@ except ImportError:  # pragma: no cover
     uc = None
     c = None
 
+
+def _has_zig() -> bool:
+    if shutil.which("zig"):
+        return True
+    try:
+        import ziglang  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE_ROOT = REPO_ROOT.parent
 PACKS_DIR = REPO_ROOT / "src" / "packs_codec_media"
@@ -928,34 +938,35 @@ class PacksCodecMediaTests(unittest.TestCase):
                             f"{body_id} J19 0x{off:x}..0x{off+ln:x} overlaps {label} 0x{e0:x}..0x{e1:x}",
                         )
 
-        # Verify --build-only produces byte-for-byte identical J19/J20 ELF binaries
-        with tempfile.TemporaryDirectory() as tmp:
-            tdir = Path(tmp)
-            for fn in ("pal25_hevc_422.c", "gen_pal25_hevc_422.py"):
-                shutil.copy2(PACKS_DIR / fn, tdir / fn)
-            for hp in headers:
-                shutil.copy2(hp, tdir / hp.name)
-            (tdir / "src" / "common").mkdir(parents=True)
-            shutil.copy2(COMMON_DIR / "reloc_guard.py", tdir / "src" / "common" / "reloc_guard.py")
-            # Place script at src/packs_codec_media/ inside tmp mirror so parents[1] resolves cleanly
-            sub_packs = tdir / "src" / "packs_codec_media"
-            sub_packs.mkdir(parents=True)
-            for fn in ("pal25_hevc_422.c", "gen_pal25_hevc_422.py"):
-                shutil.move(str(tdir / fn), str(sub_packs / fn))
-            for hp in headers:
-                shutil.move(str(tdir / hp.name), str(sub_packs / hp.name))
-            subprocess.run(
-                [sys.executable, str(sub_packs / "gen_pal25_hevc_422.py"), "--python", sys.executable, "--build-only"],
-                check=True,
-                capture_output=True,
-            )
-            re_man = json.loads((sub_packs / "manifest_pal25_422.json").read_text(encoding="utf8"))
-            for body_id in ("fx3_702", "a7s3_501", "zve1_202"):
-                for step in ("J19", "J20"):
-                    self.assertEqual(
-                        re_man["bodies"][body_id]["steps"][step]["sha256"],
-                        man["bodies"][body_id]["steps"][step]["sha256"],
-                    )
+        # Verify --build-only produces byte-for-byte identical J19/J20 ELF binaries (when ziglang is available)
+        if _has_zig():
+            with tempfile.TemporaryDirectory() as tmp:
+                tdir = Path(tmp)
+                for fn in ("pal25_hevc_422.c", "gen_pal25_hevc_422.py"):
+                    shutil.copy2(PACKS_DIR / fn, tdir / fn)
+                for hp in headers:
+                    shutil.copy2(hp, tdir / hp.name)
+                (tdir / "src" / "common").mkdir(parents=True)
+                shutil.copy2(COMMON_DIR / "reloc_guard.py", tdir / "src" / "common" / "reloc_guard.py")
+                # Place script at src/packs_codec_media/ inside tmp mirror so parents[1] resolves cleanly
+                sub_packs = tdir / "src" / "packs_codec_media"
+                sub_packs.mkdir(parents=True)
+                for fn in ("pal25_hevc_422.c", "gen_pal25_hevc_422.py"):
+                    shutil.move(str(tdir / fn), str(sub_packs / fn))
+                for hp in headers:
+                    shutil.move(str(tdir / hp.name), str(sub_packs / hp.name))
+                subprocess.run(
+                    [sys.executable, str(sub_packs / "gen_pal25_hevc_422.py"), "--python", sys.executable, "--build-only"],
+                    check=True,
+                    capture_output=True,
+                )
+                re_man = json.loads((sub_packs / "manifest_pal25_422.json").read_text(encoding="utf8"))
+                for body_id in ("fx3_702", "a7s3_501", "zve1_202"):
+                    for step in ("J19", "J20"):
+                        self.assertEqual(
+                            re_man["bodies"][body_id]["steps"][step]["sha256"],
+                            man["bodies"][body_id]["steps"][step]["sha256"],
+                        )
 
     @unittest.skipIf(uc is None, "unicorn required for AArch64 emulation")
     def test_pal25_hevc_422_unicorn_apply_idempotence_putback_refusal_rollback(self) -> None:

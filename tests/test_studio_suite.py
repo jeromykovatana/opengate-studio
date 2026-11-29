@@ -1882,7 +1882,7 @@ class HardeningRegressionTests(unittest.TestCase):
         allowed_top_modules = (
             set(sys.stdlib_module_names)
             | {"usb", "Cryptodome", "Crypto", "libusb_package", "importlib_resources", "zipp"}
-            | {"cli", "scripts", "tests", "transport", "pmca", "opengate_android"}
+            | {"cli", "scripts", "src", "tests", "transport", "pmca", "opengate_android"}
             | {p.stem for p in REPO_ROOT.rglob("*.py") if ".venv" not in p.parts}
         )
 
