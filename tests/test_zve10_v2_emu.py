@@ -131,10 +131,50 @@ def _parse_elf32_arm(blob: bytes) -> dict[str, Any]:
     }
 
 
+def _is_arm32_fp_simd_word(w: int) -> bool:
+    """Pure-Python ARM32 instruction word detector for VFP (CP10/CP11) and NEON."""
+    top8 = (w >> 24) & 0xFF
+    cond = (w >> 28) & 0xF
+    if ((w >> 25) & 0x7) in (0b110, 0b111) and ((w >> 24) & 0xF) != 0xF:
+        if ((w >> 8) & 0xF) in (10, 11):
+            return True
+    if cond == 0xF:
+        if top8 in (0xF2, 0xF3) or (w & 0xFF100000) == 0xF4000000:
+            return True
+    return False
+
+
 class TestZve10V2BinaryGate(unittest.TestCase):
     def test_manifest_elf32_clang18_and_zero_fp_simd_disassembly(self) -> None:
-        from capstone import CS_ARCH_ARM, CS_MODE_ARM, Cs
-        import capstone.arm_const as ac
+        self.assertTrue(_is_arm32_fp_simd_word(0xEE000A10))   # vmov s0, r0
+        self.assertTrue(_is_arm32_fp_simd_word(0xF2000D40))   # vadd.f32 q0, q0, q0
+        self.assertTrue(_is_arm32_fp_simd_word(0xF420070F))   # vld1.8 {d0}, [r0]
+        self.assertFalse(_is_arm32_fp_simd_word(0xE3A00000))  # mov r0, #0
+        self.assertFalse(_is_arm32_fp_simd_word(0xEF000000))  # svc #0
+
+        try:
+            from capstone import CS_ARCH_ARM, CS_MODE_ARM, Cs
+            import capstone.arm_const as ac
+        except ImportError:
+            cs = None
+            fp_groups: set[int] = set()
+        else:
+            cs = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+            cs.detail = True
+            cs.skipdata = True
+            fp_groups = {
+                getattr(ac, name)
+                for name in (
+                    "ARM_GRP_VFP2",
+                    "ARM_GRP_VFP3",
+                    "ARM_GRP_VFP4",
+                    "ARM_GRP_NEON",
+                    "ARM_GRP_DPVFP",
+                    "ARM_GRP_FPVMLX",
+                    "ARM_GRP_FPARMV8",
+                )
+                if hasattr(ac, name)
+            }
 
         man = json.loads((KIT_DIR / "manifest.json").read_text(encoding="utf8"))
         self.assertIs(man["persistent_writes"], False)
@@ -147,22 +187,6 @@ class TestZve10V2BinaryGate(unittest.TestCase):
         entries: list[tuple[str, dict[str, Any]]] = list(man["readonly"].items()) + list(man["steps"].items())
         self.assertEqual(sorted(v["file"] for _, v in entries), sorted(EXPECTED_HELPERS))
 
-        cs = Cs(CS_ARCH_ARM, CS_MODE_ARM)
-        cs.detail = True
-        cs.skipdata = True
-        fp_groups = {
-            getattr(ac, name)
-            for name in (
-                "ARM_GRP_VFP2",
-                "ARM_GRP_VFP3",
-                "ARM_GRP_VFP4",
-                "ARM_GRP_NEON",
-                "ARM_GRP_DPVFP",
-                "ARM_GRP_FPVMLX",
-                "ARM_GRP_FPARMV8",
-            )
-            if hasattr(ac, name)
-        }
         fp_prefixes = ("v", "fld", "fst", "fcp", "fmd", "fmr")
 
         for step_id, entry in entries:
@@ -178,21 +202,33 @@ class TestZve10V2BinaryGate(unittest.TestCase):
             self.assertGreater(len(elf["exec_segments"]), 0, f"{step_id}: missing executable PT_LOAD segment")
 
             for p_off, p_va, p_filesz, _p_memsz in elf["exec_segments"]:
-                insns = list(cs.disasm(blob[p_off : p_off + p_filesz], p_va))
-                self.assertGreater(len(insns), 0, f"{step_id}: no instructions decoded in executable PT_LOAD")
-                for ins in insns:
-                    if ins.mnemonic == ".byte":
-                        continue
-                    bad_grp = set(ins.groups) & fp_groups
+                seg = blob[p_off : p_off + p_filesz]
+                for off in range(0, len(seg) - 3, 4):
+                    w = struct.unpack_from("<I", seg, off)[0]
                     self.assertFalse(
-                        bad_grp or ins.mnemonic.startswith(fp_prefixes),
-                        f"{step_id}: forbidden FP/SIMD insn {ins.mnemonic} {ins.op_str} @ {ins.address:#x}",
+                        _is_arm32_fp_simd_word(w),
+                        f"{step_id}: forbidden ARM32 FP/SIMD word 0x{w:08x} @ 0x{p_va + off:x}",
                     )
+                if cs is not None:
+                    insns = list(cs.disasm(seg, p_va))
+                    self.assertGreater(len(insns), 0, f"{step_id}: no instructions decoded in executable PT_LOAD")
+                    for ins in insns:
+                        if ins.mnemonic == ".byte":
+                            continue
+                        bad_grp = set(ins.groups) & fp_groups
+                        self.assertFalse(
+                            bad_grp or ins.mnemonic.startswith(fp_prefixes),
+                            f"{step_id}: forbidden FP/SIMD insn {ins.mnemonic} {ins.op_str} @ {ins.address:#x}",
+                        )
 
 
 class TestZve10V2NoVfpUnicornEmu(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        try:
+            import unicorn  # noqa: F401
+        except ImportError as exc:
+            raise unittest.SkipTest("unicorn not installed in this Python interpreter") from exc
         if not (FW_DIR / "av-cam.bin").is_file() or not (FW_DIR / "libmpr.so").is_file():
             raise unittest.SkipTest(f"Offline ZV-E10 firmware binaries not present at {FW_DIR}")
         cls.raw_avcam = (FW_DIR / "av-cam.bin").read_bytes()
@@ -217,17 +253,20 @@ class TestZve10V2NoVfpUnicornEmu(unittest.TestCase):
         fail_lm_pwrite_n: int | None = None,
         camlog_blob: bytes | None = None,
     ) -> str:
-        from unicorn import UC_ARCH_ARM, UC_HOOK_INTR, UC_MODE_ARM, Uc
-        from unicorn.arm_const import (
-            UC_ARM_REG_LR,
-            UC_ARM_REG_R0,
-            UC_ARM_REG_R1,
-            UC_ARM_REG_R2,
-            UC_ARM_REG_R4,
-            UC_ARM_REG_R5,
-            UC_ARM_REG_R7,
-            UC_ARM_REG_SP,
-        )
+        try:
+            from unicorn import UC_ARCH_ARM, UC_HOOK_INTR, UC_MODE_ARM, Uc
+            from unicorn.arm_const import (
+                UC_ARM_REG_LR,
+                UC_ARM_REG_R0,
+                UC_ARM_REG_R1,
+                UC_ARM_REG_R2,
+                UC_ARM_REG_R4,
+                UC_ARM_REG_R5,
+                UC_ARM_REG_R7,
+                UC_ARM_REG_SP,
+            )
+        except ImportError:
+            self.skipTest("unicorn not installed")
 
         blob = (KIT_DIR / so_name).read_bytes()
         elf = _parse_elf32_arm(blob)
@@ -631,10 +670,9 @@ class TestZve10TransportAndWindowsDriver(unittest.TestCase):
         fake_backend0 = object()
         fake_dev0 = _FakeDev(fake_backend0)
         fake_drv0 = object()
-        fake_libusb0_mod = types.SimpleNamespace(get_backend=lambda: fake_backend0)
 
         with mock.patch.object(sys, "platform", "win32"), \
-             mock.patch.dict(sys.modules, {"usb.backend.libusb0": fake_libusb0_mod}), \
+             mock.patch("usb.backend.libusb0.get_backend", return_value=fake_backend0), \
              mock.patch("usb.core.find", return_value=[fake_dev0]), \
              mock.patch.object(libusb.VendorSpecificContext, "openDevice", return_value=fake_drv0) as m_open:
             got = s2._open_service_driver(sess, handle1, pnp_rows=pnp_rows)
@@ -644,9 +682,8 @@ class TestZve10TransportAndWindowsDriver(unittest.TestCase):
         self.assertIs(m_open.call_args[0][0].handle, fake_dev0)
 
         # (c) When openDevice raises NotImplementedError and no libusb0 backend is present, raises StopTest mentioning WinUSB
-        no_libusb0_mod = types.SimpleNamespace(get_backend=lambda: None)
         with mock.patch.object(sys, "platform", "win32"), \
-             mock.patch.dict(sys.modules, {"usb.backend.libusb0": no_libusb0_mod}), \
+             mock.patch("usb.backend.libusb0.get_backend", return_value=None), \
              mock.patch.object(libusb.VendorSpecificContext, "openDevice", side_effect=NotImplementedError("not supported")):
             with self.assertRaises(c.StopTest) as ctx2:
                 s2._open_service_driver(sess, handle1, pnp_rows=[{"instance_id": r"USB\VID_054C&PID_0336\001", "service": "WinUSB"}])

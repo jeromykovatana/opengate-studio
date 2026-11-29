@@ -31,6 +31,7 @@ try:
         UC_ARM_REG_R2,
         UC_ARM_REG_R3,
         UC_ARM_REG_R4,
+        UC_ARM_REG_R5,
         UC_ARM_REG_SB,
         UC_ARM_REG_SL,
         UC_ARM_REG_SP,
@@ -483,8 +484,6 @@ class TestUnicornCleanRoomTrampolines(unittest.TestCase):
             uc.mem_write(r4_mem + 0x48, struct.pack("<I", new_drv))
             uc.mem_write(cnt_mem, struct.pack("<I", 0))
             uc.reg_write(UC_ARM_REG_R4, r4_mem)
-            from unicorn.arm_const import UC_ARM_REG_R5
-
             uc.reg_write(UC_ARM_REG_R5, cnt_mem)
             uc.reg_write(UC_ARM_REG_LR, 0x00818001)
             uc.emu_start(base | 1, 0x00818000, count=200)

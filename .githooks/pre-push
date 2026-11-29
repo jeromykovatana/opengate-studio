@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${OPENGATE_SKIP_PRE_PUSH:-0}" == "1" ]]; then
+  echo "pre-push: skipped via OPENGATE_SKIP_PRE_PUSH=1"
+  exit 0
+fi
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+COMMON_DIR="$(git rev-parse --path-format=absolute --git-common-dir)"
+VENV_PY="$(dirname "$COMMON_DIR")/.venv/bin/python"
+
+if [[ -x "$VENV_PY" ]]; then
+  PY="$VENV_PY"
+else
+  PY="$(command -v python3)"
+fi
+
+ZERO_OID="0000000000000000000000000000000000000000"
+SEEN_SHAS=""
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [[ -z "${local_sha:-}" ]] && continue
+  [[ "$local_sha" == "$ZERO_OID" ]] && continue
+  case " $SEEN_SHAS " in
+    *" $local_sha "*) continue ;;
+  esac
+  SEEN_SHAS="$SEEN_SHAS $local_sha"
+  echo "pre-push: running verify_ci_local.py --rev $local_sha"
+  "$PY" "$REPO_ROOT/scripts/verify_ci_local.py" --rev "$local_sha"
+done

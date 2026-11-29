@@ -216,6 +216,9 @@ class AndroidCompanionTests(unittest.TestCase):
         finally:
             uninstall_usb_shim()
 
+        libusb0_mod = importlib.import_module("usb.backend.libusb0")
+        self.assertTrue(hasattr(libusb0_mod, "get_backend"))
+
     def test_crypto_shim_fallback_powers_sony_pmca(self) -> None:
         pmca_root = REPO_ROOT / "transport" / "third_party" / "sony-pmca-re"
         saved_pmca = str(pmca_root) in sys.path

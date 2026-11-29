@@ -332,6 +332,9 @@ class AndroidUsbBackend:
         return devices[0] if devices else None
 
 
+_SAVED_USB_MODULES: dict[str, types.ModuleType] | None = None
+
+
 def install_usb_shim(
     bridge: Any,
     *,
@@ -339,6 +342,14 @@ def install_usb_shim(
     cancel_check: Callable[[], bool] | None = None,
 ) -> AndroidUsbBackend:
     """Install ``usb``, ``usb.core``, and ``usb.util`` into ``sys.modules``."""
+    global _SAVED_USB_MODULES
+    if _SAVED_USB_MODULES is None:
+        _SAVED_USB_MODULES = {
+            k: v for k, v in sys.modules.items() if k == "usb" or k.startswith("usb.")
+        }
+    for name in [k for k in sys.modules if k == "usb" or k.startswith("usb.")]:
+        sys.modules.pop(name, None)
+
     backend = AndroidUsbBackend(
         bridge,
         default_timeout_ms=default_timeout_ms,
@@ -409,6 +420,10 @@ def install_usb_shim(
 
 
 def uninstall_usb_shim() -> None:
-    """Remove the installed ``usb`` shim modules from ``sys.modules``."""
-    for name in ("usb.util", "usb.core", "usb"):
+    """Remove installed ``usb`` shim modules and restore prior ``sys.modules`` entries."""
+    global _SAVED_USB_MODULES
+    for name in [k for k in sys.modules if k == "usb" or k.startswith("usb.")]:
         sys.modules.pop(name, None)
+    if _SAVED_USB_MODULES is not None:
+        sys.modules.update(_SAVED_USB_MODULES)
+        _SAVED_USB_MODULES = None
