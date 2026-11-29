@@ -1,0 +1,13 @@
+{
+  "name": "pilot_canvas_zve1_ram_prototype",
+  "description": "Offline ZV-E1 2.02 RAM-only native canvas and OPD discovery prototype",
+  "version": "0.1.0-prototype",
+  "abi": 2,
+  "devices": ["zve1_202"],
+  "modules": ["pilot_canvas.so"],
+  "requires": ["pilot_menu_ui.so"],
+  "prototype_only": true,
+  "deployment_allowed": false,
+  "persistent_writes": false,
+  "hardware_write_approved": false
+}

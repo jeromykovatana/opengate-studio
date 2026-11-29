@@ -63,3 +63,9 @@ SOFTWARE.
 ### B. python-sha1 (MIT License)
 
 `transport/third_party/sony-pmca-re/pmca/usb/crypto.py` incorporates a pure-Python SHA-1 implementation from [`ajalt/python-sha1`](https://github.com/ajalt/python-sha1) (MIT License).
+
+### C. Himpq/Pilot (GNU GPL v3)
+
+`src/pilot/` contains derived source from [`Himpq/Pilot`](https://github.com/Himpq/Pilot), upstream revision `f12b37742c3efa5a908d95ca34b64f5e5dcebe15`, licensed under **GNU GPL v3**. The upstream license is preserved at `src/pilot/modules/pilot_canvas/LICENSE`.
+
+The Studio prototype keeps only the runtime canvas/module code and adds ZV-E1-specific relocation mappings, fail-closed DISP guards, and read-only OPD discovery. Pilot's persistent AP/CP installers, firmware flashing commands, bootstrap image patches, and `nflasha5`/WBI write paths are **not included or used**. All prototype camera changes remain volatile-RAM-only.
