@@ -25,9 +25,16 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-import unicorn as uc
-from unicorn import arm64_const as c64
-from unicorn import arm_const as c32
+try:
+    import unicorn as uc
+    from unicorn import arm64_const as c64
+    from unicorn import arm_const as c32
+    HAS_UNICORN = True
+except ImportError:  # pragma: no cover
+    uc = None  # type: ignore[assignment]
+    c64 = None  # type: ignore[assignment]
+    c32 = None  # type: ignore[assignment]
+    HAS_UNICORN = False
 
 TESTS_DIR = Path(__file__).resolve().parent
 STUDIO_ROOT = TESTS_DIR.parent
@@ -394,6 +401,7 @@ class TestPacksIspHdmi(unittest.TestCase):
         cr = verify_clean_room.verify_clean_room(STUDIO_ROOT)
         self.assertTrue(cr["ok"], f"Clean-room violations: {cr['errors']}")
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_aarch64_unicorn_all_26_helpers(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf8"))
         for body_id, binfo in manifest["bodies"].items():
@@ -452,6 +460,7 @@ class TestPacksIspHdmi(unittest.TestCase):
                     self.assertIn("put back", out_rb.lower())
                     self.assertEqual(rb_ram, build_stock_ram())
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_nr_off_functional_unicorn(self) -> None:
         configs = {
             "fx3_702": {
@@ -555,6 +564,7 @@ class TestPacksIspHdmi(unittest.TestCase):
                 mu_de.emu_start(0x382018 | 1, 0x382058, count=40)
                 self.assertNotEqual(mu_de.reg_read(c32.UC_ARM_REG_PC), 0x382186)
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_desqueeze_af_d16_functional_unicorn(self) -> None:
         gate_cfgs = {
             "fx3_702": {
@@ -717,6 +727,7 @@ class TestPacksIspHdmi(unittest.TestCase):
                 self.assertEqual(run_gate(cp_d16, hook_va, exit_va, 2, 4, (0, 0, 160, 120)), 0)
                 self.assertEqual(run_gate(cp_d16, hook_va, exit_va, 2, 4, (0, 0, 0, 0)), 0)
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_anamorphic_17_18x_x16_functional_unicorn(self) -> None:
         specs = {
             "fx3_702": {
@@ -851,6 +862,7 @@ class TestPacksIspHdmi(unittest.TestCase):
             else:
                 self.assertEqual(mu_set.mem_read(0x6B6298, 1)[0], 5)
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_hdmi32_pro_p16_functional_unicorn(self) -> None:
         specs = {
             "fx3_702": {
@@ -945,6 +957,7 @@ class TestPacksIspHdmi(unittest.TestCase):
             self.assertEqual(run_osd_c17((0, 0, 1920, 1080), 0x820), (150, 0, 1620, 1080))
             self.assertEqual(run_osd_c17((0, 60, 800, 480), 0x8C0, panel_wh=(800, 600), panel_type=0), (0, 60, 800, 480))
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_burst_zv_g16_functional_unicorn(self) -> None:
         cp_p = _cp_bin_path("zve1_202")
         if not cp_p.is_file():

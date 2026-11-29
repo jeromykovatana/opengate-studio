@@ -1,6 +1,6 @@
 # Releasing OpenGate Studio
 
-This guide documents how to verify, sign, package, and publish clean-room macOS `arm64` (and optional Android USB-OTG APK) alpha releases of **OpenGate Studio** (`ZV-E1 2.02`, `a7S III 5.01`, `FX3 7.02`, plus experimental `a7C 2.03` and `ZV-E10 2.03`).
+This guide documents how to verify, sign, package, and publish clean-room macOS `arm64` (and optional Android USB-OTG APK) alpha releases of **OpenGate Studio** (`ZV-E1 2.02`, `a7S III 5.01`, `FX3 7.02`, plus experimental `FX3A 2.00`, `a6700 2.00`, `a7C 2.03`, and `ZV-E10 2.03`).
 
 > [!IMPORTANT]
 > Releases are strictly **clean-room** and **volatile-RAM-only**: zero Sony firmware binaries, zero `.DAT`/`.bin`/`.img`/`.tar`/`.elf` files, and zero persistent camera flash writes may ever be packaged or published.
@@ -15,20 +15,20 @@ Before tagging or publishing a release, every check below must pass with zero sk
    ```bash
    python3 scripts/verify_clean_room.py
    ```
-   Confirms `0` clean-room violations across `5` kit manifests, `90` `.so` helpers (`clang version 18.1.6`, zero unexpected ELF imports/exports), `17` MIT-pinned `sony-pmca-re` files, and all source files.
+   Confirms `0` clean-room violations across `7` kit manifests, `262` `.so` helpers (`clang version 18.1.6`, zero unexpected ELF imports/exports), `17` MIT-pinned `sony-pmca-re` files, and all source files.
 
 2. **Support Matrix & SHA-256 Pin Gate**
    ```bash
    python3 scripts/generate_support_matrix.py --check
    python3 cli/studio_cli.py verify-pins --json
    ```
-   Ensures `docs/SUPPORT_MATRIX.md` and `README.md` match `docs/support_matrix.json`, and all `95` pinned files (`90` `.so` helpers + `5` `device_info` XMLs) match `kits/*/manifest.json`.
+   Ensures `docs/SUPPORT_MATRIX.md` and `README.md` match `docs/support_matrix.json`, and all `267` pinned kit entries match `kits/*/manifest.json`.
 
 3. **Reproducible Helper Build Gate**
    ```bash
    python3 scripts/verify_reproducible_build.py --json
    ```
-   Rebuilds all `90` `.so` helpers using the hash-pinned `ziglang 0.13.0` toolchain (`requirements-build.txt`) and confirms exact SHA-256 parity with `kits/*/*.so`.
+   Rebuilds all `262` `.so` helpers using the hash-pinned `ziglang 0.13.0` toolchain (`requirements-build.txt`) and confirms exact SHA-256 parity with `kits/*/*.so`.
 
 4. **Clip Inspector, Python & Swift Test Suites**
    ```bash
@@ -103,26 +103,26 @@ What `bundle_app.sh` performs when those variables are set:
 Always test staging and exclusions first with `--dry-run`:
 
 ```bash
-bash scripts/package_release.sh --version v0.3.1-alpha --dry-run
+bash scripts/package_release.sh --version v0.3.2-alpha --dry-run
 # Or include the Android USB-OTG Field Companion APK:
-bash scripts/package_release.sh --version v0.3.1-alpha --apk android/app/build/outputs/apk/debug/app-debug.apk --dry-run
+bash scripts/package_release.sh --version v0.3.2-alpha --apk android/app/build/outputs/apk/debug/app-debug.apk --dry-run
 ```
 
-`--dry-run` runs `verify_clean_room.py`, `generate_support_matrix.py --check`, and `studio_cli.py verify-pins --json`, skips `bundle_app.sh`, stages the clean runtime into a temporary directory, asserts zero excluded files leaked, verifies `5` `kits/*/manifest.json` + `90` `.so` helpers, previews `SHA256SUMS.txt` (`96` entries, or `97` entries when `--apk` is provided), and removes the temporary directory so `git status` remains clean.
+`--dry-run` runs `verify_clean_room.py`, `generate_support_matrix.py --check`, and `studio_cli.py verify-pins --json`, skips `bundle_app.sh`, stages the clean runtime into a temporary directory, asserts zero excluded files leaked, verifies `7` `kits/*/manifest.json` + `262` `.so` helpers, previews `SHA256SUMS.txt` (`270` entries, or `271` entries when `--apk` is provided), and removes the temporary directory so `git status` remains clean.
 
 ### Full Release Build
 
 ```bash
-bash scripts/package_release.sh --version v0.3.1-alpha
+bash scripts/package_release.sh --version v0.3.2-alpha
 # With Android USB-OTG Field Companion APK:
-bash scripts/package_release.sh --version v0.3.1-alpha --apk android/app/build/outputs/apk/debug/app-debug.apk
+bash scripts/package_release.sh --version v0.3.2-alpha --apk android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 *(Pass `APPLE_DEVELOPER_ID_APP` and `APPLE_NOTARY_PROFILE` in the environment for a notarized archive. Pass `--apk <path>` to copy the Android debug/release APK into `dist/OpenGate-Field-Companion-<version>-debug.apk` and include it in `dist/SHA256SUMS.txt`.)*
 
 This produces:
-- `dist/OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip`
-- `dist/OpenGate-Field-Companion-v0.3.1-alpha-debug.apk` *(when `--apk` is passed)*
+- `dist/OpenGate-Studio-v0.3.2-alpha-macos-arm64.zip`
+- `dist/OpenGate-Field-Companion-v0.3.2-alpha-debug.apk` *(when `--apk` is passed)*
 - `dist/SHA256SUMS.txt`
 
 > [!WARNING]
@@ -143,11 +143,11 @@ Explicitly excluded from staging:
 
 ## 4. Checksum Verification (`SHA256SUMS.txt`)
 
-`dist/SHA256SUMS.txt` contains **96 SHA-256 entries** (or **97 entries** when `--apk` is passed):
+`dist/SHA256SUMS.txt` contains **270 SHA-256 entries** (or **271 entries** when `--apk` is passed):
 1. `OpenGate-Studio-<version>-macos-arm64.zip` (1 archive)
 2. `OpenGate-Field-Companion-<version>-debug.apk` (1 Android companion APK, when `--apk` is passed)
-3. `kits/<body_id>/manifest.json` (5 manifests: `a7c_203`, `a7s3_501`, `fx3_702`, `zve10_203`, `zve1_202`)
-4. `kits/<body_id>/*.so` (90 helper binaries)
+3. `kits/<body_id>/manifest.json` (7 manifests: `a6700_200`, `a7c_203`, `a7s3_501`, `fx3_702`, `fx3a_200`, `zve10_203`, `zve1_202`)
+4. `kits/<body_id>/*.so` (262 helper binaries)
 
 ### Verifying the Downloaded Archive
 

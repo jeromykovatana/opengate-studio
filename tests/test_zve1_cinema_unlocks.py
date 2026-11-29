@@ -62,17 +62,30 @@ def _extract_events(stdout: str) -> list[dict]:
 
 def _has_pwrite64_syscall(elf_bytes: bytes) -> bool:
     """Scan AArch64 PT_LOAD PF_X instructions for svc #0 preceded by x8/w8 = 68 (0x44)."""
+    e_phoff = struct.unpack_from("<Q", elf_bytes, 32)[0]
+    e_phentsize, e_phnum = struct.unpack_from("<HH", elf_bytes, 54)
     try:
         from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
     except ImportError:
-        ws_site = STUDIO_ROOT.parent / ".venv/lib/python3.11/site-packages"
-        if ws_site.exists() and str(ws_site) not in sys.path:
-            sys.path.insert(0, str(ws_site))
-        from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
+        for i in range(e_phnum):
+            p_type, p_flags, p_off, _p_va, _, p_filesz, _, _ = struct.unpack_from(
+                "<IIQQQQQQ", elf_bytes, e_phoff + i * e_phentsize
+            )
+            if p_type != 1 or not (p_flags & 1):
+                continue
+            seg = elf_bytes[p_off : p_off + p_filesz]
+            words = [
+                struct.unpack_from("<I", seg, off)[0]
+                for off in range(0, len(seg) - 3, 4)
+            ]
+            for idx, w in enumerate(words):
+                if w == 0xD4000001:  # svc #0
+                    for back in range(1, min(6, idx + 1)):
+                        if words[idx - back] in (0x52800888, 0xD2800888):  # movz w8/x8, #0x44
+                            return True
+        return False
 
     md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
-    e_phoff = struct.unpack_from("<Q", elf_bytes, 32)[0]
-    e_phentsize, e_phnum = struct.unpack_from("<HH", elf_bytes, 54)
     insns = []
     for i in range(e_phnum):
         p_type, p_flags, p_off, p_va, _, p_filesz, _, _ = struct.unpack_from(

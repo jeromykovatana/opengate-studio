@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "release_maturity": "v0.3.1-alpha (1-Click Express Release)",
+  "release_maturity": "v0.3.2-alpha (7-Body Express & Cinema Release)",
   "status_legend": {
     "yes": "Verified with published artifact or offline check",
     "partial": "Partial/upstream hardware report or architectural evidence; full Studio conformance bundle pending",
@@ -61,7 +61,7 @@
       "model_id": "ILCE-7C",
       "firmware": "2.03",
       "version_txt": "39119_08.2026013101",
-      "helper_count": 16
+      "helper_count": 18
     },
     "zve10_203": {
       "camera": "Sony ZV-E10",
@@ -976,7 +976,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "BIONZ X CXD90045 ARM32 Kit v3 DFE-matched full 6000x4000 3:2 (ogdfe_a7c_v5 L5/L6: D=+624 lines, NTSC/PAL T14 auto-detect) squeezed into 3840x2160, plus anamorphic_3x2 (V19/V20: tkhd 3240x2160, VPRF SAR 27:32, XML 3:2, rtmd preserved, default ON) and optional dfe_diag_guard (S1/S2), movie_nr_off (M1/M2), and scinetone_gamma (C1/C2)."
+      "notes": "BIONZ X CXD90045 ARM32 Kit v4 DFE-matched full 6000x4000 3:2 (ogdfe_a7c_v5 L5/L6: D=+624 lines, NTSC/PAL T14 auto-detect) squeezed into 3840x2160, plus anamorphic_3x2 (V19/V20: tkhd 3240x2160, VPRF SAR 27:32, XML 3:2, rtmd preserved, default ON), screen_3x2 (S16/S17: LCD 640x428 & EVF 1024x684 3:2 live view + AF boxes, HDMI clean, default ON), and optional dfe_diag_guard (S1/S2), movie_nr_off (M1/M2), and scinetone_gamma (C1/C2)."
     },
     {
       "body_id": "a7c_203",

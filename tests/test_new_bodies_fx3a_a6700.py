@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -21,9 +22,26 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import unicorn as uc
-from unicorn import arm64_const as c64
-from unicorn import arm_const as c32
+try:
+    import unicorn as uc
+    from unicorn import arm64_const as c64
+    from unicorn import arm_const as c32
+    HAS_UNICORN = True
+except ImportError:  # pragma: no cover
+    uc = None  # type: ignore[assignment]
+    c64 = None  # type: ignore[assignment]
+    c32 = None  # type: ignore[assignment]
+    HAS_UNICORN = False
+
+
+def _has_zig() -> bool:
+    if shutil.which("zig"):
+        return True
+    try:
+        import ziglang  # noqa: F401
+        return True
+    except ImportError:
+        return False
 
 TESTS_DIR = Path(__file__).resolve().parent
 STUDIO_ROOT = TESTS_DIR.parent
@@ -464,25 +482,27 @@ class TestFx3a200(unittest.TestCase):
                     for b0, b1 in wb + gb:
                         self.assertFalse(a0 < b1 and b0 < a1, f"{ta} vs {tb} overlap")
 
-        # Deterministic SKIP_GEN=1 rebuild with stub libsencore.so
-        with tempfile.TemporaryDirectory() as td:
-            tdp = Path(td)
-            stub_c = tdp / "sencore_stub.c"
-            stub_so = tdp / "libsencore.so"
-            stub_c.write_text(STUB_C, encoding="utf8")
-            subprocess.run(
-                [sys.executable, "-m", "ziglang", "cc", "-target", "aarch64-linux-gnu", "-std=gnu11",
-                 "-fPIC", "-shared", "-nostdlib", "-ffreestanding", "-Wl,-soname,libsencore.so",
-                 str(stub_c), "-o", str(stub_so)],
-                check=True,
-            )
-            out_dir = tdp / "out"
-            env = dict(os.environ, SKIP_GEN="1", SKIP_EMIT_MANIFEST="1", KIT_OUT_DIR=str(out_dir),
-                       SEN_SO_PATH=str(stub_so), ZIG_PY=sys.executable)
-            subprocess.run(["bash", str(self.SRC_DIR / "build_fx3a_studio.sh")], env=env, check=True, stdout=subprocess.DEVNULL)
-            for e in all_entries:
-                self.assertEqual(_sha256((out_dir / e["file"]).read_bytes()), e["sha256"], e["file"])
+        # Deterministic SKIP_GEN=1 rebuild with stub libsencore.so (when ziglang is available)
+        if _has_zig():
+            with tempfile.TemporaryDirectory() as td:
+                tdp = Path(td)
+                stub_c = tdp / "sencore_stub.c"
+                stub_so = tdp / "libsencore.so"
+                stub_c.write_text(STUB_C, encoding="utf8")
+                subprocess.run(
+                    [sys.executable, "-m", "ziglang", "cc", "-target", "aarch64-linux-gnu", "-std=gnu11",
+                     "-fPIC", "-shared", "-nostdlib", "-ffreestanding", "-Wl,-soname,libsencore.so",
+                     str(stub_c), "-o", str(stub_so)],
+                    check=True,
+                )
+                out_dir = tdp / "out"
+                env = dict(os.environ, SKIP_GEN="1", SKIP_EMIT_MANIFEST="1", KIT_OUT_DIR=str(out_dir),
+                           SEN_SO_PATH=str(stub_so), ZIG_PY=sys.executable)
+                subprocess.run(["bash", str(self.SRC_DIR / "build_fx3a_studio.sh")], env=env, check=True, stdout=subprocess.DEVNULL)
+                for e in all_entries:
+                    self.assertEqual(_sha256((out_dir / e["file"]).read_bytes()), e["sha256"], e["file"])
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_aarch64_readonly_and_apply_putback_all_steps(self) -> None:
         if not (self.FW_DIR / "cpapp-b.bin").is_file():
             self.skipTest("Offline FX3A firmware missing")
@@ -622,6 +642,7 @@ class TestFx3a200(unittest.TestCase):
             self.assertEqual(bytes(av_f), av_stock)
             self.assertEqual(bytes(lm_f), lm_stock)
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_thumb2_and_aarch64_functional_paths(self) -> None:
         if not (self.FW_DIR / "cpapp-b.bin").is_file():
             self.skipTest("Offline FX3A firmware missing")
@@ -813,24 +834,26 @@ class TestA6700_200(unittest.TestCase):
                     for b0, b1 in wb + gb:
                         self.assertFalse(a0 < b1 and b0 < a1, f"{ta} vs {tb} overlap")
 
-        with tempfile.TemporaryDirectory() as td:
-            tdp = Path(td)
-            stub_c = tdp / "sencore_stub.c"
-            stub_so = tdp / "libsencore.so"
-            stub_c.write_text(STUB_C, encoding="utf8")
-            subprocess.run(
-                [sys.executable, "-m", "ziglang", "cc", "-target", "aarch64-linux-gnu", "-std=gnu11",
-                 "-fPIC", "-shared", "-nostdlib", "-ffreestanding", "-Wl,-soname,libsencore.so",
-                 str(stub_c), "-o", str(stub_so)],
-                check=True,
-            )
-            out_dir = tdp / "out"
-            env = dict(os.environ, SKIP_GEN="1", SKIP_EMIT_MANIFEST="1", KIT_OUT_DIR=str(out_dir),
-                       SEN_SO_PATH=str(stub_so), ZIG_PY=sys.executable)
-            subprocess.run(["bash", str(self.SRC_DIR / "build_a6700_studio.sh")], env=env, check=True, stdout=subprocess.DEVNULL)
-            for e in all_entries:
-                self.assertEqual(_sha256((out_dir / e["file"]).read_bytes()), e["sha256"], e["file"])
+        if _has_zig():
+            with tempfile.TemporaryDirectory() as td:
+                tdp = Path(td)
+                stub_c = tdp / "sencore_stub.c"
+                stub_so = tdp / "libsencore.so"
+                stub_c.write_text(STUB_C, encoding="utf8")
+                subprocess.run(
+                    [sys.executable, "-m", "ziglang", "cc", "-target", "aarch64-linux-gnu", "-std=gnu11",
+                     "-fPIC", "-shared", "-nostdlib", "-ffreestanding", "-Wl,-soname,libsencore.so",
+                     str(stub_c), "-o", str(stub_so)],
+                    check=True,
+                )
+                out_dir = tdp / "out"
+                env = dict(os.environ, SKIP_GEN="1", SKIP_EMIT_MANIFEST="1", KIT_OUT_DIR=str(out_dir),
+                           SEN_SO_PATH=str(stub_so), ZIG_PY=sys.executable)
+                subprocess.run(["bash", str(self.SRC_DIR / "build_a6700_studio.sh")], env=env, check=True, stdout=subprocess.DEVNULL)
+                for e in all_entries:
+                    self.assertEqual(_sha256((out_dir / e["file"]).read_bytes()), e["sha256"], e["file"])
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_aarch64_readonly_and_apply_putback_all_steps(self) -> None:
         if not (self.FW_DIR / "cpapp-b.bin").is_file():
             self.skipTest("Offline a6700 firmware missing")
@@ -968,6 +991,7 @@ class TestA6700_200(unittest.TestCase):
         self.assertEqual(bytes(av_q), av_stock)
         self.assertEqual(bytes(lm_q), lm_stock)
 
+    @unittest.skipUnless(HAS_UNICORN, "unicorn not installed")
     def test_thumb2_and_aarch64_functional_paths(self) -> None:
         if not (self.FW_DIR / "cpapp-b.bin").is_file():
             self.skipTest("Offline a6700 firmware missing")

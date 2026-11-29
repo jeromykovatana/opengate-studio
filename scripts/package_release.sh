@@ -161,6 +161,8 @@ copy_clean_tree() {
             --exclude='dist/**' \
             --exclude='.build' \
             --exclude='.build/**' \
+            --exclude='build' \
+            --exclude='build/**' \
             --exclude='sessions' \
             --exclude='sessions/**' \
             --exclude='camera_private' \
@@ -175,7 +177,7 @@ from pathlib import Path
 
 src = Path(sys.argv[1])
 dst = Path(sys.argv[2])
-exclude_dirs = {".git", ".venv", "__pycache__", "dist", ".build", "sessions", "camera_private"}
+exclude_dirs = {".git", ".venv", "__pycache__", "dist", ".build", "build", "sessions", "camera_private"}
 
 def ignore(dirpath, names):
     ignored = []
@@ -235,14 +237,16 @@ if [[ -n "$EXCLUDED_HITS" ]]; then
     exit 1
 fi
 
+EXPECTED_MANIFEST_COUNT="$(find "$REPO_ROOT/kits" -mindepth 2 -maxdepth 2 -name 'manifest.json' | wc -l | tr -d ' ')"
+EXPECTED_SO_COUNT="$(find "$REPO_ROOT/kits" -mindepth 2 -maxdepth 2 -name '*.so' | wc -l | tr -d ' ')"
 MANIFEST_COUNT="$(find "$STAGE_DIR/kits" -mindepth 2 -maxdepth 2 -name 'manifest.json' | wc -l | tr -d ' ')"
 SO_COUNT="$(find "$STAGE_DIR/kits" -mindepth 2 -maxdepth 2 -name '*.so' | wc -l | tr -d ' ')"
-if [[ "$MANIFEST_COUNT" -ne 5 ]]; then
-    echo "ERROR: Expected 5 kits/*/manifest.json files in staging, found $MANIFEST_COUNT" >&2
+if [[ "$EXPECTED_MANIFEST_COUNT" -lt 1 || "$MANIFEST_COUNT" -ne "$EXPECTED_MANIFEST_COUNT" ]]; then
+    echo "ERROR: Expected $EXPECTED_MANIFEST_COUNT kits/*/manifest.json files in staging, found $MANIFEST_COUNT" >&2
     exit 1
 fi
-if [[ "$SO_COUNT" -ne 93 ]]; then
-    echo "ERROR: Expected 93 kits/*/*.so helpers in staging, found $SO_COUNT" >&2
+if [[ "$EXPECTED_SO_COUNT" -lt 1 || "$SO_COUNT" -ne "$EXPECTED_SO_COUNT" ]]; then
+    echo "ERROR: Expected $EXPECTED_SO_COUNT kits/*/*.so helpers in staging, found $SO_COUNT" >&2
     exit 1
 fi
 
