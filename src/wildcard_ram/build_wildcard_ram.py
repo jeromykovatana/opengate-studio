@@ -30,23 +30,65 @@ from src.wildcard_ram.wildcard_reloc_check import (  # noqa: E402
     verify_source_guards,
 )
 
-TARGETS: tuple[dict[str, str], ...] = (
+TARGETS: tuple[dict[str, object], ...] = (
     {
         "name": "libJit_zv_Zprobe.so",
+        "body": "zve1_202",
+        "fw_version": "32000_08.2025101101",
         "src": "zv_wildcard_probe_ro.c",
         "role": "read_only_live_probe",
         "step": "Zprobe",
     },
     {
         "name": "libJit_zv_Z19.so",
+        "body": "zve1_202",
+        "fw_version": "32000_08.2025101101",
         "src": "zv_ftp_ram.c",
         "role": "experimental_zv_ftp_pid_ram",
         "step": "Z19",
     },
     {
         "name": "libJit_zv_Z20.so",
+        "body": "zve1_202",
+        "fw_version": "32000_08.2025101101",
         "src": "zv_wildcard_stage12.c",
         "role": "experimental_zv_stage1_stage2_menu_got",
+        "step": "Z20",
+    },
+    {
+        "name": "libJit_fx3_Zprobe.so",
+        "body": "fx3_702",
+        "fw_version": "39180_21.2025122503",
+        "src": "wc_probe_ro.c",
+        "cflags": ["-DWC_BODY_FX3"],
+        "role": "read_only_live_probe_fx3",
+        "step": "Zprobe",
+    },
+    {
+        "name": "libJit_fx3_Z20.so",
+        "body": "fx3_702",
+        "fw_version": "39180_21.2025122503",
+        "src": "wc_stage12.c",
+        "cflags": ["-DWC_BODY_FX3"],
+        "role": "experimental_fx3_stage1_stage2_menu_got",
+        "step": "Z20",
+    },
+    {
+        "name": "libJit_s3_Zprobe.so",
+        "body": "a7s3_501",
+        "fw_version": "39183_16.2026041504",
+        "src": "wc_probe_ro.c",
+        "cflags": ["-DWC_BODY_A7S3"],
+        "role": "read_only_live_probe_a7s3",
+        "step": "Zprobe",
+    },
+    {
+        "name": "libJit_s3_Z20.so",
+        "body": "a7s3_501",
+        "fw_version": "39183_16.2026041504",
+        "src": "wc_stage12.c",
+        "cflags": ["-DWC_BODY_A7S3"],
+        "role": "experimental_a7s3_stage1_stage2_menu_got",
         "step": "Z20",
     },
 )
@@ -102,10 +144,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_all(out_dir: Path = HERE, *, write_manifest: bool = True) -> dict[str, object]:
+def build_all(out_dir: Path = HERE, *, write_manifest: bool = True, body: str = "all") -> dict[str, object]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    selected_targets = [t for t in TARGETS if body in ("all", t["body"])]
+    if not selected_targets:
+        raise ValueError(f"Unknown body filter for wildcard_ram: {body!r}")
     # Check source guard sizes first
-    for src_name in ("wildcard_offsets.h", "wildcard_loader.h", *(t["src"] for t in TARGETS)):
+    src_files = sorted({"wildcard_offsets.h", "wildcard_loader.h", *(str(t["src"]) for t in selected_targets)})
+    for src_name in src_files:
         violations = verify_source_guards(HERE / src_name)
         if violations:
             raise AssertionError(f"Guard cap violations in {src_name}: {violations}")
@@ -114,13 +160,15 @@ def build_all(out_dir: Path = HERE, *, write_manifest: bool = True) -> dict[str,
     results = []
     with tempfile.TemporaryDirectory() as tmpd:
         tmp = Path(tmpd)
-        for t in TARGETS:
-            src_path = HERE / t["src"]
-            obj_path = tmp / f"{t['step']}.o"
-            so_path = out_dir / t["name"]
+        for t in selected_targets:
+            src_name = str(t["src"])
+            extra_cflags = list(t.get("cflags", ()))
+            src_path = HERE / src_name
+            obj_path = tmp / f"{t['body']}_{t['step']}.o"
+            so_path = out_dir / str(t["name"])
 
             subprocess.run(
-                [*cc, *BASE_CFLAGS, "-I", str(HERE), "-c", str(src_path), "-o", str(obj_path)],
+                [*cc, *BASE_CFLAGS, *extra_cflags, "-I", str(HERE), "-c", str(src_path), "-o", str(obj_path)],
                 check=True,
             )
             prelink = inspect_prelink_or_shared(obj_path, max_bytes=None)
@@ -136,8 +184,10 @@ def build_all(out_dir: Path = HERE, *, write_manifest: bool = True) -> dict[str,
             results.append(
                 {
                     "name": t["name"],
+                    "body": t["body"],
+                    "fw_version": t["fw_version"],
                     "step": t["step"],
-                    "src": t["src"],
+                    "src": src_name,
                     "role": t["role"],
                     "size": postlink["size"],
                     "sha256": _sha256(so_path),
@@ -150,8 +200,7 @@ def build_all(out_dir: Path = HERE, *, write_manifest: bool = True) -> dict[str,
 
     manifest = {
         "schema": "sony_wildcard_ram_manifest_v1",
-        "target_body": "zve1_202",
-        "fw_version": "32000_08.2025101101",
+        "target_body": body,
         "persistent_writes": False,
         "compiler": "ziglang 0.13.0 / clang version 18.1.6",
         "artifacts": results,
@@ -167,6 +216,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out-dir", type=Path, default=HERE)
     ap.add_argument("--no-manifest", action="store_true")
+    ap.add_argument(
+        "--body",
+        choices=("all", "zve1_202", "fx3_702", "a7s3_501"),
+        default="all",
+        help="Optional body filter so per-body studio build scripts emit only that body's .so files.",
+    )
     args = ap.parse_args()
-    m = build_all(out_dir=args.out_dir, write_manifest=not args.no_manifest)
+    m = build_all(out_dir=args.out_dir, write_manifest=not args.no_manifest, body=args.body)
     print(json.dumps(m, indent=2))

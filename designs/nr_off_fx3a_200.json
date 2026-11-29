@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "design": "nr_off_fx3a_200",
+  "build": "fx3a_200",
+  "version_txt": "39181_03.2025080201",
+  "camera": "ILME-FX3A (FX3A), firmware 2.00",
+  "title": "Spatial + Temporal Movie Noise Reduction Off (volatile cp RAM)",
+  "persistent_writes": false,
+  "cp_bounds": {
+    "load_base": "0x108000",
+    "ram_end": "0x1045818",
+    "cp_lo": "0xc0000",
+    "cp_hi": "0x2100000"
+  },
+  "artifact_sha256": {
+    "cp_image": "007feb2b0f7e3ff7f4112b78d624d7a95dd2170d019f961d6ac0b8dbe57dd420"
+  },
+  "patches": [
+    {
+      "id": "NR-OFF-temporal",
+      "binary": "runtime_bss",
+      "ram_address": "0x1435ce0",
+      "byte_address": "0x1435ce3",
+      "length": 4,
+      "old": "00000000",
+      "new": "00000001",
+      "runtime_bss_word": true,
+      "note": "CamNrv movie sequence setup +0xad debug word = 1"
+    },
+    {
+      "id": "NR-OFF-spatial",
+      "binary": "runtime_bss",
+      "ram_address": "0x1a45770",
+      "byte_address": "0x1a45771",
+      "length": 4,
+      "old": "00000000",
+      "new": "00010000",
+      "runtime_bss_word": true,
+      "note": "CAMNRS::job_YC_CalcParam CamNrOnOff developer switch [0x1a45660+0x111] = 1"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0x3005f8",
+      "ram_address": "0x4085f8",
+      "length": 16,
+      "bytes": "45f636422044c0f2431292f8ad20032a"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x21a25a",
+      "ram_address": "0x32225a",
+      "length": 16,
+      "bytes": "02298bf8390002d001291bd001bb059b"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x6f9654",
+      "ram_address": "0x801654",
+      "length": 16,
+      "bytes": "96f8111105f6a84006f53873324620f7"
+    }
+  ]
+}

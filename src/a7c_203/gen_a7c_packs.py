@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v2 in OpenGate Studio."""
+"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v3 in OpenGate Studio."""
 from __future__ import annotations
 
 import hashlib
@@ -38,6 +38,7 @@ GRP_OUTSZ = 3
 GRP_OGFILE = 4
 GRP_NR = 5
 GRP_SCINE = 6
+GRP_MP4_3X2 = 7
 
 DUMP_RANGES = (
     ("boottime", 0x03585000, 4),
@@ -132,9 +133,9 @@ def build_dfediag_a7c(av: bytes):
     return sites, guards
 
 
-def build_ogdfe_a7c_v4(av: bytes):
-    """Build ogdfe_a7c_v4 (L5/L6): D=+264 PDAF-aligned readout (y0=341, ny=1838) + LnkSGC window fix."""
-    D = 264
+def build_ogdfe_a7c_v5(av: bytes):
+    """Build ogdfe_a7c_v5 (L5/L6): D=+624 full 6000x4000 readout (y0=53, ny=2018) + LnkSGC + NTSC/PAL timing."""
+    D = 624
     sites: list[tuple[int, int, int, bytes, bytes]] = []
     guards: list[tuple[int, int, bytes]] = []
 
@@ -147,23 +148,15 @@ def build_ogdfe_a7c_v4(av: bytes):
     add_guard(0x0, av[0x0:0x10])
 
     # 1. IMX410 sensor register list A0 (0x101e3b4, stride 24, col 14 = +18):
-    # Keep 0x0012 / 0x002C / 0x002E & 0x0729 stock & guarded; set y0=341 (0x0155, 373-32) and ny=1838 (0x072e).
+    # Match m3og Test 2 exact: r12=0x34, r2c=0x00, r2e=0x15, y0=53 (0x0035), ny=2018 (0x07e2 -> 4036 lines).
     a0_off = 0x101E3B4
-    for row_idx, reg_id, exp_ptr, exp_b in (
-        (18, 0x0012, 0x64643824, 0x30),
-        (34, 0x002C, 0x64643678, 0x04),
-        (35, 0x002E, 0x64643830, 0x11),
-        (187, 0x0729, 0x64643858, 0x01),
-    ):
-        row_off = a0_off + row_idx * 24
-        assert struct.unpack_from("<I", av, row_off)[0] == exp_ptr
-        assert struct.unpack_from("<H", av, exp_ptr - 0x635C6000 - 2)[0] == reg_id
-        assert av[row_off + 18] == exp_b
-        add_guard(row_off, av[row_off:row_off + 4])
-        add_guard(row_off + 18, bytes([exp_b]))
     for row_idx, reg_id, exp_ptr, old_b, new_b in (
-        (186, 0x0728, 0x646434FC, 0x75, 0x55),
-        (188, 0x072A, 0x6464341C, 0xAA, 0x2E),
+        (18, 0x0012, 0x64643824, 0x30, 0x34),
+        (34, 0x002C, 0x64643678, 0x04, 0x00),
+        (35, 0x002E, 0x64643830, 0x11, 0x15),
+        (186, 0x0728, 0x646434FC, 0x75, 0x35),
+        (187, 0x0729, 0x64643858, 0x01, 0x00),
+        (188, 0x072A, 0x6464341C, 0xAA, 0xE2),
         (189, 0x072B, 0x6464379C, 0x06, 0x07),
     ):
         row_off = a0_off + row_idx * 24
@@ -240,14 +233,14 @@ def build_ogdfe_a7c_v4(av: bytes):
     assert av[0x8C4290 + 0x1C:0x8C4290 + 0x1F] == mux_old
     add_site(0x8C4290 + 0x1C, mux_old, mux_new)
 
-    # dfe_port5/6/9 (+8: 3437 -> 3437 + D = 3701)
+    # dfe_port5/6/9 (+8: 3437 -> 3437 + D = 4061, within DmmConfig 0x324 cap of 4139 lines)
     for base in (0x8C4F9C, 0x8C5D4C, 0x8C6494):
         add_guard(base, av[base:base + 8])
         assert av[base + 8:base + 12] == bytes.fromhex("6d0d0000")
         add_site(base + 8, struct.pack("<H", 3437), struct.pack("<H", 3437 + D))
 
-    # 5. TV-system-conditional camera-core timing & transfer cycle (VMAX = 1718 + D // 2 = 1850)
-    # NTSC (tv_sys=1): HMAX 836 -> 776 (>761), VMAX 1718 -> 1850, derived 0x26 -> 0x23, dfe_trs_ntsc
+    # 5. TV-system-conditional camera-core timing & transfer cycle (VMAX = 1718 + D // 2 = 2030)
+    # NTSC (tv_sys=1): HMAX 836 -> 726, VMAX 1718 -> 2030, derived 0x26 -> 0x21, dfe_trs_ntsc
     assert av[0x8CBCD0:0x8CBCD8] == struct.pack("<4H", 836, 0, 1718, 0)
     assert av[0x8CCB98:0x8CCB9C] == struct.pack("<I", 3376)
     add_guard(0x8CBCC4, av[0x8CBCC4:0x8CBCCC], tv_sys=1)
@@ -256,16 +249,16 @@ def build_ogdfe_a7c_v4(av: bytes):
     add_guard(0xEFCCD0, struct.pack("<H", 6302), tv_sys=1)
     add_guard(0xEFCCDA, struct.pack("<H", 6302), tv_sys=1)
     for base in (0x8CBCD0, 0xCCB29C):  # timing_rom_ntsc, timing_rt_ntsc
-        add_site(base + 0, struct.pack("<H", 836), struct.pack("<H", 776), tv_sys=1)
-        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1850), tv_sys=1)
-    add_site(0xCCC080, b"\x26", b"\x23", tv_sys=1)  # timing_derived_ntsc
+        add_site(base + 0, struct.pack("<H", 836), struct.pack("<H", 726), tv_sys=1)
+        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 2030), tv_sys=1)
+    add_site(0xCCC080, b"\x26", b"\x21", tv_sys=1)  # timing_derived_ntsc
     add_guard(0x8C3C38, av[0x8C3C38:0x8C3C38 + 8], tv_sys=1)  # dfe_trs_ntsc
-    for rel, w_old, w_new in ((0x1C, 3436, 3700), (0x1E, 835, 775), (0x96, 3436, 3700)):
+    for rel, w_old, w_new in ((0x1C, 3436, 4060), (0x1E, 835, 725), (0x96, 3436, 4060)):
         old, new = struct.pack("<H", w_old), struct.pack("<H", w_new)
         assert av[0x8C3C38 + rel:0x8C3C38 + rel + 2] == old
         add_site(0x8C3C38 + rel, old, new, tv_sys=1)
 
-    # PAL (tv_sys=2): HMAX 823 -> 764 (>761), VMAX 1718 -> 1850, derived 0x26 -> 0x23, dfe_trs_pal
+    # PAL (tv_sys=2): HMAX 823 -> 696, VMAX 1718 -> 2030, derived 0x26 -> 0x20, dfe_trs_pal
     assert av[0x8CC120:0x8CC128] == struct.pack("<4H", 823, 0, 1718, 0)
     assert av[0x8CCB4C:0x8CCB50] == struct.pack("<I", 3376)
     add_guard(0x8CC114, av[0x8CC114:0x8CC11C], tv_sys=2)
@@ -274,11 +267,11 @@ def build_ogdfe_a7c_v4(av: bytes):
     add_guard(0xEFCCBC, struct.pack("<H", 6308), tv_sys=2)
     add_guard(0xEFCCC6, struct.pack("<H", 6308), tv_sys=2)
     for base in (0x8CC120, 0xCCB224):  # timing_rom_pal, timing_rt_pal
-        add_site(base + 0, struct.pack("<H", 823), struct.pack("<H", 764), tv_sys=2)
-        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1850), tv_sys=2)
-    add_site(0xCCC050, b"\x26", b"\x23", tv_sys=2)  # timing_derived_pal
+        add_site(base + 0, struct.pack("<H", 823), struct.pack("<H", 696), tv_sys=2)
+        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 2030), tv_sys=2)
+    add_site(0xCCC050, b"\x26", b"\x20", tv_sys=2)  # timing_derived_pal
     add_guard(0x8C4558, av[0x8C4558:0x8C4558 + 8], tv_sys=2)  # dfe_trs_pal
-    for rel, w_old, w_new in ((0x1C, 3436, 3700), (0x1E, 822, 763), (0x96, 3436, 3700)):
+    for rel, w_old, w_new in ((0x1C, 3436, 4060), (0x1E, 822, 695), (0x96, 3436, 4060)):
         old, new = struct.pack("<H", w_old), struct.pack("<H", w_new)
         assert av[0x8C4558 + rel:0x8C4558 + rel + 2] == old
         add_site(0x8C4558 + rel, old, new, tv_sys=2)
@@ -344,6 +337,18 @@ def build_outsz_a7c(av: bytes):
     return sites, guards
 
 
+COMB_24 = (
+    0xC43B4C, 0xC43BE4, 0xC43C7C, 0xC43D14, 0xC44B18, 0xC44BB0, 0xC44C48, 0xC44CE0,
+    0xC45238, 0xC452D0, 0xC45368, 0xC45400, 0xC488D8, 0xC48970, 0xC49AA8, 0xC49B40,
+    0xC4D508, 0xC4D5A0, 0xC4D638, 0xC4D6D0,
+)
+COMB_25 = (
+    0xC435F4, 0xC4368C, 0xC43724, 0xC437BC, 0xC448B8, 0xC44950, 0xC449E8, 0xC44A80,
+    0xC44FD8, 0xC45070, 0xC45108, 0xC451A0, 0xC487A8, 0xC48840, 0xC49978, 0xC49A10,
+    0xC4D048, 0xC4D0E0, 0xC4D178, 0xC4D210,
+)
+
+
 def build_ogfile_a7c(av: bytes, lm: bytes):
     """Build ogfile2560_a7c_v1 (L19/L20): A3-clip + A1-desc + A2-profile in av-cam.bin, L1-comb in libmpr.so."""
     av_sites, av_guards = [], [(0x0, av[0x0:0x10])]
@@ -381,22 +386,57 @@ def build_ogfile_a7c(av: bytes, lm: bytes):
         ))
 
     lm_sites, lm_guards = [], [(0x0, lm[:16])]
-    comb_24 = [
-        0xC43B4C, 0xC43BE4, 0xC43C7C, 0xC43D14, 0xC44B18, 0xC44BB0, 0xC44C48, 0xC44CE0,
-        0xC45238, 0xC452D0, 0xC45368, 0xC45400, 0xC488D8, 0xC48970, 0xC49AA8, 0xC49B40,
-        0xC4D508, 0xC4D5A0, 0xC4D638, 0xC4D6D0,
-    ]
-    comb_25 = [
-        0xC435F4, 0xC4368C, 0xC43724, 0xC437BC, 0xC448B8, 0xC44950, 0xC449E8, 0xC44A80,
-        0xC44FD8, 0xC45070, 0xC45108, 0xC451A0, 0xC487A8, 0xC48840, 0xC49978, 0xC49A10,
-        0xC4D048, 0xC4D0E0, 0xC4D178, 0xC4D210,
-    ]
-    for off in sorted(comb_24 + comb_25):
+    for off in sorted(COMB_24 + COMB_25):
         assert lm[off:off + 4] == bytes.fromhex("7008000f"), f"libmpr mismatch @ {hex(off)}"
         lm_sites.append((off, 1, 0, bytes.fromhex("7008"), bytes.fromhex("000a")))
         lm_guards.append((off + 2, lm[off + 2:off + 4]))
     assert len(lm_sites) == 40
     return av_sites, av_guards, lm_sites, lm_guards
+
+
+def build_mp4_3x2_a7c(lm: bytes):
+    """Build mp4_3x2_a7c_v1 (V19/V20): VPRF SAR 27:32, tkhd 3240x2160, XML aspectRatio='3:2', comb SAR."""
+    code_sites = [
+        (0x8006D8, "01229a81da81", "00f0c4b800bf"),
+        (0x800D36, "14bf4fea09494ff0f069", "fff7a1bd00bf00bf00bf"),
+        (0x800862, "b2f5f05f4dd1bb69032b4ad00f2b49d1", "4fe05a89b2f5076f0cbf1b2201229a81"),
+        (0x800872, "04f50c53012140f27b129981d98104f5", "08bf2022da81fff731bf0bd0b9f5706f"),
+        (0x800882, "0a531a673a695a2a06dc592a0cda562a", "08bfbcf5076f4fea094908bfc0f6a849"),
+        (0x800892, "06d0582a35d105e05b2a07d0", "00f055ba4ff0f06900f051ba"),
+        (0x9248FC, "042880b5", "c8f6c2bc"),
+        (0x7ED284, "b0b500af0446fff7cfff2046bde8b040", "012808bf198b08bfb1f5706f05d143f6"),
+        (0x7ED294, "fff7babfb0b500af0446fff7c5ff2046", "fe60c0f2210078447047042880b537f1"),
+        (0x7ED2A4, "bde8", "2dbb"),
+    ]
+    code_guards = [
+        (0x000000, "7f454c46010101000000000000000000"),
+        (0x8006C8, "01219981d9811ae1b2f5706f40f09a80"),
+        (0x800D26, "ee46b5f864900fccb9f5b46fb5f866c0"),
+        (0x800852, "04f50a534ff4fa62da674ff47a72f1e7"),
+        (0x80089E, "c32a30d1114a46e7134a44e7134a42e7"),
+        (0x924900, "00af96bf024b034853f8200080bd00bf"),
+        (0x7ED274, "68f7eef4002cf4d107f11407bd46f0bd"),
+        (0x7ED2AC, "b0b500af0c46fff791ff034620461946"),
+    ]
+    lm_sites: list[tuple[int, int, int, bytes, bytes]] = []
+    lm_guards: list[tuple[int, bytes]] = []
+    for off, old_hx, new_hx in code_sites:
+        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
+        assert lm[off:off + len(old)] == old, f"mp4_3x2 code stock mismatch @ {hex(off)}"
+        lm_sites.append((off, 1, 0, old, new))
+    for off, g_hx in code_guards:
+        g = bytes.fromhex(g_hx)
+        assert lm[off:off + len(g)] == g, f"mp4_3x2 code guard mismatch @ {hex(off)}"
+        lm_guards.append((off, g))
+    for off in sorted(COMB_24 + COMB_25):
+        old, new = bytes.fromhex("01000100"), bytes.fromhex("20001b00")
+        guard = bytes.fromhex("2c00000046525041")
+        assert lm[off + 4:off + 8] == old, f"mp4_3x2 comb stock mismatch @ {hex(off + 4)}"
+        assert lm[off + 8:off + 16] == guard, f"mp4_3x2 comb guard mismatch @ {hex(off + 8)}"
+        lm_sites.append((off + 4, 1, 0, old, new))
+        lm_guards.append((off + 8, guard))
+    assert len(lm_sites) == 50
+    return lm_sites, lm_guards
 
 
 def emit_mp_header(
@@ -485,11 +525,12 @@ def main() -> None:
     av_sha, lm_sha = sha256_bytes(av), sha256_bytes(lm)
 
     dg_sites, dg_guards = build_dfediag_a7c(av)
-    og_sites, og_guards = build_ogdfe_a7c_v4(av)
+    og_sites, og_guards = build_ogdfe_a7c_v5(av)
     nr_sites, nr_guards = build_nrmovoff_a7c(av)
     sc_guards, sc_bulks = build_scinetone_gamma_a7c(av)
     oz_sites, oz_guards = build_outsz_a7c(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_a7c(av, lm)
+    v19_lm_sites, v19_lm_guards = build_mp4_3x2_a7c(lm)
 
     meta_dg = emit_mp_header(
         HERE / "expected_mp_dfediag_a7c_v1.h",
@@ -499,8 +540,8 @@ def main() -> None:
         len(av), len(lm),
     )
     meta_og = emit_mp_header(
-        HERE / "expected_mp_ogdfe_a7c_v4.h",
-        "ogdfe_a7c_v4", av_sha, lm_sha,
+        HERE / "expected_mp_ogdfe_a7c_v5.h",
+        "ogdfe_a7c_v5", av_sha, lm_sha,
         og_sites + [(a, 0, tv, g, b"") for a, tv, g in og_guards],
         [(0, 0, 0, lm[:16], b"")],
         len(av), len(lm),
@@ -533,6 +574,13 @@ def main() -> None:
         "ogfile2560_a7c_v1", av_sha, lm_sha,
         fl_av_sites + [(a, 0, 0, g, b"") for a, g in fl_av_guards],
         fl_lm_sites + [(a, 0, 0, g, b"") for a, g in fl_lm_guards],
+        len(av), len(lm),
+    )
+    meta_v19 = emit_mp_header(
+        HERE / "expected_mp_mp4_3x2_a7c_v1.h",
+        "mp4_3x2_a7c_v1", av_sha, lm_sha,
+        [(0, 0, 0, av[:16], b"")],
+        v19_lm_sites + [(a, 0, 0, g, b"") for a, g in v19_lm_guards],
         len(av), len(lm),
     )
 
@@ -581,7 +629,15 @@ def main() -> None:
         for i in range(len(view) - 1):
             assert view[i][0] + len(view[i][4]) <= view[i + 1][0], f"ro av overlap tv={check_tv} @ {hex(view[i][0])}"
 
-    all_lm_sites = sorted([(off, f"comb_{i}", GRP_OGFILE, tv, old, new) for i, (off, _, tv, old, new) in enumerate(fl_lm_sites)])
+    all_lm_sites = sorted(
+        [(off, f"comb_{i}", GRP_OGFILE, tv, old, new) for i, (off, _, tv, old, new) in enumerate(fl_lm_sites)]
+        + [(off, f"mp4_{i}", GRP_MP4_3X2, tv, old, new) for i, (off, _, tv, old, new) in enumerate(v19_lm_sites)],
+        key=lambda s: (s[0], s[3]),
+    )
+    for i in range(len(all_lm_sites) - 1):
+        assert all_lm_sites[i][0] + len(all_lm_sites[i][4]) <= all_lm_sites[i + 1][0], (
+            f"ro lm overlap @ {hex(all_lm_sites[i][0])}"
+        )
 
     av_guard_pages = (
         ("av_hdr", 0x0, 0xD8),
@@ -605,6 +661,10 @@ def main() -> None:
             assert off + len(old) <= goff or off >= gend, f"guard {_gname} overlaps site {hex(off)}"
         for off, _, old, _ in sc_bulks:
             assert off + len(old) <= goff or off >= gend, f"guard {_gname} overlaps bulk {hex(off)}"
+    for _gname, goff, glen in lm_guard_pages:
+        gend = goff + glen
+        for off, _, _, _, old, _ in all_lm_sites:
+            assert off + len(old) <= goff or off >= gend, f"lm guard {_gname} overlaps site {hex(off)}"
 
     ntsc_or_pal_site_count = sum(1 for s in ro_av_sites if s[3] in (0, 1)) + len(sc_bulks)
     assert ntsc_or_pal_site_count == sum(1 for s in ro_av_sites if s[3] in (0, 2)) + len(sc_bulks)
@@ -629,6 +689,7 @@ def main() -> None:
         f"#define GRP_OGFILE {GRP_OGFILE}U",
         f"#define GRP_NR {GRP_NR}U",
         f"#define GRP_SCINE {GRP_SCINE}U",
+        f"#define GRP_MP4_3X2 {GRP_MP4_3X2}U",
         f"#define ULOG_SUB_PHYS {ULOG_SUB_PHYS:#x}U",
         f"#define ULOG_SUB_TOTAL {ULOG_SUB_TOTAL:#x}U",
         f"#define CAMLOG_LAST_PHYS {CAMLOG_LAST_PHYS:#x}U",
@@ -701,6 +762,7 @@ def main() -> None:
         "designs": {
             "dfe_diag_guard": meta_dg,
             "core_open_gate": meta_og,
+            "anamorphic_3x2": meta_v19,
             "movie_nr_off": meta_nr,
             "scinetone_gamma": meta_sc,
             "outsz2560": meta_oz,
@@ -709,9 +771,9 @@ def main() -> None:
     }
     (HERE / "a7c_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
     print(
-        f"a7C Kit v2 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={len(all_lm_sites)}, "
-        f"ogdfe={meta_og['av_sites']}, dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, "
-        f"scine_bulk={meta_sc['av_bulks']}"
+        f"a7C Kit v3 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={len(all_lm_sites)}, "
+        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, "
+        f"dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
     )
 
 

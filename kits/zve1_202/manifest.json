@@ -218,6 +218,22 @@
       ],
       "summary": "Patches XAVC S 4K 25p 100M slot in-RAM to HEVC 4:2:0 10-bit"
     },
+    "pal25_hevc_422": {
+      "label": "PAL 25p HEVC 4:2:2 10-bit",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "J19"
+      ],
+      "putback_steps": [
+        "J20"
+      ],
+      "conflicts_with": [
+        "pal25_hevc",
+        "fhd60_3x2"
+      ],
+      "summary": "Patches XAVC S 4K 25p 4:2:2 10-bit VPC lookup in /usr/lib/appFw.so (VPC 2 -> 7) via volatile COW mprotect"
+    },
     "nr_off": {
       "label": "Spatial + Temporal NR Off",
       "required": false,
@@ -669,6 +685,20 @@
       "size": 21344,
       "level": 20,
       "summary": "Put back PAL 25p HEVC 10-bit pal25_hevc_zv_202"
+    },
+    "J19": {
+      "file": "libJit_zv_J19.so",
+      "sha256": "090a13e78eeab5eca0ff56101abd91e072fb02f177fab395f10dfbf3fac9c85c",
+      "size": 10456,
+      "level": 19,
+      "summary": "Apply PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_zv_202 (VPC 2 -> 7 via COW mprotect)"
+    },
+    "J20": {
+      "file": "libJit_zv_J20.so",
+      "sha256": "45c6efe47dba3a925c3bba5dc0290920884623b1b2d6325caac93f61c3e99211",
+      "size": 10512,
+      "level": 20,
+      "summary": "Put back PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_zv_202 (VPC 2 -> 7 via COW mprotect)"
     },
     "N16": {
       "file": "libJit_zv_N16.so",

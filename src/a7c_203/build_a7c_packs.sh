@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v2 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
+# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v3 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -41,8 +41,8 @@ CC_BASE=(
 
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_dfediag_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S1.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=2  -DIS_APPLY=0 '-DMP_H="expected_mp_dfediag_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S2.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogdfe_a7c_v4.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L5.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogdfe_a7c_v4.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L6.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogdfe_a7c_v5.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L5.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogdfe_a7c_v5.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L6.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_nrmovoff_a7c_v1.h"'        "$WRITE_C" -o "$KIT_DIR/libJit_a7c_M1.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=2  -DIS_APPLY=0 '-DMP_H="expected_mp_nrmovoff_a7c_v1.h"'        "$WRITE_C" -o "$KIT_DIR/libJit_a7c_M2.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_scinetone_gamma_a7c_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_C1.so"
@@ -51,6 +51,8 @@ CC_BASE=(
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 '-DMP_H="expected_mp_outsz2560_a7c_v1.h"'       "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L17.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_ogfile2560_a7c_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L19.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_a7c_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L20.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V19.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V20.so"
 
 # Assert every .so fits within one Jiritsu upload packet (<= 65,520 bytes)
 for so in "$KIT_DIR"/libJit_a7c_*.so; do
@@ -94,16 +96,24 @@ man = {
         "size": dev.stat().st_size,
     },
     "readonly": {
-        "check": meta("libJit_a7c_check.so", 101, "Coherent read-only preflight check (a7cread_v2: DFE/sensor + NR + S-Cinetone + 2560)"),
+        "check": meta("libJit_a7c_check.so", 101, "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + NR + S-Cinetone + 2560)"),
         "dump": meta("libJit_a7c_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog pages (a7cread_v2)"),
     },
     "packs": {
         "core_open_gate": {
-            "label": "Core Squeezed Open Gate (DFE +264 PDAF-Aligned + LnkSGC Fix)",
+            "label": "Core Squeezed Open Gate (DFE +624 Full 6000x4000 + LnkSGC Fix)",
             "required": True,
             "apply_steps": ["L5"],
             "putback_steps": ["L6"],
-            "summary": "Squeezed 3840x2160 open-gate (+264 lines -> 3,640 active / 3,676 readout, PDAF-aligned y0=341, ny=1838, stock 0x0012/0x002c/0x002e, LnkSGC 3555->3819, NTSC 776x1850 / PAL 764x1850)",
+            "summary": "Squeezed 3840x2160 open-gate (+624 lines -> 4,000 active / 4,036 readout, y0=53, ny=2018, LnkSGC 3555->4179, NTSC 726x2030 / PAL 696x2030)",
+        },
+        "anamorphic_3x2": {
+            "label": "Anamorphic 3:2 MP4 Aspect & XML Metadata (V19/V20)",
+            "required": False,
+            "default_enabled": True,
+            "apply_steps": ["V19"],
+            "putback_steps": ["V20"],
+            "summary": "Writes 3:2 aspect into MP4 container (tkhd 3240x2160), VPRF SAR (27:32), comb_24/comb_25 profiles, and XML <VideoLayout aspectRatio=\"3:2\"/> while preserving Sony rtmd gyro",
         },
         "dfe_diag_guard": {
             "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -139,8 +149,10 @@ man = {
         },
     },
     "steps": {
-        "L5": meta("libJit_a7c_L5.so", 205, "Apply DFE +264 PDAF-aligned open-gate readout, LnkSGC window fix & NTSC/PAL timing (ogdfe_a7c_v4)"),
-        "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE +264 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v4)"),
+        "L5": meta("libJit_a7c_L5.so", 205, "Apply DFE +624 full 6000x4000 open-gate readout, LnkSGC window fix & NTSC/PAL timing (ogdfe_a7c_v5)"),
+        "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE +624 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v5)"),
+        "V19": meta("libJit_a7c_V19.so", 619, "Apply anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1: 50 lm sites)"),
+        "V20": meta("libJit_a7c_V20.so", 620, "Put back anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1)"),
         "S1": meta("libJit_a7c_S1.so", 301, "Apply DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "S2": meta("libJit_a7c_S2.so", 302, "Put back DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "C1": meta("libJit_a7c_C1.so", 401, "Apply analytic S-Cinetone LUT to Cine1 Bank 0/1 (scinetone_gamma_a7c_v1)"),

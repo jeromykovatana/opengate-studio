@@ -277,7 +277,9 @@ class StudioCliTests(unittest.TestCase):
         rc, bodies = run_cli("list-bodies", "--json")
         self.assertEqual(rc, 0)
         ids = {b["body_id"] for b in bodies["bodies"]}
-        self.assertEqual(ids, {"zve1_202", "a7s3_501", "fx3_702", "a7c_203", "zve10_203"})
+        expected_ids = {p.name for p in (REPO_ROOT / "kits").iterdir() if p.is_dir()}
+        self.assertEqual(ids, expected_ids)
+        self.assertIn("zve1_202", ids)
         for b in bodies["bodies"]:
             self.assertTrue(b["pins_ok"], f"Pins failed for {b['body_id']}")
 
@@ -1404,7 +1406,7 @@ class CleanRoomTests(unittest.TestCase):
     def test_clean_room_passes(self) -> None:
         res = vcr.verify_clean_room(REPO_ROOT)
         self.assertTrue(res["ok"], f"Clean-room errors: {res['errors']}")
-        self.assertEqual(res["checked_manifests"], 5)
+        self.assertGreaterEqual(res["checked_manifests"], 5)
         self.assertGreaterEqual(res["checked_so"], 78)
         self.assertGreaterEqual(res["checked_pmca_files"], 15)
 
@@ -2078,14 +2080,17 @@ class Cxd90045CliTests(unittest.TestCase):
                     "--session-dir", str(sdir), "--json",
                 )
                 self.assertEqual(rc_app, 0, app)
-                self.assertEqual(app["steps_run"], ["L5"])
+                want_def_apply = ["L5", "V19"] if body_id == "a7c_203" else ["L5"]
+                self.assertEqual(app["steps_run"], want_def_apply)
 
+                def_packs = "core_open_gate,anamorphic_3x2" if body_id == "a7c_203" else "core_open_gate"
+                want_def_put = ["V20", "L6"] if body_id == "a7c_203" else ["L6"]
                 rc_put, put = run_cli(
-                    "putback", "--body", body_id, "--packs", "core_open_gate", "--mock-camera",
+                    "putback", "--body", body_id, "--packs", def_packs, "--mock-camera",
                     "--session-dir", str(sdir), "--json",
                 )
                 self.assertEqual(rc_put, 0, put)
-                self.assertEqual(put["steps_run"], ["L6"])
+                self.assertEqual(put["steps_run"], want_def_put)
 
                 rc_pre2, _ = run_cli(
                     "preflight", "--body", body_id, "--mock-camera", "--mock-state", "stock",
@@ -2525,6 +2530,58 @@ class Phase2HardeningAndPacksTests(unittest.TestCase):
         self.assertEqual(ssr.parse_write_result("A20", "shutter_angle", b"shutter_angle_zv_202 level=A20\nOK: A20 already stock\n")["s3"]["outcome"], "NOTHING TO DO")
         self.assertEqual(ssr.parse_write_result("E19", "cine_ei", b"cineei_zv_202 level=E19\nERR: pre-apply guard mismatch\n")["s3"]["outcome"], "NOTHING WRITTEN")
         self.assertEqual(ssr.parse_write_result("E20", "cine_ei", b"cineei_zv_202 level=E20\nPUTBACK_OK\n")["s3"]["outcome"], "DONE")
+
+        # Phase 3.2: pal25_hevc_422 (J19/J20), FX3/a7S III wildcard_menu (Zprobe/Z20), fx3a_200 & a6700_200
+        self.assertEqual(ssr.step_level("J19"), 2419)
+        self.assertEqual(ssr.step_level("J20"), 2420)
+        for bid in ("zve1_202", "a7s3_501", "fx3_702"):
+            _, man_b = loaded[bid]
+            self.assertIn("pal25_hevc_422", man_b["packs"], bid)
+            with self.assertRaises(ValueError):
+                studio_cli.resolve_pack_plan(man_b, "apply", "pal25_hevc,pal25_hevc_422")
+            with self.assertRaises(ValueError):
+                studio_cli.resolve_pack_plan(man_b, "apply", "fhd60_3x2,pal25_hevc_422")
+            steps_j, active_j = studio_cli.resolve_pack_plan(man_b, "apply", "mp4_3x2,pal25_hevc_422")
+            self.assertIn("J19", steps_j)
+            self.assertIn("pal25_hevc_422", active_j)
+
+        for bid, prefix, ppath in (
+            ("fx3_702", "FX3", b"/tmp/jiritsu/fx3_wc_probe.txt"),
+            ("a7s3_501", "A7S3", b"/tmp/jiritsu/s3_wc_probe.txt"),
+        ):
+            self.assertEqual(ssr._step_result_paths(bid, "Zprobe"), (ppath,))
+            zp = ssr.parse_readonly_result(bid, "Zprobe", f"{prefix}_WILDCARD_PROBE_RO_V1\nRESULT=PROBE_OK\n".encode("utf8"))
+            self.assertTrue(zp["s3"]["ready"])
+            z20 = ssr.parse_write_result("Z20", "wildcard_menu", f"{prefix}_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK\n".encode("utf8"))
+            self.assertTrue(z20["s3"]["ok"])
+            _, man_w = loaded[bid]
+            w_pins, _ = ssr.step_pins(man_w)
+            kit_w = REPO_ROOT / "kits" / bid
+            w_libs = {sid: (kit_w / w_pins[sid][0]).read_bytes() for sid in ("Zprobe", "Z20")}
+            sim_w = ssr.make_sim_multi(w_libs, body_id=bid)
+            res_w = ssr.run_batch_single_session(
+                bid,
+                ["Zprobe", "Z20"],
+                man_w["firmware"],
+                writes_memory=True,
+                sim_driver=sim_w,
+                settle_seconds=0.0,
+            )
+            self.assertTrue(res_w["ok"], res_w)
+
+        self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3A"), ("fx3a_200", False, None))
+        self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3"), ("fx3_702", False, None))
+        self.assertEqual(studio_cli._map_sony_usb_product("ILCE-6700"), ("a6700_200", False, None))
+
+        for new_bid in ("fx3a_200", "a6700_200"):
+            self.assertIn(new_bid, loaded)
+            with tempfile.TemporaryDirectory() as tmp:
+                rc_pre, pre_res = run_cli("preflight", "--body", new_bid, "--mock-camera", "--mock-state", "stock", "--session-dir", tmp, "--json")
+                self.assertEqual(rc_pre, 0, pre_res)
+                rc_app, app_res = run_cli("apply", "--body", new_bid, "--packs", "mp4_3x2,screen_3x2", "--mock-camera", "--session-dir", tmp, "--json")
+                self.assertEqual(rc_app, 0, app_res)
+                rc_put, put_res = run_cli("putback", "--body", new_bid, "--packs", "mp4_3x2,screen_3x2", "--mock-camera", "--session-dir", tmp, "--json")
+                self.assertEqual(rc_put, 0, put_res)
 
 
 if __name__ == "__main__":

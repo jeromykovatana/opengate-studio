@@ -7,6 +7,8 @@
   "artifacts": [
     {
       "name": "libJit_zv_Zprobe.so",
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
       "step": "Zprobe",
       "src": "zv_wildcard_probe_ro.c",
       "role": "read_only_live_probe",
@@ -19,6 +21,8 @@
     },
     {
       "name": "libJit_zv_Z19.so",
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
       "step": "Z19",
       "src": "zv_ftp_ram.c",
       "role": "experimental_zv_ftp_pid_ram",
@@ -31,6 +35,8 @@
     },
     {
       "name": "libJit_zv_Z20.so",
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
       "step": "Z20",
       "src": "zv_wildcard_stage12.c",
       "role": "experimental_zv_stage1_stage2_menu_got",
@@ -38,6 +44,62 @@
       "sha256": "32244e88758c10db7f76aa21f5d4f0d414176562391b13eb7d4efd906bb3cdef",
       "persistent_writes": false,
       "prelink_alloc_relocs": 158,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_fx3_Zprobe.so",
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "step": "Zprobe",
+      "src": "wc_probe_ro.c",
+      "role": "read_only_live_probe_fx3",
+      "size": 10784,
+      "sha256": "f407ccdafc6d0681a739c9e5135ddcc597ec3b0c24f22ae13e0e8ced4a165491",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 143,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_fx3_Z20.so",
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "step": "Z20",
+      "src": "wc_stage12.c",
+      "role": "experimental_fx3_stage1_stage2_menu_got",
+      "size": 7760,
+      "sha256": "35739abc5f7636a75a8ab603ec27bc218aa8bb2dc76d32b4e29ba08dfe97c3da",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 163,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_s3_Zprobe.so",
+      "body": "a7s3_501",
+      "fw_version": "39183_16.2026041504",
+      "step": "Zprobe",
+      "src": "wc_probe_ro.c",
+      "role": "read_only_live_probe_a7s3",
+      "size": 10784,
+      "sha256": "05fad0ddd67451a364a6f748bf51b3ba9c48f2c3f2b5d8998216cdad049f7c3d",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 143,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_s3_Z20.so",
+      "body": "a7s3_501",
+      "fw_version": "39183_16.2026041504",
+      "step": "Z20",
+      "src": "wc_stage12.c",
+      "role": "experimental_a7s3_stage1_stage2_menu_got",
+      "size": 7760,
+      "sha256": "82b96bc67e88c3593fca947b4fcdfeaf7ffd912357b1729fe1823b21f534a1c4",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 165,
       "postlink_alloc_relocs": 0,
       "pwrite64_hits": []
     }

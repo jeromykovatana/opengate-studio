@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "pack_id": "pal25_hevc_422",
+  "label": "PAL 25p HEVC 4:2:2 10-bit (XAVC S 4K 4:2:2 VPC 2 -> 7)",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "bodies": {
+    "fx3_702": {
+      "apply_steps": [
+        "J19"
+      ],
+      "putback_steps": [
+        "J20"
+      ],
+      "design": "pal25_hevc_422_fx3_702",
+      "steps": {
+        "J19": {
+          "file": "libJit_fx3_J19.so",
+          "sha256": "775fbd7522292eed3fc8880cbde0b547489b64ca974850ada915d23c56e01653",
+          "size": 10456,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_fx3_702 (VPC 2 -> 7 via COW mprotect)"
+        },
+        "J20": {
+          "file": "libJit_fx3_J20.so",
+          "sha256": "9a8a6d8f2e62f8f329405173bae1efeaa8da2d8dcb9adb15acbe2edb36dad623",
+          "size": 10512,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_fx3_702 (VPC 2 -> 7 via COW mprotect)"
+        }
+      }
+    },
+    "a7s3_501": {
+      "apply_steps": [
+        "J19"
+      ],
+      "putback_steps": [
+        "J20"
+      ],
+      "design": "pal25_hevc_422_s3_501",
+      "steps": {
+        "J19": {
+          "file": "libJit_s3_J19.so",
+          "sha256": "94deb5edc421ef08bda71955d414c32b5ac2e8814376ae061f6fb14929dc8d31",
+          "size": 10456,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_s3_501 (VPC 2 -> 7 via COW mprotect)"
+        },
+        "J20": {
+          "file": "libJit_s3_J20.so",
+          "sha256": "17901755d2835f8d303cbe3f8c9bca86b36dd1793fe4f8359ab7cdece5047a99",
+          "size": 10512,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_s3_501 (VPC 2 -> 7 via COW mprotect)"
+        }
+      }
+    },
+    "zve1_202": {
+      "apply_steps": [
+        "J19"
+      ],
+      "putback_steps": [
+        "J20"
+      ],
+      "design": "pal25_hevc_422_zv_202",
+      "steps": {
+        "J19": {
+          "file": "libJit_zv_J19.so",
+          "sha256": "090a13e78eeab5eca0ff56101abd91e072fb02f177fab395f10dfbf3fac9c85c",
+          "size": 10456,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_zv_202 (VPC 2 -> 7 via COW mprotect)"
+        },
+        "J20": {
+          "file": "libJit_zv_J20.so",
+          "sha256": "45c6efe47dba3a925c3bba5dc0290920884623b1b2d6325caac93f61c3e99211",
+          "size": 10512,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_zv_202 (VPC 2 -> 7 via COW mprotect)"
+        }
+      }
+    }
+  }
+}

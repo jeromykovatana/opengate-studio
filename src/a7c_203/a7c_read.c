@@ -711,7 +711,7 @@ static void run(void)
 
     int is_stock = (n_other == 0 && active_tv != 0);
     int is_applied = (n_other == 0 && active_tv != 0);
-    for (u32 g = 1; g <= 6U; g++) {
+    for (u32 g = 1; g <= GRP_MP4_3X2; g++) {
         if (grp_stock[g] != grp_total[g]) is_stock = 0;
         if (g == GRP_OG_CORE || g == GRP_DIAG) {
             if (grp_target[g] != grp_total[g]) is_applied = 0;

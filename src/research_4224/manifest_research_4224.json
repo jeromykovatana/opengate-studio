@@ -1,0 +1,128 @@
+{
+  "quarantined": true,
+  "persistent_writes": false,
+  "toolchain": "clang version 18.1.6 (ziglang cc)",
+  "helpers": [
+    {
+      "filename": "libJit_fx3_R40ro.so",
+      "sha256": "6db888a11401abb0b70fc34dca37b8ae04d64fb8ac4e837254be436796fe19bd",
+      "bytes": 6304,
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "role": "read_only_cp_dmm_probe",
+      "r_mode": 0,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_fx3_R41m1.so",
+      "sha256": "1eb158f8649f94e0c0ad0084841f4e578618c1146b3b771c77bb231ad5156b89",
+      "bytes": 7120,
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "role": "bisect_m1_hd_stock_7slot_apply",
+      "r_mode": 1,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_fx3_R41pb.so",
+      "sha256": "9a13e7050e78bede6dce26fd5e282e827a744e105fa10ff249f639abf270a54e",
+      "bytes": 7120,
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "role": "bisect_m1_hd_stock_7slot_putback",
+      "r_mode": 1,
+      "is_apply": false,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_fx3_R42m2.so",
+      "sha256": "4339e559064a5282a4642c6ad1823c45db9b25817e37bff4a4473bdf334ead81",
+      "bytes": 7120,
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "role": "bisect_m2_solved_8slot_rebalance_apply",
+      "r_mode": 2,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_fx3_R42pb.so",
+      "sha256": "1b784d4e27459754a08d434b360b6334f2df399894ac081870157fe4f59f0754",
+      "bytes": 7120,
+      "body": "fx3_702",
+      "fw_version": "39180_21.2025122503",
+      "role": "bisect_m2_solved_8slot_rebalance_putback",
+      "r_mode": 2,
+      "is_apply": false,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_zv_R40ro.so",
+      "sha256": "0b988e143f383a323e23e1351fea9cda77e6e954d8f8ca3ce95078925b7f20ae",
+      "bytes": 6368,
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
+      "role": "read_only_cp_dmm_probe",
+      "r_mode": 0,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_zv_R41m1.so",
+      "sha256": "1acfba3c32c1ee7dd6466560330d9a7037ce044ce5590c50dcd1057e85971a43",
+      "bytes": 7184,
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
+      "role": "bisect_m1_hd_stock_7slot_apply",
+      "r_mode": 1,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_zv_R41pb.so",
+      "sha256": "28d976471af5d744c369c6dad82161e52be201b84814334ed6928e6f221d3bca",
+      "bytes": 7184,
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
+      "role": "bisect_m1_hd_stock_7slot_putback",
+      "r_mode": 1,
+      "is_apply": false,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_zv_R42m2.so",
+      "sha256": "9a7475ef6d2cad6b17de62849a73dc6c166137904d518a1a08dcb91ec9a54880",
+      "bytes": 7184,
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
+      "role": "bisect_m2_solved_8slot_rebalance_apply",
+      "r_mode": 2,
+      "is_apply": true,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_zv_R42pb.so",
+      "sha256": "054d26ae73167ba57bb27635f5bc918442f7182e0261209abb5d249223829de4",
+      "bytes": 7184,
+      "body": "zve1_202",
+      "fw_version": "32000_08.2025101101",
+      "role": "bisect_m2_solved_8slot_rebalance_putback",
+      "r_mode": 2,
+      "is_apply": false,
+      "persistent_writes": false
+    },
+    {
+      "filename": "libJit_s3_R40ro.so",
+      "sha256": "f81da7707042d4e522a16f511b33d375d69f2d8dc1f0c2b931ae4dc68857f5ea",
+      "bytes": 4736,
+      "body": "a7s3_501",
+      "fw_version": "39183_16.2026041504",
+      "role": "read_only_fail_closed_probe",
+      "r_mode": 0,
+      "is_apply": true,
+      "persistent_writes": false
+    }
+  ]
+}

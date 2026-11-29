@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "design": "v60_cardspeed_a6700_200",
+  "build": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "title": "V60 SD Card Speed Unlock in RateCheck::GetMediaTransferRateInh (600/1350 -> 400 Mbps)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "av-cam.bin": "d31bdf03e736da47a1195170e8a72a00a3559ee594ac99799e070d5fa30080ad",
+    "libmpr.so": "95756ae25a7ca0fbf226918cba37409e0b8c619d28fba8a11e3c73c4800eb99d"
+  },
+  "function": "RateCheck::GetMediaTransferRateInh (0xe3f0c)",
+  "patches": [
+    {
+      "binary": "libmpr.so",
+      "kind": "M-rate",
+      "file_off": "0xe40f4",
+      "old": "004b8052",
+      "new": "00328052",
+      "note": "RateCheck 600 -> 400 Mbps (mov w0, #0x258 -> #0x190)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "M-rate",
+      "file_off": "0xe4120",
+      "old": "c0a88052",
+      "new": "00328052",
+      "note": "RateCheck 1350 -> 400 Mbps (mov w0, #0x546 -> #0x190)"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x393660",
+      "bytes": "05060000070600008604000074040000",
+      "note": "av-cam unit-type table rows 1..2 anchor"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x0",
+      "bytes": "7f454c46020101030000000000000000",
+      "note": "libmpr ELF header anchor"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe40ec",
+      "bytes": "a19b42b922008052",
+      "note": "RateCheck case 4 prologue"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe40f8",
+      "bytes": "7dffff97a13b45793f100071e1179f1a",
+      "note": "RateCheck case 4 epilogue"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe4118",
+      "bytes": "a19b42b922008052",
+      "note": "RateCheck case 5 prologue"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe4124",
+      "bytes": "72ffff971f1c0072c1fdff5400009052",
+      "note": "RateCheck case 5 epilogue"
+    }
+  ]
+}

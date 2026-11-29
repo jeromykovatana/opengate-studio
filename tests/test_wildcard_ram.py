@@ -128,6 +128,103 @@ INSN_PLT_DLOPEN = bytes.fromhex("100200f011aa41f910420d9120021fd6")
 INSN_PLT_DLCLOSE = bytes.fromhex("100200f011da41f910c20e9120021fd6")
 INSN_RET = bytes.fromhex("c0035fd6")
 
+BODY_EMU_SPECS: dict[str, dict[str, object]] = {
+    "zve1_202": {
+        "plt_dlopen": ZV_LIBJIT_PLT_DLOPEN,
+        "plt_dlclose": ZV_LIBJIT_PLT_DLCLOSE,
+        "got_dlopen": 0x49350,
+        "got_dlclose": 0x493B0,
+        "got_page_base": 0x49000,
+        "insn_dlopen": INSN_PLT_DLOPEN,
+        "insn_dlclose": INSN_PLT_DLCLOSE,
+        "got_menu": ZV_GOT_MENU_TABLE,
+        "menu_off": ZV_MENU_TABLE_OFF,
+        "menu_size": ZV_MENU_TABLE_SIZE,
+        "custom_group_off": ZV_CUSTOM_GROUP_OFF,
+        "custom_gid": ZV_CUSTOM_GROUP_ID,
+        "custom_rid": ZV_CUSTOM_GROUP_RID,
+        "custom_cnt": ZV_CUSTOM_STOCK_CNT,
+        "custom_free_off": ZV_CUSTOM_FREE_SLOT_OFF,
+        "got_page": ZV_GOT_PAGE_TABLE,
+        "page_off": ZV_PAGE_TABLE_OFF,
+        "page_stride": 0x60,
+        "got_cstr": ZV_GOT_SET_STRING_CSTR,
+        "got_rid": ZV_GOT_SET_STRING_RID,
+        "got_tree": ZV_GOT_NONSETTING_TREE,
+        "nonsetting_tree_off": 0x75CA318,
+        "vis_ok_off": ZV_VISIBILITY_OK_OFF,
+        "desc_vis_off": 0x70,
+    },
+    "fx3_702": {
+        "plt_dlopen": 0x6120,
+        "plt_dlclose": 0x61F0,
+        "got_dlopen": 0x46358,
+        "got_dlclose": 0x463C0,
+        "got_page_base": 0x46000,
+        "insn_dlopen": bytes.fromhex("1002009011ae41f910620d9120021fd6"),
+        "insn_dlclose": bytes.fromhex("1002009011e241f910020f9120021fd6"),
+        "got_menu": 0x4755AD0,
+        "menu_off": 0x3D24150,
+        "menu_size": 0xD988,
+        "custom_group_off": 0xC248,
+        "custom_gid": 0x2F,
+        "custom_rid": 0x020061C4,
+        "custom_cnt": 12,
+        "custom_free_off": 0xC378,
+        "got_page": 0x46F62E8,
+        "page_off": 0x3D33B18,
+        "page_stride": 0x58,
+        "got_cstr": 0x47CC010,
+        "got_rid": 0x47CCD40,
+        "got_tree": 0x47ABE48,
+        "nonsetting_tree_off": 0x78AB070,
+        "vis_ok_off": 0x1E34B14,
+        "desc_vis_off": 0x50,
+        "slot_num": 12,
+        "probe_so": "libJit_fx3_Zprobe.so",
+        "probe_log": "/tmp/jiritsu/fx3_wc_probe.txt",
+        "probe_banner": "FX3_WILDCARD_PROBE_RO_V1",
+        "z20_so": "libJit_fx3_Z20.so",
+        "s1_log": "/tmp/jiritsu/fx3_wc_stage1.txt",
+        "s2_log": "/tmp/jiritsu/fx3_wc_stage2.txt",
+        "abort_slot_line": "RESULT=ABORT_SLOT12_NONEMPTY",
+    },
+    "a7s3_501": {
+        "plt_dlopen": 0x60E0,
+        "plt_dlclose": 0x61B0,
+        "got_dlopen": 0x47358,
+        "got_dlclose": 0x473C0,
+        "got_page_base": 0x47000,
+        "insn_dlopen": bytes.fromhex("100200b011ae41f910620d9120021fd6"),
+        "insn_dlclose": bytes.fromhex("100200b011e241f910020f9120021fd6"),
+        "got_menu": 0x59617B0,
+        "menu_off": 0x5062538,
+        "menu_size": 0x17088,
+        "custom_group_off": 0x14848,
+        "custom_gid": 0x34,
+        "custom_rid": 0x02006065,
+        "custom_cnt": 18,
+        "custom_free_off": 0x14A08,
+        "got_page": 0x592C668,
+        "page_off": 0x50846D8,
+        "page_stride": 0x60,
+        "got_cstr": 0x59A3010,
+        "got_rid": 0x59A40B0,
+        "got_tree": 0x597F078,
+        "nonsetting_tree_off": 0x75AAFB8,
+        "vis_ok_off": 0x1C5DD98,
+        "desc_vis_off": 0x70,
+        "slot_num": 18,
+        "probe_so": "libJit_s3_Zprobe.so",
+        "probe_log": "/tmp/jiritsu/s3_wc_probe.txt",
+        "probe_banner": "A7S3_WILDCARD_PROBE_RO_V1",
+        "z20_so": "libJit_s3_Z20.so",
+        "s1_log": "/tmp/jiritsu/s3_wc_stage1.txt",
+        "s2_log": "/tmp/jiritsu/s3_wc_stage2.txt",
+        "abort_slot_line": "RESULT=ABORT_SLOT18_NONEMPTY",
+    },
+}
+
 
 def _parse_elf_loads_and_init(elf_bytes: bytes) -> tuple[list[tuple[int, int, int, int]], int]:
     e_phoff = struct.unpack_from("<Q", elf_bytes, 32)[0]
@@ -174,9 +271,11 @@ def _page_map(uc: Uc, addr: int, size: int = 0x1000, perms: int = UC_PROT_ALL) -
 
 
 class WildcardEmuHarness:
-    """Self-contained Unicorn AArch64 runtime for ZV-E1 RAM helper testing."""
+    """Self-contained Unicorn AArch64 runtime for cross-body wildcard RAM helper testing."""
 
-    def __init__(self, *, stock_set_string_hook=None):
+    def __init__(self, body: str = "zve1_202", *, stock_set_string_hook=None):
+        self.body = body
+        self.spec = BODY_EMU_SPECS[body]
         self.uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
         # Enable NEON/FP
         cpacr = self.uc.reg_read(UC_ARM64_REG_CPACR_EL1)
@@ -203,34 +302,39 @@ class WildcardEmuHarness:
 
     def _setup_appfw_and_libjit(self) -> None:
         uc = self.uc
-        # libJiritsu.so PLT stubs (0x6000..0x7000)
+        sp = self.spec
+        # libJiritsu.so PLT stubs (0x5000..0x7000)
         _page_map(uc, LIBJIT_BASE, 0x2000, UC_PROT_READ | UC_PROT_EXEC)
-        _page_map(uc, LIBJIT_BASE + ZV_LIBJIT_PLT_DLOPEN, 0x1000, UC_PROT_READ | UC_PROT_EXEC)
-        uc.mem_write(LIBJIT_BASE + ZV_LIBJIT_PLT_DLOPEN, INSN_PLT_DLOPEN)
-        uc.mem_write(LIBJIT_BASE + ZV_LIBJIT_PLT_DLCLOSE, INSN_PLT_DLCLOSE)
-        # Hook magic trap target at libjit + 0x49000 + 0x350 / 0x3b0 (used by PLT `ldr x17`)
-        _page_map(uc, LIBJIT_BASE + 0x49000, 0x1000, UC_PROT_READ | UC_PROT_EXEC)
-        self.dlopen_tramp = LIBJIT_BASE + 0x49800
-        self.dlclose_tramp = LIBJIT_BASE + 0x49810
+        _page_map(uc, LIBJIT_BASE + int(sp["plt_dlopen"]), 0x1000, UC_PROT_READ | UC_PROT_EXEC)
+        uc.mem_write(LIBJIT_BASE + int(sp["plt_dlopen"]), bytes(sp["insn_dlopen"]))
+        uc.mem_write(LIBJIT_BASE + int(sp["plt_dlclose"]), bytes(sp["insn_dlclose"]))
+        # Hook magic trap target at libjit + got_page_base (used by PLT `ldr x17`)
+        got_page_base = int(sp["got_page_base"])
+        _page_map(uc, LIBJIT_BASE + got_page_base, 0x1000, UC_PROT_READ | UC_PROT_EXEC)
+        self.dlopen_tramp = LIBJIT_BASE + got_page_base + 0x800
+        self.dlclose_tramp = LIBJIT_BASE + got_page_base + 0x810
         # svc #0x1001 for dlopen, svc #0x1002 for dlclose, then ret
         uc.mem_write(self.dlopen_tramp, struct.pack("<II", 0xD4020021, 0xD65F03C0))
         uc.mem_write(self.dlclose_tramp, struct.pack("<II", 0xD4020041, 0xD65F03C0))
-        uc.mem_write(LIBJIT_BASE + 0x49350, struct.pack("<Q", self.dlopen_tramp))
-        uc.mem_write(LIBJIT_BASE + 0x493B0, struct.pack("<Q", self.dlclose_tramp))
+        uc.mem_write(LIBJIT_BASE + int(sp["got_dlopen"]), struct.pack("<Q", self.dlopen_tramp))
+        uc.mem_write(LIBJIT_BASE + int(sp["got_dlclose"]), struct.pack("<Q", self.dlclose_tramp))
 
         # appFw.so slices needed by Zprobe, Z19, Z20
-        pages_ro = [
-            APPFW_BASE + ZV_VISIBILITY_OK_OFF,
-            APPFW_BASE + ZV_PID_FN_ALWAYS_1_OFF,
-            APPFW_BASE + ZV_PID_FN_SENTINEL_OFF,
-            APPFW_BASE + ZV_MODEL_FTP_TBL_OFF,
-        ]
+        vis_ok_off = int(sp["vis_ok_off"])
+        pages_ro = [APPFW_BASE + vis_ok_off]
+        if self.body == "zve1_202":
+            pages_ro.extend([
+                APPFW_BASE + ZV_PID_FN_ALWAYS_1_OFF,
+                APPFW_BASE + ZV_PID_FN_SENTINEL_OFF,
+                APPFW_BASE + ZV_MODEL_FTP_TBL_OFF,
+            ])
         for p in pages_ro:
             _page_map(uc, p, 0x1000, UC_PROT_READ | UC_PROT_EXEC)
-        uc.mem_write(APPFW_BASE + ZV_VISIBILITY_OK_OFF, INSN_ALWAYS_1)
-        uc.mem_write(APPFW_BASE + ZV_PID_FN_ALWAYS_1_OFF, INSN_ALWAYS_1)
-        uc.mem_write(APPFW_BASE + ZV_PID_FN_SENTINEL_OFF, INSN_SENTINEL)
-        uc.mem_write(APPFW_BASE + ZV_MODEL_FTP_TBL_OFF + 0x18 * 4, struct.pack("<I", 0))
+        uc.mem_write(APPFW_BASE + vis_ok_off, INSN_ALWAYS_1)
+        if self.body == "zve1_202":
+            uc.mem_write(APPFW_BASE + ZV_PID_FN_ALWAYS_1_OFF, INSN_ALWAYS_1)
+            uc.mem_write(APPFW_BASE + ZV_PID_FN_SENTINEL_OFF, INSN_SENTINEL)
+            uc.mem_write(APPFW_BASE + ZV_MODEL_FTP_TBL_OFF + 0x18 * 4, struct.pack("<I", 0))
 
         # Stock TextSprite::setString(void* sprite, const char* s) stub
         self.orig_cstr_fn = APPFW_BASE + 0x1D2E000
@@ -238,44 +342,49 @@ class WildcardEmuHarness:
         # svc #0x1003; ret
         uc.mem_write(self.orig_cstr_fn, struct.pack("<II", 0xD4020061, 0xD65F03C0))
 
-        # MENU_TABLE + PAGE_TABLE + PID_TABLE + GOTs + .bss probe pages
-        _page_map(uc, APPFW_BASE + ZV_MENU_TABLE_OFF, ZV_MENU_TABLE_SIZE + 0x2000, UC_PROT_READ)
-        _page_map(uc, APPFW_BASE + ZV_PAGE_TABLE_OFF, 0x2000, UC_PROT_READ)
-        _page_map(uc, APPFW_BASE + ZV_PID_TABLE_OFF, 0xE000, UC_PROT_READ)
-        for g in (
-            ZV_GOT_MENU_TABLE,
-            ZV_GOT_PAGE_TABLE,
-            ZV_GOT_SET_STRING_CSTR,
-            ZV_GOT_SET_STRING_RID,
-            ZV_GOT_NONSETTING_TREE,
-            ZV_MODEL_INDEX_OFF,
-            ZV_FTP_MENU_BSS_STATE_OFF,
-            ZV_RUNTIME_PID_MAP_OFF,
-        ):
+        # MENU_TABLE + PAGE_TABLE + GOTs
+        menu_off = int(sp["menu_off"])
+        menu_size = int(sp["menu_size"])
+        page_off = int(sp["page_off"])
+        _page_map(uc, APPFW_BASE + menu_off, menu_size + 0x2000, UC_PROT_READ)
+        _page_map(uc, APPFW_BASE + page_off, 0x2000, UC_PROT_READ)
+        if self.body == "zve1_202":
+            _page_map(uc, APPFW_BASE + ZV_PID_TABLE_OFF, 0xE000, UC_PROT_READ)
+        got_addrs = [
+            int(sp["got_menu"]),
+            int(sp["got_page"]),
+            int(sp["got_cstr"]),
+            int(sp["got_rid"]),
+            int(sp["got_tree"]),
+        ]
+        if self.body == "zve1_202":
+            got_addrs.extend([ZV_MODEL_INDEX_OFF, ZV_FTP_MENU_BSS_STATE_OFF, ZV_RUNTIME_PID_MAP_OFF])
+        for g in got_addrs:
             _page_map(uc, APPFW_BASE + g, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
 
-        # Populate stock Operation Customize (gid=0x32, rid=0x02006065, cnt=17) & free slot 17
-        cgrp = APPFW_BASE + ZV_MENU_TABLE_OFF + ZV_CUSTOM_GROUP_OFF
-        uc.mem_protect(cgrp & ~0xFFF, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
-        uc.mem_write(cgrp, struct.pack("<III", ZV_CUSTOM_GROUP_ID, ZV_CUSTOM_GROUP_RID, ZV_CUSTOM_STOCK_CNT))
-        uc.mem_protect(cgrp & ~0xFFF, 0x1000, UC_PROT_READ)
+        # Populate stock Operation Customize & free slot
+        cgrp = APPFW_BASE + menu_off + int(sp["custom_group_off"])
+        uc.mem_protect(cgrp & ~0xFFF, 0x2000, UC_PROT_READ | UC_PROT_WRITE)
+        uc.mem_write(cgrp, struct.pack("<III", int(sp["custom_gid"]), int(sp["custom_rid"]), int(sp["custom_cnt"])))
+        uc.mem_protect(cgrp & ~0xFFF, 0x2000, UC_PROT_READ)
 
-        # Populate stock GOTs & model index
-        uc.mem_write(APPFW_BASE + ZV_GOT_MENU_TABLE, struct.pack("<Q", APPFW_BASE + ZV_MENU_TABLE_OFF))
-        uc.mem_write(APPFW_BASE + ZV_GOT_PAGE_TABLE, struct.pack("<Q", APPFW_BASE + ZV_PAGE_TABLE_OFF))
-        uc.mem_write(APPFW_BASE + ZV_GOT_SET_STRING_CSTR, struct.pack("<Q", self.orig_cstr_fn))
-        uc.mem_write(APPFW_BASE + ZV_GOT_SET_STRING_RID, struct.pack("<Q", APPFW_BASE + 0x1D2E100))
-        uc.mem_write(APPFW_BASE + ZV_GOT_NONSETTING_TREE, struct.pack("<Q", APPFW_BASE + 0x75CA318))
-        uc.mem_write(APPFW_BASE + ZV_MODEL_INDEX_OFF, struct.pack("<I", 0x18))
-        uc.mem_write(APPFW_BASE + ZV_FTP_MENU_BSS_STATE_OFF, struct.pack("<I", 1))
-        uc.mem_write(APPFW_BASE + ZV_RUNTIME_PID_MAP_OFF, struct.pack("<Q", 0x12345678))
+        # Populate stock GOTs
+        uc.mem_write(APPFW_BASE + int(sp["got_menu"]), struct.pack("<Q", APPFW_BASE + menu_off))
+        uc.mem_write(APPFW_BASE + int(sp["got_page"]), struct.pack("<Q", APPFW_BASE + page_off))
+        uc.mem_write(APPFW_BASE + int(sp["got_cstr"]), struct.pack("<Q", self.orig_cstr_fn))
+        uc.mem_write(APPFW_BASE + int(sp["got_rid"]), struct.pack("<Q", APPFW_BASE + 0x1D2E100))
+        uc.mem_write(APPFW_BASE + int(sp["got_tree"]), struct.pack("<Q", APPFW_BASE + int(sp["nonsetting_tree_off"])))
+        if self.body == "zve1_202":
+            uc.mem_write(APPFW_BASE + ZV_MODEL_INDEX_OFF, struct.pack("<I", 0x18))
+            uc.mem_write(APPFW_BASE + ZV_FTP_MENU_BSS_STATE_OFF, struct.pack("<I", 1))
+            uc.mem_write(APPFW_BASE + ZV_RUNTIME_PID_MAP_OFF, struct.pack("<Q", 0x12345678))
 
-        # Populate 11 FTP PID slots cleanly (fn_sentinel, 0, 0)
-        uc.mem_protect((APPFW_BASE + ZV_PID_TABLE_OFF) & ~0xFFF, 0xE000, UC_PROT_READ | UC_PROT_WRITE)
-        for pid in ZV_FTP_PIDS:
-            va = APPFW_BASE + ZV_PID_TABLE_OFF + pid * 0x18
-            uc.mem_write(va, struct.pack("<QQQ", APPFW_BASE + ZV_PID_FN_SENTINEL_OFF, 0, 0))
-        uc.mem_protect((APPFW_BASE + ZV_PID_TABLE_OFF) & ~0xFFF, 0xE000, UC_PROT_READ)
+            # Populate 11 FTP PID slots cleanly (fn_sentinel, 0, 0)
+            uc.mem_protect((APPFW_BASE + ZV_PID_TABLE_OFF) & ~0xFFF, 0xE000, UC_PROT_READ | UC_PROT_WRITE)
+            for pid in ZV_FTP_PIDS:
+                va = APPFW_BASE + ZV_PID_TABLE_OFF + pid * 0x18
+                uc.mem_write(va, struct.pack("<QQQ", APPFW_BASE + ZV_PID_FN_SENTINEL_OFF, 0, 0))
+            uc.mem_protect((APPFW_BASE + ZV_PID_TABLE_OFF) & ~0xFFF, 0xE000, UC_PROT_READ)
 
     def _build_maps_bytes(self) -> bytes:
         lines = [
@@ -414,20 +523,35 @@ class TestWildcardRam(unittest.TestCase):
     def test_artifacts_relocs_and_reproducibility(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text())
         self.assertFalse(manifest["persistent_writes"])
-        self.assertEqual(len(manifest["artifacts"]), 3)
+        self.assertEqual(len(manifest["artifacts"]), 7)
+        zv_pinned = {
+            "libJit_zv_Zprobe.so": "727b7829edd74e53a97818db777c680a55ea6a4905359d50a1eb6c902c542525",
+            "libJit_zv_Z19.so": "25d3e6b8ecc8a302d20067854827ab91447d35b73b204d0f3c21527b4f9eba5f",
+            "libJit_zv_Z20.so": "32244e88758c10db7f76aa21f5d4f0d414176562391b13eb7d4efd906bb3cdef",
+        }
         for item in manifest["artifacts"]:
             so_path = WILDCARD_DIR / item["name"]
             self.assertTrue(so_path.exists())
             self.assertLess(so_path.stat().st_size, MAX_BINARY_BYTES)
             actual_sha = hashlib.sha256(so_path.read_bytes()).hexdigest()
             self.assertEqual(actual_sha, item["sha256"])
+            if item["name"] in zv_pinned:
+                self.assertEqual(actual_sha, zv_pinned[item["name"]])
             info = inspect_prelink_or_shared(so_path)
             self.assertEqual(info["forbidden_relocs"], [])
             self.assertEqual(info["pwrite64_hits"], [])
             self.assertTrue(info["clang_18_1_6"])
             assert_no_abs_relocs(so_path)
 
-        for fname in ("wildcard_offsets.h", "wildcard_loader.h", "zv_wildcard_probe_ro.c", "zv_ftp_ram.c", "zv_wildcard_stage12.c"):
+        for fname in (
+            "wildcard_offsets.h",
+            "wildcard_loader.h",
+            "zv_wildcard_probe_ro.c",
+            "zv_ftp_ram.c",
+            "zv_wildcard_stage12.c",
+            "wc_probe_ro.c",
+            "wc_stage12.c",
+        ):
             self.assertEqual(verify_source_guards(WILDCARD_DIR / fname), [])
 
         with tempfile.TemporaryDirectory() as tmpd:
@@ -613,6 +737,107 @@ class TestWildcardRam(unittest.TestCase):
         self.assertIn("RESULT=ABORT_STAGE1_PIN_FAIL", bytes(h_abort.vfs["/tmp/jiritsu/zv_wc_stage1.txt"]).decode("ascii"))
         got_menu_ab = struct.unpack("<Q", bytes(h_abort.uc.mem_read(APPFW_BASE + ZV_GOT_MENU_TABLE, 8)))[0]
         self.assertEqual(got_menu_ab, APPFW_BASE + ZV_MENU_TABLE_OFF)
+
+    def test_emu_fx3_and_a7s3_zprobe_read_only(self) -> None:
+        for body in ("fx3_702", "a7s3_501"):
+            sp = BODY_EMU_SPECS[body]
+            h = WildcardEmuHarness(body)
+            so = (WILDCARD_DIR / str(sp["probe_so"])).read_bytes()
+            h.vfs["/tmp/jiritsu/libJit.so"] = bytearray(so)
+            init_va, _ = _map_elf(h.uc, STAGE1_BASE, so)
+            h._call(init_va)
+
+            report = bytes(h.vfs[str(sp["probe_log"])]).decode("ascii")
+            self.assertIn(str(sp["probe_banner"]), report)
+            self.assertIn("RESULT=PROBE_OK", report)
+            self.assertIn("PLT_OK=0x1", report)
+            self.assertIn("VIS_OK=0x1", report)
+            self.assertIn(f"PAGE_STRIDE={hex(int(sp['page_stride']))}", report)
+            self.assertIn(f"CUSTOM_GID={hex(int(sp['custom_gid']))}", report)
+            self.assertIn(f"CUSTOM_RID={hex(int(sp['custom_rid']))}", report)
+            self.assertIn(f"CUSTOM_CNT={hex(int(sp['custom_cnt']))}", report)
+            self.assertIn(f"SLOT{int(sp['slot_num'])}_FREE=0x1", report)
+            self.assertEqual(h.mprotects, [])
+            self.assertNotIn(68, h.syscalls)
+
+    def test_emu_fx3_and_a7s3_z20_pass0_1_2_3_and_fail_closed(self) -> None:
+        for body in ("fx3_702", "a7s3_501"):
+            sp = BODY_EMU_SPECS[body]
+            so = (WILDCARD_DIR / str(sp["z20_so"])).read_bytes()
+            slot_num = int(sp["slot_num"])
+
+            # 1. Happy path Pass-0/1/2/3: Stage-1 -> /tmp_wbshd/libWcStage2.so -> dlopen -> unlink -> Stage-2 GOT hook
+            h = WildcardEmuHarness(body)
+            h.vfs["/tmp/jiritsu/libJit.so"] = bytearray(so)
+            init1, _ = _map_elf(h.uc, STAGE1_BASE, so)
+            h._call(init1)
+
+            self.assertEqual(h.dlopen_calls, [("/tmp_wbshd/libWcStage2.so", 2)])
+            self.assertNotIn("/tmp_wbshd/libWcStage2.so", h.vfs)
+            self.assertEqual(h.dlclose_calls, [])
+            self.assertTrue(h.stage2_resident)
+            self.assertNotIn(68, h.syscalls)
+
+            s1_log = bytes(h.vfs[str(sp["s1_log"])]).decode("ascii")
+            s2_log = bytes(h.vfs[str(sp["s2_log"])]).decode("ascii")
+            self.assertIn("RESULT=STAGE1_PIN_OK", s1_log)
+            self.assertIn(f"RESULT=APPLY_OK stage=2 slot=Setup/OperationCustomize/{slot_num}", s2_log)
+
+            got_menu = struct.unpack("<Q", bytes(h.uc.mem_read(APPFW_BASE + int(sp["got_menu"]), 8)))[0]
+            self.assertGreaterEqual(got_menu, STAGE2_BASE)
+            self.assertLess(got_menu, STAGE2_BASE + 0x30000)
+
+            clone_cgrp = got_menu + int(sp["custom_group_off"])
+            cnt = struct.unpack("<I", bytes(h.uc.mem_read(clone_cgrp + 8, 4)))[0]
+            self.assertEqual(cnt, int(sp["custom_cnt"]) + 1)
+
+            slot_id, _, slot_desc = struct.unpack("<IIQ", bytes(h.uc.mem_read(got_menu + int(sp["custom_free_off"]), 16)))
+            self.assertEqual(slot_id, 0x1F00)
+            vis_fn = struct.unpack("<Q", bytes(h.uc.mem_read(slot_desc + int(sp["desc_vis_off"]), 8)))[0]
+            self.assertEqual(vis_fn, APPFW_BASE + int(sp["vis_ok_off"]))
+
+            # Execute hooked TextSprite::setString(sprite, cstr) via GOT in Unicorn
+            hook_fn = struct.unpack("<Q", bytes(h.uc.mem_read(APPFW_BASE + int(sp["got_cstr"]), 8)))[0]
+            self.assertGreaterEqual(hook_fn, STAGE2_BASE)
+            s_tag = STACK_BASE + 0x400
+            s_norm = STACK_BASE + 0x500
+            h.uc.mem_write(s_tag, b"WC_:OG\x00")
+            h.uc.mem_write(s_norm, b"Custom Key\x00")
+            h._call(hook_fn, 0x1234, s_tag)
+            h._call(hook_fn, 0x1234, s_norm)
+            self.assertEqual(h.stock_cstr_calls, ["Wildcard Menu", "Custom Key"])
+
+            # Second invocation -> idempotent ALREADY_INSTALLED
+            h._call(init1)
+            self.assertIn("RESULT=ALREADY_INSTALLED", bytes(h.vfs[str(sp["s1_log"])]).decode("ascii"))
+
+            # 2. Pass-0 VIS_PREIMAGE mismatch -> Stage-2 aborts, Stage-1 dlclose + unlink
+            h_p0 = WildcardEmuHarness(body)
+            h_p0.vfs["/tmp/jiritsu/libJit.so"] = bytearray(so)
+            _page_map(h_p0.uc, APPFW_BASE + int(sp["vis_ok_off"]), 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+            h_p0.uc.mem_write(APPFW_BASE + int(sp["vis_ok_off"]), b"\x00\x00\x00\x00")
+            init_p0, _ = _map_elf(h_p0.uc, STAGE1_BASE, so)
+            h_p0._call(init_p0)
+            self.assertEqual(h_p0.dlclose_calls, [0xCAFE0001])
+            self.assertFalse(h_p0.stage2_resident)
+            self.assertIn("RESULT=ABORT_VIS_PREIMAGE", bytes(h_p0.vfs[str(sp["s2_log"])]).decode("ascii"))
+            self.assertIn("RESULT=ABORT_STAGE1_PIN_FAIL", bytes(h_p0.vfs[str(sp["s1_log"])]).decode("ascii"))
+
+            # 3. Pass-1 non-empty free slot -> Stage-2 aborts, Stage-1 dlclose + unlink, GOT unchanged
+            h_ab = WildcardEmuHarness(body)
+            h_ab.vfs["/tmp/jiritsu/libJit.so"] = bytearray(so)
+            slot_stock = APPFW_BASE + int(sp["menu_off"]) + int(sp["custom_free_off"])
+            _page_map(h_ab.uc, slot_stock, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+            h_ab.uc.mem_write(slot_stock, struct.pack("<Q", 0x9999))
+            init_ab, _ = _map_elf(h_ab.uc, STAGE1_BASE, so)
+            h_ab._call(init_ab)
+            self.assertNotIn("/tmp_wbshd/libWcStage2.so", h_ab.vfs)
+            self.assertEqual(h_ab.dlclose_calls, [0xCAFE0001])
+            self.assertFalse(h_ab.stage2_resident)
+            self.assertIn(str(sp["abort_slot_line"]), bytes(h_ab.vfs[str(sp["s2_log"])]).decode("ascii"))
+            self.assertIn("RESULT=ABORT_STAGE1_PIN_FAIL", bytes(h_ab.vfs[str(sp["s1_log"])]).decode("ascii"))
+            got_menu_ab = struct.unpack("<Q", bytes(h_ab.uc.mem_read(APPFW_BASE + int(sp["got_menu"]), 8)))[0]
+            self.assertEqual(got_menu_ab, APPFW_BASE + int(sp["menu_off"]))
 
 
 if __name__ == "__main__":

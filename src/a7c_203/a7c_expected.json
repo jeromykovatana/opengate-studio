@@ -12,8 +12,8 @@
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 226,
-  "lm_sites": 40,
+  "av_sites": 230,
+  "lm_sites": 90,
   "av_guards": [
     "lm_hdr",
     "lm_comb0",
@@ -94,12 +94,20 @@
       "lm_guards": 1
     },
     "core_open_gate": {
-      "design": "ogdfe_a7c_v4",
-      "av_sites": 201,
-      "av_guards": 43,
+      "design": "ogdfe_a7c_v5",
+      "av_sites": 205,
+      "av_guards": 39,
       "av_bulks": 0,
       "lm_sites": 0,
       "lm_guards": 1
+    },
+    "anamorphic_3x2": {
+      "design": "mp4_3x2_a7c_v1",
+      "av_sites": 0,
+      "av_guards": 1,
+      "av_bulks": 0,
+      "lm_sites": 50,
+      "lm_guards": 48
     },
     "movie_nr_off": {
       "design": "nrmovoff_a7c_v1",

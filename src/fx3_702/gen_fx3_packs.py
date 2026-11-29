@@ -1318,6 +1318,9 @@ def emit_fx3_manifest() -> None:
         ("M20", 20, "Put back V60 card-speed unlock v60_cardspeed_fx3_702 (600/1350 -> 400 Mbps)"),
         ("Y19", 19, "Apply PAL 25p HEVC 10-bit pal25_hevc_fx3_702 (XAVC S 4K 25p -> HEVC 10-bit)"),
         ("Y20", 20, "Put back PAL 25p HEVC 10-bit pal25_hevc_fx3_702"),
+        ("J19", 19, "Apply PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_fx3_702 (VPC 2 -> 7 via COW mprotect)"),
+        ("J20", 20, "Put back PAL 25p HEVC 4:2:2 10-bit pal25_hevc_422_fx3_702 (VPC 2 -> 7 via COW mprotect)"),
+        ("Z20", 20, "Experimental volatile RAM Operation Customize Wildcard slot 12 Stage-1/Stage-2 loader (cold boot >= 10s restores)"),
         ("N16", 16, "Apply Spatial + Temporal NR Off (nr_off_fx3_702)"),
         ("N17", 17, "Put back Spatial + Temporal NR Off (nr_off_fx3_702)"),
         ("D16", 16, "Apply De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_fx3_702)"),
@@ -1350,6 +1353,17 @@ def emit_fx3_manifest() -> None:
         "size": probe_sz,
         "level": 103,
         "summary": "Read-only Cinema Line unlock probe (appFw .dynsym/xrefs/.bss + cpapp state)",
+    }
+
+    zprobe_fn = "libJit_fx3_Zprobe.so"
+    zprobe_sha, zprobe_sz = meta(zprobe_fn)
+    assert zprobe_sz <= 65520, f"{zprobe_fn} exceeds 65520B limit ({zprobe_sz})"
+    man["readonly"]["Zprobe"] = {
+        "file": zprobe_fn,
+        "sha256": zprobe_sha,
+        "size": zprobe_sz,
+        "level": 104,
+        "summary": "Read-only FX3 Wildcard gate live probe (outputs /tmp/jiritsu/fx3_wc_probe.txt)",
     }
 
     man["packs"]["hfr_fallback"] = {
@@ -1397,6 +1411,15 @@ def emit_fx3_manifest() -> None:
         "conflicts_with": ["fhd60_3x2"],
         "summary": "Patches XAVC S 4K 25p 100M slot in-RAM to HEVC 4:2:0 10-bit",
     }
+    man["packs"]["pal25_hevc_422"] = {
+        "label": "PAL 25p HEVC 4:2:2 10-bit",
+        "required": False,
+        "default_enabled": False,
+        "apply_steps": ["J19"],
+        "putback_steps": ["J20"],
+        "conflicts_with": ["pal25_hevc", "fhd60_3x2"],
+        "summary": "Patches XAVC S 4K 25p 4:2:2 10-bit VPC lookup in /usr/lib/appFw.so (VPC 2 -> 7) via volatile COW mprotect",
+    }
     man["packs"]["nr_off"] = {
         "label": "Spatial + Temporal NR Off",
         "required": False,
@@ -1432,6 +1455,16 @@ def emit_fx3_manifest() -> None:
         "putback_steps": ["P17"],
         "conflicts_with": ["fhd60_3x2"],
         "summary": "Enables Cinema OSD 3:2 layout preservation when HDMI Info. Display is On",
+    }
+    man["packs"]["wildcard_menu"] = {
+        "label": "Experimental Wildcard Op-Customize Menu Slot",
+        "required": False,
+        "default_enabled": False,
+        "cold_boot_restore_only": True,
+        "apply_steps": ["Z20"],
+        "putback_steps": [],
+        "conflicts_with": ["fhd60_3x2"],
+        "summary": "Experimental Stage-1->Stage-2 unlinked RAM loader adding Operation Customize wildcard slot (cold boot restores)",
     }
 
     man["fused_presets"] = {

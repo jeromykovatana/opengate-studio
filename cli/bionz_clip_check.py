@@ -574,6 +574,8 @@ def _inspect_xml_text(xml_text: str, exp_w: int, exp_h: int, expect_open_gate: b
         if expect_open_gate:
             if ar == "16:9":
                 issues.append("XML VideoLayout still carries aspectRatio='16:9' (breaks 3:2 Gyroflow/Catalyst framing)")
+            elif (exp_w, exp_h) == (3840, 2160) and ar != "3:2":
+                issues.append(f"XML VideoLayout missing aspectRatio='3:2' for anamorphic 3840x2160 (got {ar!r})")
             elif ar not in (None, "3:2"):
                 issues.append(f"XML VideoLayout unexpected aspectRatio={ar!r}")
         else:
@@ -748,13 +750,28 @@ def inspect_clip(
     tk_w = int(round(vinfo["tkhd_width"]))
     tk_h = int(round(vinfo["tkhd_height"]))
 
+    is_a7iv = bool(body and body.lower().startswith("a7iv"))
     expect_open_gate = expect == "open-gate"
-    valid_sizes = VALID_OPEN_GATE_SIZES if expect_open_gate else VALID_STOCK_SIZES
-    if body and body.lower().startswith("a7iv") and expect_open_gate:
-        valid_sizes = {(3840, 2560), (5760, 3840)}
+    anamorphic_3x2_dims = expect_open_gate and not is_a7iv and (w, h) == (3840, 2160)
 
-    if tk_w != w or tk_h != h or vinfo["tkhd_width"] != w or vinfo["tkhd_height"] != h:
-        issues.append(f"tkhd ({vinfo['tkhd_width']}x{vinfo['tkhd_height']}) != sample entry ({w}x{h})")
+    valid_sizes = VALID_OPEN_GATE_SIZES if expect_open_gate else VALID_STOCK_SIZES
+    if is_a7iv and expect_open_gate:
+        valid_sizes = {(3840, 2560), (5760, 3840)}
+    elif expect_open_gate:
+        valid_sizes = set(VALID_OPEN_GATE_SIZES) | {(3840, 2160)}
+
+    exp_tk_w, exp_tk_h = (3240, 2160) if anamorphic_3x2_dims else (w, h)
+    if (
+        tk_w != exp_tk_w
+        or tk_h != exp_tk_h
+        or vinfo["tkhd_width"] != exp_tk_w
+        or vinfo["tkhd_height"] != exp_tk_h
+    ):
+        issues.append(
+            f"tkhd ({vinfo['tkhd_width']}x{vinfo['tkhd_height']}) != expected {exp_tk_w}x{exp_tk_h}"
+            if anamorphic_3x2_dims
+            else f"tkhd ({vinfo['tkhd_width']}x{vinfo['tkhd_height']}) != sample entry ({w}x{h})"
+        )
     if (w, h) not in valid_sizes:
         issues.append(f"Unexpected dimensions {w}x{h} for mode {expect!r}")
     if not vinfo["identity_matrix"]:
@@ -762,8 +779,10 @@ def inspect_clip(
     if vinfo["aperture_box"]:
         issues.append("Aperture box (clap/tapt) present")
     pasp = vinfo["pixel_aspect"]
-    if pasp is not None and not (pasp[0] == pasp[1] > 0):
-        issues.append(f"Non-square pixel aspect ratio {pasp}")
+    if pasp is not None:
+        pasp_ok = (pasp == [27, 32]) if anamorphic_3x2_dims else (pasp[0] == pasp[1] > 0)
+        if not pasp_ok:
+            issues.append(f"Non-square pixel aspect ratio {pasp}")
     if expect_open_gate:
         if (w, h) == (1920, 1280):
             allowed_fps = ("50.000p", "59.940p")
@@ -807,10 +826,21 @@ def inspect_clip(
     if not vinfo.get("cadence_constant", True):
         warnings.append("Variable frame delta detected in stts table; inspect footage for dropped/held frames.")
 
-    g = math.gcd(w, h) if w > 0 and h > 0 else 1
-    display_aspect = f"{w // g}:{h // g}" if w > 0 and h > 0 else "unknown"
-    if not vinfo["identity_matrix"] or (pasp is not None and pasp[0] != pasp[1]):
+    if not vinfo["identity_matrix"]:
         display_aspect = "non-square"
+    elif pasp is not None and not (
+        (anamorphic_3x2_dims and pasp == [27, 32])
+        or (not anamorphic_3x2_dims and pasp[0] == pasp[1] > 0)
+    ):
+        display_aspect = "non-square"
+    elif tk_w > 0 and tk_h > 0 and vinfo["tkhd_width"] == tk_w and vinfo["tkhd_height"] == tk_h:
+        g = math.gcd(tk_w, tk_h)
+        display_aspect = f"{tk_w // g}:{tk_h // g}"
+    elif w > 0 and h > 0:
+        g = math.gcd(w, h)
+        display_aspect = f"{w // g}:{h // g}"
+    else:
+        display_aspect = "unknown"
 
     # Sony PROF / VPRF inspection
     vprf = _parse_vprf_boxes(meta_buf, len(meta_buf))
@@ -820,11 +850,14 @@ def inspect_clip(
     else:
         vw, vh = vprf["width"], vprf["height"]
         sar = vprf.get("sar", [1, 1])
-        vprf_3x2 = (
-            (vw, vh) == (w, h)
-            and vw * 2 == vh * 3
-            and sar in ([1, 1], [0, 0])
-        )
+        if anamorphic_3x2_dims:
+            vprf_3x2 = (vw, vh) == (3840, 2160) and sar == [27, 32]
+        else:
+            vprf_3x2 = (
+                (vw, vh) == (w, h)
+                and vw * 2 == vh * 3
+                and sar in ([1, 1], [0, 0])
+            )
         if expect_open_gate and not vprf_3x2:
             issues.append(f"VPRF declares {vw}x{vh} SAR {sar} instead of 3:2 {w}x{h}")
 
@@ -935,7 +968,19 @@ def inspect_clip(
         "body": body or "auto",
         "width": w,
         "height": h,
+        "tkhd_width": vinfo["tkhd_width"],
+        "tkhd_height": vinfo["tkhd_height"],
         "display_aspect": display_aspect,
+        "anamorphic_3x2": bool(
+            anamorphic_3x2_dims
+            and vinfo["tkhd_width"] == 3240
+            and vinfo["tkhd_height"] == 2160
+            and vinfo["identity_matrix"]
+            and (pasp is None or pasp == [27, 32])
+            and display_aspect == "3:2"
+            and vprf_3x2
+            and xml_3x2 is not False
+        ),
         "codec": vinfo["codec"],
         "fps": vinfo["fps"],
         "fps_exact": vinfo["fps_exact"],
@@ -1000,7 +1045,7 @@ def inspect_directory(
             if expect == "auto":
                 rep, _ = inspect_clip(mp4, expect="open-gate", body=body)
                 is_stock_hint = "stock" in mp4.parent.name.lower() or "stock" in mp4.stem.lower()
-                if rep["height"] in (1080, 2160) or is_stock_hint:
+                if (rep["height"] in (1080, 2160) and not rep["ok"]) or is_stock_hint:
                     mode = "stock"
                     rep, _ = inspect_clip(mp4, expect="stock", body=body)
                 else:
@@ -1045,6 +1090,12 @@ _REPAIR_BODY_MODEL_NAMES = {
     "fx3": "ILME-FX3",
     "fx3_702": "ILME-FX3",
     "ilme-fx3": "ILME-FX3",
+    "fx3a": "ILME-FX3A",
+    "fx3a_200": "ILME-FX3A",
+    "ilme-fx3a": "ILME-FX3A",
+    "a6700": "ILCE-6700",
+    "a6700_200": "ILCE-6700",
+    "ilce-6700": "ILCE-6700",
     "a7iv": "ILCE-7M4",
     "a7iv_602": "ILCE-7M4",
     "ilce-7m4": "ILCE-7M4",
@@ -1367,10 +1418,14 @@ def build_synthetic_mp4(
     rtmd_zero_size_samples: int = 0,
     corrupt_rtmd: bool = False,
     rtmd_bad_stco: bool = False,
+    tkhd_width: int | None = None,
+    vprf_sar: tuple[int, int] = (1, 1),
+    pasp_ratio: tuple[int, int] | None = (1, 1),
 ) -> bytes:
     """Build a minimal valid ISOBMFF MP4 container for clip checker tests."""
     vw = width if vprf_width is None else vprf_width
     vh = height if vprf_height is None else vprf_height
+    tk_w = width if tkhd_width is None else tkhd_width
     tk_h = height if tkhd_height is None else tkhd_height
     sd_h = height if sample_height is None else sample_height
 
@@ -1379,7 +1434,7 @@ def build_synthetic_mp4(
     struct.pack_into(">I", tkhd_payload, 8, 1)  # track_id = 1
     struct.pack_into(">I", tkhd_payload, 16, sample_delta * frame_count)  # duration
     struct.pack_into(">9i", tkhd_payload, 36, *IDENTITY_MATRIX)
-    struct.pack_into(">II", tkhd_payload, 72, width << 16, tk_h << 16)
+    struct.pack_into(">II", tkhd_payload, 72, tk_w << 16, tk_h << 16)
     tkhd = _fullbox(b"tkhd", 0, 3, bytes(tkhd_payload))
 
     mdhd_payload = struct.pack(">IIIIHH", 0, 0, timescale, sample_delta * frame_count, 0x55C4, 0)
@@ -1406,7 +1461,7 @@ def build_synthetic_mp4(
         hvcc_payload[1] = 2  # Main 10
         hvcc_payload[12] = hvcc_level_idc & 0xFF
         codec_cfg_box = _box(b"hvcC", bytes(hvcc_payload))
-    pasp = _box(b"pasp", struct.pack(">II", 1, 1))
+    pasp = _box(b"pasp", struct.pack(">II", *pasp_ratio)) if pasp_ratio is not None else b""
     sample_entry = _box(codec.encode("ascii"), bytes(vis) + codec_cfg_box + pasp)
     stsd_v = _fullbox(b"stsd", 0, 0, struct.pack(">I", 1) + sample_entry)
 
@@ -1414,7 +1469,7 @@ def build_synthetic_mp4(
     vprf_struct = bytearray(40)
     vprf_struct[4:8] = codec.encode("ascii")
     struct.pack_into(">IIII", vprf_struct, 16, 50000000, 50000000, timescale, sample_delta)
-    struct.pack_into(">HHHH", vprf_struct, 32, vw, vh, 1, 1)
+    struct.pack_into(">HHHH", vprf_struct, 32, vw, vh, vprf_sar[0], vprf_sar[1])
     vprf_box = _fullbox(b"VPRF", 0, 0, bytes(vprf_struct))
     prof_uuid = _box(b"uuid", SONY_PROF_UUID + struct.pack(">II", 0, 1) + vprf_box)
 
@@ -1574,6 +1629,27 @@ def run_selftest(verbose: bool = True) -> bool:
             build_synthetic_mp4(3840, 2160, "hvc1", 24000, 1001),
             build_synthetic_xml(3840, 2160, "hvc1", "23.976p", aspect_ratio="16:9"),
             "zve1",
+        ),
+        (
+            "valid_a7c_anamorphic_3840x2160_3x2",
+            True,
+            build_synthetic_mp4(
+                3840, 2160, "avc1", 24000, 1001,
+                tkhd_width=3240, vprf_sar=(27, 32), pasp_ratio=None,
+                embedded_xml=build_synthetic_xml(3840, 2160, "avc1", "23.976p", aspect_ratio="3:2", model_name="ILCE-7C"),
+            ),
+            build_synthetic_xml(3840, 2160, "avc1", "23.976p", aspect_ratio="3:2", model_name="ILCE-7C"),
+            "a7c",
+        ),
+        (
+            "fail_a7c_anamorphic_bad_sar",
+            False,
+            build_synthetic_mp4(
+                3840, 2160, "avc1", 24000, 1001,
+                tkhd_width=3240, vprf_sar=(1, 1), pasp_ratio=None,
+            ),
+            build_synthetic_xml(3840, 2160, "avc1", "23.976p", aspect_ratio="3:2", model_name="ILCE-7C"),
+            "a7c",
         ),
         (
             "fail_squeezed_16_9_xml",

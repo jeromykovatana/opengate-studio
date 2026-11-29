@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "design": "outsz2560_a6700_200",
+  "build": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "title": "Coprocessor output size class 3: 3840x2160 -> 3840x2560",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559"
+  },
+  "sites": [
+    {
+      "ram_address": "0x199ecc4",
+      "old": "000f7008",
+      "new": "000f000a",
+      "note": "size class 3, second entry: output 3840x2160 -> 3840x2560"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x199ecbc",
+      "bytes": "000f70083e040000",
+      "note": "entry before: 3840x2160, memory id 0x43e"
+    },
+    {
+      "ram_address": "0x199ecc8",
+      "bytes": "d9020000",
+      "note": "class 3 second entry memory id 0x2d9"
+    }
+  ]
+}

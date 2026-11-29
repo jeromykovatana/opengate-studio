@@ -33,6 +33,8 @@ BODY_STILLS_HINT = {
     "zve1_202": "Stills mode (press Still/Movie/S&Q button until Stills)",
     "a7s3_501": "Stills mode (turn physical mode dial to M / A / S / P)",
     "fx3_702": "a still-image mode (press MODE, choose Manual Exposure / Program Auto, press centre)",
+    "fx3a_200": "a still-image mode (press MODE, choose Manual Exposure / Program Auto, press centre)",
+    "a6700_200": "Stills mode (turn Still/Movie/S&Q switch to Still and mode dial to M / A / S / P)",
     "a7c_203": "Stills mode (turn physical mode dial to M / A / S / P)",
     "zve10_203": "Stills mode (press Still/Movie/S&Q button until Stills)",
 }
@@ -41,6 +43,8 @@ BODY_MOVIE_HINT = {
     "zve1_202": "MOVIE mode (press Still/Movie/S&Q button; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "a7s3_501": "MOVIE mode (turn physical mode dial to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "fx3_702": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
+    "fx3a_200": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
+    "a6700_200": "MOVIE mode (turn Still/Movie/S&Q switch to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p/50p PAL, or 30p/29.97p)",
     "a7c_203": "MOVIE mode (turn physical mode dial to Movie; XAVC S 4K 24p/23.98p 100M)",
     "zve10_203": "MOVIE mode (press Still/Movie/S&Q button until Movie; XAVC S 4K 24p/23.98p 100M)",
 }

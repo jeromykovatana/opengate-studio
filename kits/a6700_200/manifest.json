@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "body_id": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "device_info": {
+    "file": "DeviceInfo.xml",
+    "sha256": "e44713178fad970870ead845c93abdfcf150c418de11b306da91f2d09d67c1b7",
+    "size": 517
+  },
+  "readonly": {
+    "check": {
+      "file": "libJit_a6700_check.so",
+      "sha256": "209ed6b2c4ce9651a2fcfed8e3c04b95f1d0e88ddc08ea05407e3d5ab23657bd",
+      "size": 40024,
+      "level": 101,
+      "summary": "Coherent read-only preflight check (a6700read_v1: 54 ogsq + 4 dmm + 1 outsz + 5 screen + 390 mp sites)"
+    },
+    "dump": {
+      "file": "libJit_a6700_dump.so",
+      "sha256": "8cb6f57534894a387809e4491b9511a53c0a71dba0d0059ea85fea2029d52428",
+      "size": 41440,
+      "level": 102,
+      "summary": "Coherent read-only diagnostic dump + coprocessor pages (a6700read_v1)"
+    },
+    "cineprobe": {
+      "file": "libJit_a6700_cineprobe.so",
+      "sha256": "1601f9c15f7b6c074e373cd3a7fb4084587ac8fab331d275dacc9284f954faa5",
+      "size": 39752,
+      "level": 103,
+      "summary": "Read-only appFw/cpapp inspection probe (a6700read cineprobe_v1)"
+    }
+  },
+  "steps": {
+    "L13": {
+      "file": "libJit_a6700_L13.so",
+      "sha256": "7c64cee6694986140f39c184d80caccc771e02e64c4ac36010d6e67a1fe57b99",
+      "size": 19896,
+      "level": 13,
+      "summary": "Apply DMM RAW write buffer growth 6016x3356 -> 6016x3980 (dmmwb_a6700_200)"
+    },
+    "L14": {
+      "file": "libJit_a6700_L14.so",
+      "sha256": "56414ef2230a3fb93e47b3cb74cf9b1d725fa6a099be63611e8bc1aeba99d185",
+      "size": 19912,
+      "level": 14,
+      "summary": "Put back DMM RAW write buffer 6016x3980 -> 6016x3356 (dmmwb_a6700_200)"
+    },
+    "L5": {
+      "file": "libJit_a6700_L5.so",
+      "sha256": "88453e0dfa0871afd121be911bf947856c7095f32799a9accc25cea15901b14e",
+      "size": 40824,
+      "level": 5,
+      "summary": "Apply 5952x3968 3:2 sensor readout across 0x820/0x880/0x890/0x8c0/0x8d0 NTSC/PAL (ogsq_a6700_200)"
+    },
+    "L6": {
+      "file": "libJit_a6700_L6.so",
+      "sha256": "8315ccb12bf3de3117b369f89c3c95e6874833760df147d5efe2bab239dbeabe",
+      "size": 40824,
+      "level": 6,
+      "summary": "Put back stock 16:9 sensor readout across 0x820/0x880/0x890/0x8c0/0x8d0 NTSC/PAL (ogsq_a6700_200)"
+    },
+    "L16": {
+      "file": "libJit_a6700_L16.so",
+      "sha256": "c5359cfce857b3e1871d4d8f654c2041d514fe37f2ed97fd2df5a2f2059e55ce",
+      "size": 16376,
+      "level": 16,
+      "summary": "Apply coprocessor output size class 3 3840x2560 (outsz2560_a6700_200)"
+    },
+    "L17": {
+      "file": "libJit_a6700_L17.so",
+      "sha256": "b1487ba62b0309fde3029529c9d7a2a4dd25caa2ef539ae32f8fee0eb0295e2f",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back coprocessor output size class 3 3840x2160 (outsz2560_a6700_200)"
+    },
+    "S16": {
+      "file": "libJit_a6700_S16.so",
+      "sha256": "6f11ebc5401fef824b6e82774b6e558b2774f26b98eb270367958c40b72d9437",
+      "size": 16984,
+      "level": 16,
+      "summary": "Apply 3:2 rear LCD fill & AF/tracking frame tables (lcdfill_a6700_200)"
+    },
+    "S17": {
+      "file": "libJit_a6700_S17.so",
+      "sha256": "4b06a2011c8432ec1e699da0c14c07f0f2b0843a47cecdfca0b8a1bc6794f8a3",
+      "size": 16984,
+      "level": 17,
+      "summary": "Put back 16:9 rear LCD letterbox & AF/tracking frame tables (lcdfill_a6700_200)"
+    },
+    "V19": {
+      "file": "libJit_a6700_V19.so",
+      "sha256": "3633482919da33290178b99f9f8232cce5fe382d10701764a33a58623c1cac41",
+      "size": 39824,
+      "level": 19,
+      "summary": "Apply 3840x2560 encoder tables (incl PAL 50p UseCore=2 + S-I) & MP4/NRT/playback (ogfile2560_a6700_200)"
+    },
+    "V20": {
+      "file": "libJit_a6700_V20.so",
+      "sha256": "6762a86f289baf33658a68c660546dff5a30d6179b0f06b8e3cae3368d30982e",
+      "size": 39824,
+      "level": 20,
+      "summary": "Put back stock 3840x2160 encoder tables & MP4/NRT/playback (ogfile2560_a6700_200)"
+    },
+    "M19": {
+      "file": "libJit_a6700_M19.so",
+      "sha256": "caed55c909a8345fd300547ef74dd2dd6eb8fcd0ac7c69151989bc856fed5bd0",
+      "size": 20736,
+      "level": 19,
+      "summary": "Apply V60 card-speed unlock v60_cardspeed_a6700_200 (600/1350 -> 400 Mbps)"
+    },
+    "M20": {
+      "file": "libJit_a6700_M20.so",
+      "sha256": "81e707435e703facd568bd46cb1c76e8a4c2e6ffc6e771ed0fa0dce443db9598",
+      "size": 20760,
+      "level": 20,
+      "summary": "Put back V60 card-speed unlock v60_cardspeed_a6700_200"
+    },
+    "N16": {
+      "file": "libJit_a6700_N16.so",
+      "sha256": "04cd8df3d3ae5f176638a4f957b94a9407931873433cc6df42424f19081214f1",
+      "size": 16792,
+      "level": 16,
+      "summary": "Apply Spatial + Temporal NR Off (nr_off_a6700_200)"
+    },
+    "N17": {
+      "file": "libJit_a6700_N17.so",
+      "sha256": "152f29d764487808775dd339bda1b9af9758e9a680a4f308c9fdd384b29d2f9c",
+      "size": 16808,
+      "level": 17,
+      "summary": "Put back Spatial + Temporal NR Off (nr_off_a6700_200)"
+    },
+    "Q19": {
+      "file": "libJit_a6700_Q19.so",
+      "sha256": "39b454dd4c76307c9654936a565a40868cc5a1b48786e4f0a63d99d33917d05f",
+      "size": 47992,
+      "level": 19,
+      "summary": "Fused Safe Daily single-pass apply (L13 + L5/L6 + L16 + S16 + V19)"
+    },
+    "Q20": {
+      "file": "libJit_a6700_Q20.so",
+      "sha256": "e10c6609c261fc4053199546109e92a4f4dc1f8193aea8e113c35162ed2649b7",
+      "size": 47944,
+      "level": 20,
+      "summary": "Fused Safe Daily single-pass put back (V20 + S17 + L17 + L6 + L14)"
+    }
+  },
+  "packs": {
+    "core_open_gate": {
+      "label": "Core 3:2 Open Gate (DMM + Sensor + Output Size)",
+      "required": true,
+      "apply_steps": [
+        "L13",
+        "L5",
+        "L16"
+      ],
+      "putback_steps": [
+        "L17",
+        "L6",
+        "L14"
+      ],
+      "summary": "Grows DMM WB (0x43e/0x57f), enables 5952x3968 readout across all 5 modes (NTSC/PAL), and sets CP size class 3 to 3840x2560"
+    },
+    "mp4_3x2": {
+      "label": "3:2 Encoder Tables, PAL 50p UseCore=2 & Native MP4/NRT/Playback",
+      "required": false,
+      "apply_steps": [
+        "V19"
+      ],
+      "putback_steps": [
+        "V20"
+      ],
+      "summary": "Patches av-cam.bin (23.98p/25p/29.97p/50p UseCore=2 + S-I) and libmpr.so (COMB + 9 MP4/NRT/playback/level/CompareResolution sites)"
+    },
+    "screen_3x2": {
+      "label": "3:2 Rear LCD Fill & Focus Frames",
+      "required": false,
+      "apply_steps": [
+        "S16"
+      ],
+      "putback_steps": [
+        "S17"
+      ],
+      "summary": "Sets VDF rear LCD fit mode to fill (0) and stretches AF/tracking frame live-view rectangles to 640x480"
+    },
+    "v60_cardspeed": {
+      "label": "V60 SD Card Unlock",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "summary": "Lowers V90 media transfer rate threshold (600/1350 -> 400 Mbps) in RateCheck::GetMediaTransferRateInh"
+    },
+    "nr_off": {
+      "label": "Spatial + Temporal NR Off",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "N16"
+      ],
+      "putback_steps": [
+        "N17"
+      ],
+      "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
+    }
+  },
+  "fused_presets": {
+    "safe_daily": {
+      "packs": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2"
+      ],
+      "apply_step": "Q19",
+      "putback_step": "Q20"
+    }
+  }
+}

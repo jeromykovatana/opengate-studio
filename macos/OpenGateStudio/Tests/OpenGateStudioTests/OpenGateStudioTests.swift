@@ -26,7 +26,7 @@ struct OpenGateStudioTests {
         return dir
     }
 
-    @Test("listBodies returns all 5 supported camera bodies")
+    @Test("listBodies returns all 7 supported camera bodies")
     func testListBodies() async throws {
         let bridge = try makeBridge()
         let (result, trace) = try await bridge.listBodies()
@@ -36,6 +36,8 @@ struct OpenGateStudioTests {
         #expect(ids.contains("zve1_202"))
         #expect(ids.contains("a7s3_501"))
         #expect(ids.contains("fx3_702"))
+        #expect(ids.contains("fx3a_200"))
+        #expect(ids.contains("a6700_200"))
         #expect(ids.contains("a7c_203"))
         #expect(ids.contains("zve10_203"))
         for body in result.bodies {
@@ -54,6 +56,8 @@ struct OpenGateStudioTests {
         #expect(result.bodies["zve1_202"]?.ok == true)
         #expect(result.bodies["a7s3_501"]?.ok == true)
         #expect(result.bodies["fx3_702"]?.ok == true)
+        #expect(result.bodies["fx3a_200"]?.ok == true)
+        #expect(result.bodies["a6700_200"]?.ok == true)
         #expect(result.bodies["a7c_203"]?.ok == true)
         #expect(result.bodies["zve10_203"]?.ok == true)
     }
@@ -1127,12 +1131,16 @@ struct OpenGateStudioTests {
         #expect(UsbRegistryMonitor.mapSonyUsbProduct("FX30").bodyId == nil)
 
         let fx3a = UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX3A")
-        #expect(fx3a.bodyId == nil)
-        #expect(fx3a.isFx3aBlocked == true)
-        #expect(fx3a.warning?.contains("ILME-FX3A") == true)
+        #expect(fx3a.bodyId == "fx3a_200")
+        #expect(fx3a.isFx3aBlocked == false)
         let fx3aShort = UsbRegistryMonitor.mapSonyUsbProduct("FX3A")
-        #expect(fx3aShort.bodyId == nil)
-        #expect(fx3aShort.isFx3aBlocked == true)
+        #expect(fx3aShort.bodyId == "fx3a_200")
+        #expect(fx3aShort.isFx3aBlocked == false)
+
+        let a6700 = UsbRegistryMonitor.mapSonyUsbProduct("ILCE-6700")
+        #expect(a6700.bodyId == "a6700_200")
+        #expect(a6700.isFx3aBlocked == false)
+        #expect(UsbRegistryMonitor.mapSonyUsbProduct("A6700").bodyId == "a6700_200")
 
         let a7c = UsbRegistryMonitor.mapSonyUsbProduct("ILCE-7C")
         #expect(a7c.bodyId == "a7c_203")
@@ -1204,6 +1212,9 @@ struct OpenGateStudioTests {
 
         let (bodiesRes, _) = try await bridge.listBodies()
         let a7c = try #require(bodiesRes.bodies.first(where: { $0.bodyId == "a7c_203" }))
+        #expect(a7c.packs["anamorphic_3x2"]?.defaultEnabled == true)
+        #expect(a7c.packs["anamorphic_3x2"]?.applySteps == ["V19"])
+        #expect(a7c.packs["anamorphic_3x2"]?.putbackSteps == ["V20"])
         #expect(a7c.packs["dfe_diag_guard"]?.applySteps == ["S1"])
         #expect(a7c.packs["dfe_diag_guard"]?.putbackSteps == ["S2"])
         #expect(a7c.packs["movie_nr_off"]?.applySteps == ["M1"])
@@ -1214,6 +1225,7 @@ struct OpenGateStudioTests {
 
         for otherId in ["zve10_203", "zve1_202", "a7s3_501", "fx3_702"] {
             let other = try #require(bodiesRes.bodies.first(where: { $0.bodyId == otherId }))
+            #expect(other.packs["anamorphic_3x2"] == nil)
             #expect(other.packs["dfe_diag_guard"] == nil)
             #expect(other.packs["movie_nr_off"] == nil)
             #expect(other.packs["scinetone_gamma"] == nil)
@@ -1248,6 +1260,36 @@ struct OpenGateStudioTests {
         #expect(putback.ok == true)
         #expect(putback.stepsRun.map(\.step) == ["C2", "M2", "S2", "L6"])
         #expect(putback.state == "stock")
+
+        let (stockForV19, _) = try await bridge.preflight(
+            bodyId: "a7c_203",
+            mockCamera: true,
+            mockState: .stock,
+            sessionDir: sessionDir
+        )
+        #expect(stockForV19.ok == true)
+        #expect(stockForV19.ready == true)
+
+        let v19Packs = ["anamorphic_3x2", "movie_nr_off", "scinetone_gamma"]
+        let (appliedV19, _) = try await bridge.apply(
+            bodyId: "a7c_203",
+            packs: v19Packs,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(appliedV19.ok == true)
+        #expect(appliedV19.stepsRun.map(\.step) == ["L5", "V19", "M1", "C1"])
+        #expect(appliedV19.activePacks.contains("anamorphic_3x2"))
+
+        let (putbackV19, _) = try await bridge.putback(
+            bodyId: "a7c_203",
+            packs: v19Packs,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(putbackV19.ok == true)
+        #expect(putbackV19.stepsRun.map(\.step) == ["C2", "M2", "V20", "L6"])
+        #expect(putbackV19.state == "stock")
 
         let (handle, task) = bridge.startLiveInAppRun(
             action: .dump,

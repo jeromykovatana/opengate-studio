@@ -457,6 +457,8 @@ class ConformanceKitTests(unittest.TestCase):
         cli_res = json.loads(proc.stdout)
         self.assertTrue(cli_res["ok"])
         self.assertTrue(cli_res["selftest"])
+        self.assertEqual(sconf.normalize_body_id("ILME-FX3A"), "fx3a_200")
+        self.assertEqual(sconf.normalize_body_id("ILCE-6700"), "a6700_200")
 
         # Clean-room compliance check
         cr_res = verify_clean_room.verify_clean_room(REPO_ROOT)
@@ -702,6 +704,8 @@ class ConformanceKitTests(unittest.TestCase):
         cli_res = json.loads(proc.stdout)
         self.assertTrue(cli_res["ok"])
         self.assertTrue(cli_res["selftest"])
+        self.assertEqual(sconf.normalize_body_id("ILME-FX3A"), "fx3a_200")
+        self.assertEqual(sconf.normalize_body_id("ILCE-6700"), "a6700_200")
 
 
 if __name__ == "__main__":

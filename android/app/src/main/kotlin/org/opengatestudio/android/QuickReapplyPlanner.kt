@@ -50,16 +50,10 @@ object QuickReapplyPlanner {
 
             val upper = rawName.uppercase()
             // Check ILME-FX3A / FX3A before ILME-FX3 so FX3A is never misclassified as FX3.
-            if (upper.contains("ILME-FX3A") || upper.contains("FX3A")) {
-                return UsbAutoDetect(
-                    bodyId = null,
-                    productName = rawName,
-                    isFx3aBlocked = true,
-                    warning = FX3A_WARNING
-                )
-            }
             if (detectedBodyId == null) {
                 val matchedBody = when {
+                    upper.contains("ILME-FX3A") || upper.contains("FX3A") -> "fx3a_200"
+                    upper.contains("ILCE-6700") || upper.contains("A6700") -> "a6700_200"
                     upper.contains("ZV-E1") -> "zve1_202"
                     upper.contains("ILCE-7SM3") -> "a7s3_501"
                     upper.contains("ILME-FX3") -> "fx3_702"

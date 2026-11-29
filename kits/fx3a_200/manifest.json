@@ -1,0 +1,488 @@
+{
+  "schema_version": 1,
+  "body_id": "fx3a_200",
+  "camera": "ILME-FX3A (FX3A)",
+  "firmware": "2.00",
+  "version_txt": "39181_03.2025080201",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "device_info": {
+    "file": "DeviceInfo.xml",
+    "sha256": "3627480e4185f30ebfb4653343beca9d8931680f775a08b633e392df92210e4d",
+    "size": 492
+  },
+  "readonly": {
+    "check": {
+      "file": "libJit_fx3a_check.so",
+      "sha256": "53b88a899c9560c2ca98923d510166c66df2c979e6eddeef3dc83fd6b6094a05",
+      "size": 56816,
+      "level": 101,
+      "summary": "Coherent read-only preflight check (fx3aread_v1: 73 cp + 12 lm + 101 av sites)"
+    },
+    "dump": {
+      "file": "libJit_fx3a_dump.so",
+      "sha256": "0932f30d944748d8e741f426d0e11a7e636b1ea2d3f313d433cb5dbf391f4ad1",
+      "size": 60360,
+      "level": 102,
+      "summary": "Coherent read-only diagnostic dump + coprocessor pages (fx3aread_v1)"
+    },
+    "cineprobe": {
+      "file": "libJit_fx3a_cineprobe.so",
+      "sha256": "c7bb7a2666c10a0220fe9f5bd5967a13dd7c2eb6b0d96b392e83634f21a42ee6",
+      "size": 40024,
+      "level": 103,
+      "summary": "Read-only Cinema Line unlock probe (appFw .dynsym/xrefs/.bss + cpapp state)"
+    }
+  },
+  "steps": {
+    "L5": {
+      "file": "libJit_fx3a_L5.so",
+      "sha256": "5ea7789470d7e207c5908615ddd57fb1515c0c1a8b2314fdef68895f09b96835",
+      "size": 43136,
+      "level": 5,
+      "summary": "Apply dual-mode (0x8c0 + 0x820) 3840x2560 sensor readout NTSC/PAL (ogsq_fx3a_200)"
+    },
+    "L6": {
+      "file": "libJit_fx3a_L6.so",
+      "sha256": "ab96782edd4c101125e8ab00ed9307dc119d9894d42964a39ae8ca4cae25165b",
+      "size": 43152,
+      "level": 6,
+      "summary": "Put back dual-mode (0x8c0 + 0x820) 3840x2560 sensor readout NTSC/PAL (ogsq_fx3a_200)"
+    },
+    "L16": {
+      "file": "libJit_fx3a_L16.so",
+      "sha256": "34e653c53d50b0c4936f7ca776fcd50632b566025feb54f0253bd9c1072885f6",
+      "size": 16376,
+      "level": 16,
+      "summary": "Apply coprocessor output size class 3 3840x2560 (outsz2560_fx3a_200)"
+    },
+    "L17": {
+      "file": "libJit_fx3a_L17.so",
+      "sha256": "bf8905ee0615cb46207beaa3eab2f252c63cefb3a7cfb385979a836fa3638a30",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back coprocessor output size class 3 3840x2160 (outsz2560_fx3a_200)"
+    },
+    "S16": {
+      "file": "libJit_fx3a_S16.so",
+      "sha256": "77292c33e54892ae072e19a04428b1a94180ff95b4d8bfe7a278ec75e9d8a65a",
+      "size": 17640,
+      "level": 16,
+      "summary": "Apply 3:2 rear LCD (1024x768 XGA) ratio & de-squeeze display (lcd32dsq_fx3a_200)"
+    },
+    "S17": {
+      "file": "libJit_fx3a_S17.so",
+      "sha256": "e8322b0f525b1fb7e22c9288ea99b4e9f0f004e703ecdf7ed65291c20f72b8bf",
+      "size": 17640,
+      "level": 17,
+      "summary": "Put back 16:9 rear LCD ratio & de-squeeze display (lcd32dsq_fx3a_200)"
+    },
+    "H16": {
+      "file": "libJit_fx3a_H16.so",
+      "sha256": "82be48a21b4bf8f57900f32e1e10407c05451eb6050d51891478ad527c9dc017",
+      "size": 16888,
+      "level": 16,
+      "summary": "Apply clean 3:2 pillarboxed HDMI & uncropped anamorphic de-squeeze (hdmi32_fx3a_200)"
+    },
+    "H17": {
+      "file": "libJit_fx3a_H17.so",
+      "sha256": "5bd1d109c3e4c60e29038385fcec0913060ba437906dc1838f1873f4b8970ecb",
+      "size": 16904,
+      "level": 17,
+      "summary": "Put back stock HDMI & de-squeeze geometry (hdmi32_fx3a_200)"
+    },
+    "L19": {
+      "file": "libJit_fx3a_L19.so",
+      "sha256": "2d16e3437cceb5dbe795c742795e5b03d810402cebee6625634cc134fd7eb0ac",
+      "size": 28152,
+      "level": 19,
+      "summary": "Apply 23.98p/25p/29.97p Long-GOP encoder tables fallback (ogfile2560_hs_s_fx3a_nometa)"
+    },
+    "L20": {
+      "file": "libJit_fx3a_L20.so",
+      "sha256": "aee49ecb9dc740a79767717a0a26dddec108d73cd6d99725497e4f86a9e9a5f3",
+      "size": 28192,
+      "level": 20,
+      "summary": "Put back 23.98p/25p/29.97p Long-GOP encoder tables fallback (ogfile2560_hs_s_fx3a_nometa)"
+    },
+    "V19": {
+      "file": "libJit_fx3a_V19.so",
+      "sha256": "c7141f55c29d0870c3f0933ac5952f9286a50e14313c8b53ee7540d18dec5a21",
+      "size": 29144,
+      "level": 19,
+      "summary": "Apply 23.98p/25p/29.97p Long-GOP + native 3:2 MP4/NRT/playback (ogfile2560_hs_s_fx3a_v3)"
+    },
+    "V20": {
+      "file": "libJit_fx3a_V20.so",
+      "sha256": "5253e681b21fca58c7fb896c4416e8064ad51be77746b294c0ddeb1d82888482",
+      "size": 29144,
+      "level": 20,
+      "summary": "Put back 23.98p/25p/29.97p Long-GOP + native 3:2 MP4/NRT/playback (ogfile2560_hs_s_fx3a_v3)"
+    },
+    "B19": {
+      "file": "libJit_fx3a_B19.so",
+      "sha256": "8a9b55617e5856cbdd83c0e351f44e972d0e2b1d7387fb01b29889897b8d05ba",
+      "size": 26688,
+      "level": 19,
+      "summary": "Apply 200M/300M Long-GOP 23.98p/25p high-bitrate overlay (og_highbitrate_fx3a_200)"
+    },
+    "B20": {
+      "file": "libJit_fx3a_B20.so",
+      "sha256": "84fff1a19af30ea79d8edf9b5d37a7657c4a6a3afe371062dba73934306fe629",
+      "size": 26696,
+      "level": 20,
+      "summary": "Put back 200M/300M Long-GOP 23.98p/25p high-bitrate overlay (og_highbitrate_fx3a_200)"
+    },
+    "I19": {
+      "file": "libJit_fx3a_I19.so",
+      "sha256": "612c69fe1fc497a2acc50e75e846888bdc5f8b073da9ff41e41479e9b6b8b695",
+      "size": 24872,
+      "level": 19,
+      "summary": "Apply orthogonal XAVC S-I All-Intra 3840x2560 delta (og_xavcsi_addon_fx3a_200)"
+    },
+    "I20": {
+      "file": "libJit_fx3a_I20.so",
+      "sha256": "94bb9d643504bdfb9d21e5d705752c3fefc3ebb91b0027a947a322f4aa590926",
+      "size": 24872,
+      "level": 20,
+      "summary": "Put back orthogonal XAVC S-I All-Intra 3840x2560 delta (og_xavcsi_addon_fx3a_200)"
+    },
+    "T19": {
+      "file": "libJit_fx3a_T19.so",
+      "sha256": "7657ba8314cd3cbfaf1700746f81a86ec2cab179b7096379a65d2def1489eb26",
+      "size": 23320,
+      "level": 19,
+      "summary": "Apply 29.97p 200M/300M high-bitrate Long-GOP overlay (og_highbitrate_30p_fx3a_200)"
+    },
+    "T20": {
+      "file": "libJit_fx3a_T20.so",
+      "sha256": "0f11ca4e7f57b070b888e04698220257591a78b4af18afaafabe6568ea012868",
+      "size": 23336,
+      "level": 20,
+      "summary": "Put back 29.97p 200M/300M high-bitrate Long-GOP overlay (og_highbitrate_30p_fx3a_200)"
+    },
+    "R16": {
+      "file": "libJit_fx3a_R16.so",
+      "sha256": "3d3945421e8469b9243f1a2bfd0c8e98d4727f65ee374aa365ec0e6e48e7c394",
+      "size": 17496,
+      "level": 16,
+      "summary": "Apply HFR 16:9 auto-fallback coprocessor trampolines (WORDS_ORDERED, hfr_fallback_fx3a_200)"
+    },
+    "R17": {
+      "file": "libJit_fx3a_R17.so",
+      "sha256": "a8b42544068169c6d0197dfcbb9c86b4193abba72ac6d2b8984b9f9708ea6fa9",
+      "size": 17496,
+      "level": 17,
+      "summary": "Put back HFR 16:9 auto-fallback coprocessor trampolines (WORDS_ORDERED reverse)"
+    },
+    "R19": {
+      "file": "libJit_fx3a_R19.so",
+      "sha256": "81ede04ac6a45bd5d681ad179b3ca5b6b34beb267bd65d5fba86b3daed63a9cc",
+      "size": 29288,
+      "level": 19,
+      "summary": "Apply HFR 16:9 auto-fallback encoder tables + ordered libmpr trampolines (MP_LM_ORDERED)"
+    },
+    "R20": {
+      "file": "libJit_fx3a_R20.so",
+      "sha256": "8a528a9162157eac184c4ae882452012dbd54cc4d448810fea84dfdc7e33c35a",
+      "size": 29296,
+      "level": 20,
+      "summary": "Put back HFR 16:9 auto-fallback encoder tables + ordered libmpr trampolines (MP_LM_ORDERED reverse)"
+    },
+    "K5": {
+      "file": "libJit_fx3a_K5.so",
+      "sha256": "cad7178679c9d8951405cfdb759ad3963e8666a4cd9f5ca047498c220543a370",
+      "size": 26288,
+      "level": 5,
+      "summary": "Apply 1920x1280 50p/59.94p sensor col 2 + 0x0ae0 MULTI_REC NTSC/PAL (og_fhd60_3x2_fx3a_200)"
+    },
+    "K6": {
+      "file": "libJit_fx3a_K6.so",
+      "sha256": "8374c5a47d469af64ddbfd1d3aaa241805cb77348367854738c44d6b7fb45b48",
+      "size": 26304,
+      "level": 6,
+      "summary": "Put back 1920x1280 50p/59.94p sensor col 2 + 0x0ae0 MULTI_REC NTSC/PAL (og_fhd60_3x2_fx3a_200)"
+    },
+    "K16": {
+      "file": "libJit_fx3a_K16.so",
+      "sha256": "76b5db0e0e9d7971a49ee76c4ca82567ff401485a1cb7765b7f734e5ebcace75",
+      "size": 17368,
+      "level": 16,
+      "summary": "Apply 1920x1280 50p/59.94p coprocessor trampolines (WORDS_ORDERED)"
+    },
+    "K17": {
+      "file": "libJit_fx3a_K17.so",
+      "sha256": "fbb5af3a92e8d0c193bd6d6289ab39836fa27d158e0647f05a874818a75e9af2",
+      "size": 17368,
+      "level": 17,
+      "summary": "Put back 1920x1280 50p/59.94p coprocessor trampolines (WORDS_ORDERED reverse)"
+    },
+    "K29": {
+      "file": "libJit_fx3a_K29.so",
+      "sha256": "4ebfed41010068c2890208acdf04ba17c6d2c334f03f68dafe765282085911b9",
+      "size": 24712,
+      "level": 29,
+      "summary": "Apply 1920x1280 50p/59.94p av-cam A0-unit code + A3-clip row 6 data"
+    },
+    "K30": {
+      "file": "libJit_fx3a_K30.so",
+      "sha256": "1c039a7a1cff462c4fa52cb4733d85be3ab2a9300d82618236382b3453d61db9",
+      "size": 24712,
+      "level": 30,
+      "summary": "Put back 1920x1280 50p/59.94p av-cam A0-unit code + A3-clip row 6 data"
+    },
+    "K19": {
+      "file": "libJit_fx3a_K19.so",
+      "sha256": "ac3ee2f7e239d23b2ec9bf4a5864c388cbe8d84f009018a17470211ec9f20fec",
+      "size": 26648,
+      "level": 19,
+      "summary": "Apply 1920x1280 50p/59.94p A1-desc/A2-profile + ordered libmpr trampolines (MP_LM_ORDERED)"
+    },
+    "K20": {
+      "file": "libJit_fx3a_K20.so",
+      "sha256": "52c7c0364eeaa59c23b4880d47695b4f795d0424494b4424ba02bde18b38b0db",
+      "size": 26656,
+      "level": 20,
+      "summary": "Put back 1920x1280 50p/59.94p A1-desc/A2-profile + ordered libmpr trampolines (MP_LM_ORDERED reverse)"
+    },
+    "M19": {
+      "file": "libJit_fx3a_M19.so",
+      "sha256": "d1af85a8c45530e96f49d28fb1c6e29fab1fd02bfdae8d6c4a539c789c38cad0",
+      "size": 20696,
+      "level": 19,
+      "summary": "Apply V60 card-speed unlock v60_cardspeed_fx3a_200 (600/1350 -> 400 Mbps)"
+    },
+    "M20": {
+      "file": "libJit_fx3a_M20.so",
+      "sha256": "dde669ba6743beaea869eef263a52b41036fdccdbce30e699065c76f0d30c306",
+      "size": 20720,
+      "level": 20,
+      "summary": "Put back V60 card-speed unlock v60_cardspeed_fx3a_200"
+    },
+    "N16": {
+      "file": "libJit_fx3a_N16.so",
+      "sha256": "449fe3b93f6d5f21eb4bc308e787fa5470ac079854577e916c492c4d72f6f186",
+      "size": 16712,
+      "level": 16,
+      "summary": "Apply Spatial + Temporal NR Off (nr_off_fx3a_200)"
+    },
+    "N17": {
+      "file": "libJit_fx3a_N17.so",
+      "sha256": "1092105fb56ff8232c202a5984014d799b752fdbe8b10346e4a1dbb012a73fb9",
+      "size": 16760,
+      "level": 17,
+      "summary": "Put back Spatial + Temporal NR Off (nr_off_fx3a_200)"
+    },
+    "Q19": {
+      "file": "libJit_fx3a_Q19.so",
+      "sha256": "15c6133e95faa9882cc918affc3f49daceae0e1d7bda3e64a23dcb9665fb079a",
+      "size": 42104,
+      "level": 19,
+      "summary": "Fused Safe Daily single-pass apply (L5/L6 + L16/S16 + V19)"
+    },
+    "Q20": {
+      "file": "libJit_fx3a_Q20.so",
+      "sha256": "79d8a5a7af25aca50ce38ad9a8e25ce0ff2aa100c07f2628f3f827ec9163f4ad",
+      "size": 42024,
+      "level": 20,
+      "summary": "Fused Safe Daily single-pass put back (V20 + S17/L17 + L6)"
+    },
+    "F19": {
+      "file": "libJit_fx3a_F19.so",
+      "sha256": "31c2529db5bf61ba97c7b67b0570f12d753174629a7e6592c23b540f97e389fd",
+      "size": 46504,
+      "level": 19,
+      "summary": "Fused Cinema Full single-pass apply (L5/L6 + L16/S16/H16 + V19/B19/I19)"
+    },
+    "F20": {
+      "file": "libJit_fx3a_F20.so",
+      "sha256": "b8704bb6632287d691719cb93b661e26ac4fccd6bf24c365ea03852ee2770e1b",
+      "size": 46424,
+      "level": 20,
+      "summary": "Fused Cinema Full single-pass put back (I20/B20/V20 + H17/S17/L17 + L6)"
+    }
+  },
+  "packs": {
+    "core_open_gate": {
+      "label": "Core 3:2 Open Gate (Sensor + Output Size)",
+      "required": true,
+      "apply_steps": [
+        "L5",
+        "L16"
+      ],
+      "putback_steps": [
+        "L17",
+        "L6"
+      ],
+      "summary": "Enables 3840x2560 sensor readout across 23.98p/24p/25p/29.97p (NTSC & PAL) and coprocessor output size class"
+    },
+    "mp4_3x2": {
+      "label": "Native 3:2 MP4 Container & Playback",
+      "required": false,
+      "apply_steps": [
+        "V19"
+      ],
+      "putback_steps": [
+        "V20"
+      ],
+      "fallback_apply_steps": [
+        "L19"
+      ],
+      "fallback_putback_steps": [
+        "L20"
+      ],
+      "summary": "Patches 23.98p/25p/29.97p encoder tables + 8 libmpr.so sites for native 3:2 MP4/NRT/playback"
+    },
+    "screen_3x2": {
+      "label": "3:2 Rear LCD Ratio & De-Squeeze Display (1024x768 XGA)",
+      "required": false,
+      "apply_steps": [
+        "S16"
+      ],
+      "putback_steps": [
+        "S17"
+      ],
+      "summary": "3:2 rear LCD (1024x768 XGA) picture ratio, focus frames, and De-Squeeze Display ratios"
+    },
+    "hdmi32": {
+      "label": "Clean 3:2 Pillarboxed HDMI & De-Squeeze",
+      "required": false,
+      "apply_steps": [
+        "H16"
+      ],
+      "putback_steps": [
+        "H17"
+      ],
+      "summary": "Clean 3:2 pillarboxed HDMI output and uncropped 3:2 anamorphic de-squeeze"
+    },
+    "high_bitrate": {
+      "label": "High-Bitrate Long-GOP (200M/300M)",
+      "required": false,
+      "apply_steps": [
+        "B19"
+      ],
+      "putback_steps": [
+        "B20"
+      ],
+      "summary": "Upgrades 27 XAVC HS/S Long-GOP 23.98p/25p profiles to 200M/300M"
+    },
+    "xavc_si": {
+      "label": "XAVC S-I All-Intra 3840x2560",
+      "required": false,
+      "apply_steps": [
+        "I19"
+      ],
+      "putback_steps": [
+        "I20"
+      ],
+      "summary": "Orthogonal delta unlocking XAVC S-I All-Intra 3840x2560 at 23.98p/25p/29.97p"
+    },
+    "hfr_fallback": {
+      "label": "Seamless 50p/60p/120p 16:9 Auto-Fallback",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "R16",
+        "R19"
+      ],
+      "putback_steps": [
+        "R20",
+        "R17"
+      ],
+      "conflicts_with": [
+        "mp4_3x2",
+        "screen_3x2",
+        "hdmi32",
+        "fhd60_3x2"
+      ],
+      "summary": "Gates 3:2 on <=30p drive modes and falls back to stock 16:9 for 50p/60p/120p"
+    },
+    "high_bitrate_30p": {
+      "label": "High-Bitrate 29.97p Long-GOP (200M/300M)",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "T19"
+      ],
+      "putback_steps": [
+        "T20"
+      ],
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "summary": "Upgrades 13 XAVC HS/S Long-GOP 29.97p profiles to 200M/300M"
+    },
+    "fhd60_3x2": {
+      "label": "2K 50p/59.94p 3:2 Binned Open Gate (1920x1280)",
+      "required": false,
+      "default_enabled": false,
+      "standalone": true,
+      "apply_steps": [
+        "K5",
+        "K16",
+        "K29",
+        "K19"
+      ],
+      "putback_steps": [
+        "K20",
+        "K30",
+        "K17",
+        "K6"
+      ],
+      "summary": "Standalone full-frame 1920x1280 50p/59.94p 3:2 binned Open Gate via sensor col 2"
+    },
+    "v60_cardspeed": {
+      "label": "V60 SD Card Unlock (All-Intra)",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "summary": "Lowers V90 card-speed threshold (600/1350 -> 400 Mbps) for XAVC S-I on V60 UHS-II cards"
+    },
+    "nr_off": {
+      "label": "Spatial + Temporal NR Off",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "N16"
+      ],
+      "putback_steps": [
+        "N17"
+      ],
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "summary": "Disables internal spatial and temporal noise reduction for cleaner grain"
+    }
+  },
+  "fused_presets": {
+    "safe_daily": {
+      "packs": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2"
+      ],
+      "apply_step": "Q19",
+      "putback_step": "Q20"
+    },
+    "cinema_full": {
+      "packs": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2",
+        "hdmi32",
+        "high_bitrate",
+        "xavc_si"
+      ],
+      "apply_step": "F19",
+      "putback_step": "F20"
+    }
+  }
+}

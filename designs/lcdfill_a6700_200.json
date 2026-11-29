@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "design": "lcdfill_a6700_200",
+  "build": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "title": "Rear LCD 3:2 fill (VDF 0x1f5f9c) & AF/tracking frame tables (0xe99e68/ec8)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559"
+  },
+  "sites": [
+    {
+      "ram_address": "0x1f5f9c",
+      "old": "03000000",
+      "new": "00000000",
+      "note": "VDF fit mode for 16:9 picture on 3:2 panel: 3 letterbox -> 0 fill"
+    },
+    {
+      "ram_address": "0xe99e68",
+      "old": "00002600",
+      "new": "00000000",
+      "note": "cpActAfWindow (0x128438): x,y (0,38) -> (0,0)"
+    },
+    {
+      "ram_address": "0xe99e6c",
+      "old": "80029401",
+      "new": "8002e001",
+      "note": "cpActAfWindow (0x128438): w,h (640,404) -> (640,480)"
+    },
+    {
+      "ram_address": "0xe99ec8",
+      "old": "00002600",
+      "new": "00000000",
+      "note": "cpActTrackingFrame (0x129288): x,y (0,38) -> (0,0)"
+    },
+    {
+      "ram_address": "0xe99ecc",
+      "old": "80029401",
+      "new": "8002e001",
+      "note": "cpActTrackingFrame (0x129288): w,h (640,404) -> (640,480)"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x1f5f98",
+      "bytes": "03000000",
+      "note": "VDF table prev entry"
+    },
+    {
+      "ram_address": "0x1f5fa0",
+      "bytes": "0000000000000000",
+      "note": "VDF table next entries"
+    },
+    {
+      "ram_address": "0xe99e60",
+      "bytes": "6b000000aa01e001",
+      "note": "cpActAfWindow row 1 col 2"
+    },
+    {
+      "ram_address": "0xe99e70",
+      "bytes": "00001a008002ac01",
+      "note": "cpActAfWindow row 1 col 4"
+    },
+    {
+      "ram_address": "0xe99ec0",
+      "bytes": "6b000000aa01e001",
+      "note": "cpActTrackingFrame row 1 col 2"
+    },
+    {
+      "ram_address": "0xe99ed0",
+      "bytes": "00001a008002ac01",
+      "note": "cpActTrackingFrame row 1 col 4"
+    }
+  ]
+}

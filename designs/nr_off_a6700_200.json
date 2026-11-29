@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "design": "nr_off_a6700_200",
+  "build": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "title": "Spatial NR (CAMNRS::job_YC_CalcParam) + Temporal NR (CamNrv) Off",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559"
+  },
+  "sites": [
+    {
+      "ram_address": "0x199ef4c",
+      "old": "00000000",
+      "new": "00010000",
+      "note": "Temporal NR CamNrv bypass byte +0xad (0x0199ef4d) = 1"
+    },
+    {
+      "ram_address": "0x2040920",
+      "old": "00000000",
+      "new": "00010000",
+      "note": "Spatial NR CAMNRS bypass byte +0x179 (0x02040921) = 1"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x4b29f8",
+      "bytes": "4ef6a0625844c0f2991292f8ad20032a",
+      "note": "CamNrv ldrb [0x0199eea0 + 0xad]; cmp #3"
+    },
+    {
+      "ram_address": "0x380d9a",
+      "bytes": "00207082c6e90000b060f1e099f87911",
+      "note": "CAMNRS::job_YC_CalcParam bypass load/compare"
+    },
+    {
+      "ram_address": "0x9191f0",
+      "bytes": "05f6dc3006f57a733146324667f64ef5",
+      "note": "CAMNRS job_YC_CalcParam caller r6=0x020407a8"
+    },
+    {
+      "ram_address": "0x382722",
+      "bytes": "a6f347f00020002840f09e8043f66630",
+      "note": "sjob_IsCamNrsDisabled"
+    }
+  ]
+}

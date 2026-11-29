@@ -233,9 +233,15 @@ class QuickReapplyPlannerTest {
         val fx3a = QuickReapplyPlanner.detectCameraFromUsbDevices(
             listOf(mapOf("idProduct" to 0x0C01, "productName" to "ILME-FX3A"))
         )
-        assertEquals(null, fx3a.bodyId)
+        assertEquals("fx3a_200", fx3a.bodyId)
         assertEquals("ILME-FX3A", fx3a.productName)
-        assertEquals(true, fx3a.isFx3aBlocked)
-        assertEquals("ILME-FX3A is not supported by FX3 7.02 kits", fx3a.warning)
+        assertEquals(false, fx3a.isFx3aBlocked)
+        assertEquals(null, fx3a.warning)
+
+        val a6700 = QuickReapplyPlanner.detectCameraFromUsbDevices(
+            listOf(mapOf("idProduct" to 0x0C02, "productName" to "ILCE-6700"))
+        )
+        assertEquals("a6700_200", a6700.bodyId)
+        assertEquals(false, a6700.isFx3aBlocked)
     }
 }

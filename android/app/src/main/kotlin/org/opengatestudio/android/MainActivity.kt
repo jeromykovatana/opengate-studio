@@ -108,7 +108,9 @@ class MainActivity : ComponentActivity() {
 private enum class CameraBodyOption(val bodyId: String, val label: String, val firmware: String) {
     ZVE1("zve1_202", "ZV-E1", "2.02"),
     A7S3("a7s3_501", "a7S III", "5.01"),
-    FX3("fx3_702", "FX3", "7.02")
+    FX3("fx3_702", "FX3", "7.02"),
+    FX3A("fx3a_200", "FX3A", "2.00"),
+    A6700("a6700_200", "a6700", "2.00")
 }
 
 private enum class ExpressPreset(

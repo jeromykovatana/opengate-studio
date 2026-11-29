@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "body_id": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "artifact_sha256": {
+    "appFw.so": "e65fd595052be5d0e98ce8000dfcb94f90a2f8309de70ef140375052009b0ef3",
+    "libmpr.so": "95756ae25a7ca0fbf226918cba37409e0b8c619d28fba8a11e3c73c4800eb99d",
+    "libsencore.so": "62241744565abf87a683c94ea8e22357aaf3d5b10adecb0821f0a42192409ba7",
+    "libJiritsu.so": "f515adb30e562b98b5b4dfb4f9925221b78f8a2ccad1e8dfba62a42d4157db0e",
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559",
+    "av-cam.bin": "d31bdf03e736da47a1195170e8a72a00a3559ee594ac99799e070d5fa30080ad",
+    "DmmCfg.bin": "c1d7f0aa9032d4db816195985a15749970586a489b36a8ad43c335e54fba65cd"
+  },
+  "counts": {
+    "id_files": 4,
+    "id_pages": 4,
+    "ogsq_fixed": 54,
+    "dmm_sites": 4,
+    "outsize": 1,
+    "outsize_guards": 2,
+    "screen": 5,
+    "lm_comb": 5,
+    "lm_hdr": 9,
+    "av_sites": 376
+  },
+  "id_pages": [
+    {
+      "address": "0x128000",
+      "sha256": "375f20a694aa5807a9b42db9cb1c42cd537485196c28a93f96c7a288c7b30b89"
+    },
+    {
+      "address": "0x4ab000",
+      "sha256": "b17d1dfed6b26ff8cc9f7b510c929a47290ad5ed33a22423f71fd7d64a97f26e"
+    },
+    {
+      "address": "0x793000",
+      "sha256": "c26429d8d32ff0686c3cceb996126d0feec6b41386802807af56ebffccd1a70a"
+    },
+    {
+      "address": "0x970000",
+      "sha256": "5918625b18d865dca44d2b5234ad20880a5849e2942def47dfe8da1b6a309776"
+    }
+  ]
+}

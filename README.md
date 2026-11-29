@@ -74,10 +74,10 @@ All 93 `.so` helper binaries across 5 bodies in `kits/` are compiled reproducibl
 
 | Camera Body | Model ID | Pinned Firmware | `body_id` | Build ID (`version.txt`) | Pinned Helpers | Evidence Summary |
 |---|---|---|---|---|---:|---|
-| **Sony ZV-E1** | `ZV-E1` | **`2.02`** | `zve1_202` | `32000_08.2025101101` | 64 `.so` | Bytes + Emu ✅ · `23.98p` + SteadyShot HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
-| **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 51 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
-| **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 51 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
-| **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 14 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
+| **Sony ZV-E1** | `ZV-E1` | **`2.02`** | `zve1_202` | `32000_08.2025101101` | 66 `.so` | Bytes + Emu ✅ · `23.98p` + SteadyShot HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
+| **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 55 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
+| **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 55 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
+| **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 16 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 | **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 8 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 
 ### Granular Evidence Summary (Generated from [`docs/support_matrix.json`](docs/support_matrix.json))
@@ -106,18 +106,22 @@ All 93 `.so` helper binaries across 5 bodies in `kits/` are compiled reproducibl
 | `zve1_202` | `23.98p / 25p / 29.97p (50p/60p/120p -> 16:9)` | `hfr_fallback` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `zve1_202` | `29.97p` | `high_bitrate_30p` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `zve1_202` | `50p / 59.94p` | `fhd60_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| `zve1_202` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro / burst_zv` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | — | — | ⬜ | ⬜ |
+| `zve1_202` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / pal25_hevc_422 / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro / burst_zv` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | — | — | ⬜ | ⬜ |
 | `zve1_202` | `Service / Menu` | `zv_ftp_ram / wildcard_menu` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |
 | `zve1_202` | `Movie / S&Q (23.98p..119.88p)` | `shutter_angle` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |
 | `zve1_202` | `23.98p / 25p / 29.97p / 50p / 60p` | `cine_ei` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |
 | `a7s3_501` | `23.98p / 25p / 29.97p (50p/60p/120p -> 16:9)` | `hfr_fallback` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7s3_501` | `29.97p` | `high_bitrate_30p` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7s3_501` | `50p / 59.94p` | `fhd60_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| `a7s3_501` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `a7s3_501` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / pal25_hevc_422 / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro / wildcard_menu` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3_702` | `23.98p / 25p / 29.97p (50p/60p/120p -> 16:9)` | `hfr_fallback` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3_702` | `29.97p` | `high_bitrate_30p` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3_702` | `50p / 59.94p` | `fhd60_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| `fx3_702` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3_702` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / pal25_hevc_422 / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro / wildcard_menu` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3a_200` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3a_200` | `23.98p-120p` | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `a6700_200` | `23.98p / 25p / 29.97p / 50p (PAL)` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `a6700_200` | `23.98p / 25p / 29.97p / 50p (PAL)` | `v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | — | — | ⬜ | ⬜ |
 | `a7c_203` | `23.98p` | `core_open_gate` | `recommended` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7c_203` | `23.98p` | `raster_2560` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `zve10_203` | `23.98p` | `core_open_gate` | `recommended` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "design": "dmmwb_a6700_200",
+  "build": "a6700_200",
+  "camera": "ILCE-6700 (A6700)",
+  "firmware": "2.00",
+  "version_txt": "32001_06.2025052401",
+  "title": "DMM movie RAW write buffer growth (6016x3356 -> 6016x3980, id 0x43e, key 0x57f)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "DmmCfg.bin": "c1d7f0aa9032d4db816195985a15749970586a489b36a8ad43c335e54fba65cd",
+    "cpapp-b.bin": "61b7fe5c0ce227ea865d799b81fe77ae359b7c5dcd39d13c9c2241d9cad23559"
+  },
+  "dmm_ram": {
+    "dmm_globals": "0x19d7000",
+    "g_workspace": "0x1058",
+    "g_units": "0xbac",
+    "unit_records_base": "0x257bca4",
+    "fit_unit_size": 23943680,
+    "fit_count": 3,
+    "busy_keys": [
+      "0x57f",
+      "0x634",
+      "0x635"
+    ]
+  },
+  "sites": [
+    {
+      "ram_address": "0x2580cd8",
+      "file_offset": "0x7ce4",
+      "old": "00123401",
+      "new": "005a6d01",
+      "old_value": 20189696,
+      "new_value": 23943680
+    },
+    {
+      "ram_address": "0x2580cec",
+      "file_offset": "0x7cf8",
+      "old": "00123401",
+      "new": "005a6d01",
+      "old_value": 20189696,
+      "new_value": 23943680
+    },
+    {
+      "ram_address": "0x2580d00",
+      "file_offset": "0x7d0c",
+      "old": "00123401",
+      "new": "005a6d01",
+      "old_value": 20189696,
+      "new_value": 23943680
+    },
+    {
+      "ram_address": "0x2580df0",
+      "file_offset": "0x7f3c",
+      "old": "00123401",
+      "new": "005a6d01",
+      "old_value": 20189696,
+      "new_value": 23943680
+    }
+  ],
+  "recs": [
+    {
+      "ram_address": "0x2580ccc",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000001234010f010000"
+    },
+    {
+      "ram_address": "0x2580ce0",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000001234010f010000"
+    },
+    {
+      "ram_address": "0x2580cf4",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000001234010f010000"
+    },
+    {
+      "ram_address": "0x2580de4",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000001234010f010000"
+    }
+  ],
+  "parents": [
+    {
+      "ram_address": "0x257e954",
+      "file_offset": "0x3980",
+      "key": "0x6fa",
+      "size": 74448896,
+      "file_bytes": "0000000014000000fa060000000070040f010000"
+    },
+    {
+      "ram_address": "0x257e968",
+      "file_offset": "0x3994",
+      "key": "0x6fa",
+      "size": 74448896,
+      "file_bytes": "0000000014000000fa060000000070040f010000"
+    },
+    {
+      "ram_address": "0x257e990",
+      "file_offset": "0x3a0c",
+      "key": "0x74d",
+      "size": 81788928,
+      "file_bytes": "00000000140000004d0700000000e0040f010000"
+    }
+  ]
+}

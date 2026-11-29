@@ -1,0 +1,387 @@
+{
+  "schema_version": 1,
+  "design": "hfr_fallback_fx3a_200",
+  "build": "fx3a_200",
+  "version_txt": "39181_03.2025080201",
+  "camera": "ILME-FX3A (FX3A), firmware 2.00",
+  "title": "Track 1 Option C: Seamless 50p/60p/120p 16:9 Auto-Fallback (cpapp-b.bin + libmpr.so, ILME-FX3 (FX3), firmware 7.02)",
+  "status": "offline-verified volatile RAM design (Capstone + Unicorn ARM32/AArch64; zero camera/USB contact)",
+  "mechanism": "volatile coprocessor RAM + /proc/self/mem (libJit.so); cold boot / battery pull restores stock",
+  "persistent_writes": false,
+  "apply_order": "1. Write CP-cave and MPR-cave payloads; 2. Write L2-lvl/L4-play; 3. Write CP-* and MPR-* branch hooks last.",
+  "putback_order": "1. Restore CP-* and MPR-* branch hooks; 2. Restore L2-lvl/L4-play; 3. Restore CP-cave (0x00) and MPR-cave (stock Elf64_Rela).",
+  "compatible_with": [
+    "ogsq_fx3_v1",
+    "og_xavcsi_fx3_702",
+    "og_highbitrate_fx3_702"
+  ],
+  "artifact_sha256": {
+    "cpapp-b.bin": "007feb2b0f7e3ff7f4112b78d624d7a95dd2170d019f961d6ac0b8dbe57dd420",
+    "libmpr.so": "cc4663532843bbc0ecd0cca80629c5f26942c14a3a75654f67916b0df32edf8c"
+  },
+  "cpapp_bounds": {
+    "load_base": "0x108000",
+    "file_size": "0xf3d818",
+    "ram_end": "0x1045818",
+    "all_patches_and_guards_in_cpapp": true
+  },
+  "elf_segment_check": {
+    "pt_load0_p_offset": 0,
+    "pt_load0_p_vaddr": 0,
+    "pt_load0_p_filesz": 3021100,
+    "pt_load0_p_flags": 5,
+    "max_site_end": 2425484
+  },
+  "patches": [
+    {
+      "binary": "cpapp-b.bin",
+      "id": "CP-cave",
+      "function": "cpapp_text_tail_cave",
+      "file_off": "0x9c2c00",
+      "ram_address": "0xacac00",
+      "length": 176,
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "4df24070c0f20010b0f80000c0f30c00b0f50c6f08d0b0f5026f05d040f60070c0f6700051f52cb340f60070c0f6002051f526b34df24070c0f20010b0f80000c0f30c00b0f50c6f07d0b0f5026f04d04ff0090e102014f7b79d4ff0020e032014f7b29d022a0fd1002b0dd14df24070c0f20010b0f80000c0f30c00b0f50c6f0ad0b0f5026f07d00020acf80000acf80200080c14f7d59d4ff0020e032014f7989d00bf00bf00bf00bf00bf00bf00bf",
+      "code": false,
+      "cave_code": true,
+      "new_asm": "movw r0, #0xd740; movt r0, #0x100; ldrh.w r0, [r0]; ubfx r0, r0, #0, #0xd; cmp.w r0, #0x8c0; beq #0xacac28; cmp.w r0, #0x820; beq #0xacac28; movw r0, #0xf00; movt r0, #0x870; b.w #0x41c288; movw r0, #0xf00; movt r0, #0xa00; b.w #0x41c288; movw r0, #0xd740; movt r0, #0x100; ldrh.w r0, [r0]; ubfx r0, r0, #0, #0xd; cmp.w r0, #0x8c0; beq #0xacac5a; cmp.w r0, #0x820; beq #0xacac5a; mov.w lr, #9; movs r0, #0x10; b.w #0x1df7d0; mov.w lr, #2; movs r0, #3; b.w #0x1df7d0; cmp r2, #2; bne #0xacac88; cmp r3, #0; bne #0xacac88; movw r0, #0xd740; movt r0, #0x100; ldrh.w r0, [r0]; ubfx r0, r0, #0, #0xd; cmp.w r0, #0x8c0; beq #0xacac98; cmp.w r0, #0x820; beq #0xacac98; movs r0, #0; strh.w r0, [ip]; strh.w r0, [ip, #2]; lsrs r0, r1, #0x10; b.w #0x1df84a; mov.w lr, #2; movs r0, #3; b.w #0x1df7da; nop; nop; nop; nop; nop; nop; nop",
+      "note": "Write FIRST on apply (restore LAST on putback): Thumb-2 trampolines in verified .text-tail zero cave"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-cave",
+      "function": "libmpr_reladyn_cave",
+      "file_off": "0x6f020",
+      "va": "0x6f020",
+      "length": 240,
+      "old": "28b62f0000000000010100002d0b0000000000000000000040b62f000000000001010000720a0000000000000000000058b62f000000000001010000b4020000000000000000000070b62f0000000000010100003b0a0000000000000000000088b62f000000000001010000c00700000000000000000000a0b62f000000000001010000620a00000000000000000000b8b62f000000000001010000790e00000000000000000000d0b62f0000000000010100000f0300000000000000000000e8b62f00000000000101000012020000000000000000000000b72f000000000001010000cb0a00000000000000000000",
+      "new": "690b4079600f40793f013c71410100541fc02171600000541f002871c1000054896e47b93f0d00710a4081520b0e815240918b1ace880114690b4079600f40793f013c71410100541fc02171600000541f002871c1000054898a47b93f0d00710a4081520b0e815240918b1a5e890114ff003c7141010054dfc0217160000054df002871c1000054291840b93f0d00710a4081520b0e815246918b1a068000794abd0614891e41b93f0d0071e80000548a6e42796a0000345f7900716800005400408152a1970214000e81529f970214a97740b93f012871e0079f1a287d07141f2003d51f2003d51f2003d51f2003d5",
+      "code": false,
+      "cave_code": true,
+      "new_asm": "ldrh w9, [x27, #4]; ldrh w0, [x27, #6]; cmp w9, #0xf00; b.ne #0x6f054; cmp w0, #0x870; b.eq #0x6f040; cmp w0, #0xa00; b.ne #0x6f054; ldr w9, [x20, #0x76c]; cmp w9, #3; mov w10, #0xa00; mov w11, #0x870; csel w0, w10, w11, ls; b #0xd1528; ldrh w9, [x27, #4]; ldrh w0, [x27, #6]; cmp w9, #0xf00; b.ne #0x6f08c; cmp w0, #0x870; b.eq #0x6f078; cmp w0, #0xa00; b.ne #0x6f08c; ldr w9, [x20, #0x788]; cmp w9, #3; mov w10, #0xa00; mov w11, #0x870; csel w0, w10, w11, ls; b #0xd17a0; cmp w7, #0xf00; b.ne #0x6f0bc; cmp w6, #0x870; b.eq #0x6f0a8; cmp w6, #0xa00; b.ne #0x6f0bc; ldr w9, [x1, #0x18]; cmp w9, #3; mov w10, #0xa00; mov w11, #0x870; csel w6, w10, w11, ls; strh w6, [x0, #0x40]; b #0x21ffa0; ldr w9, [x20, #0x11c]; cmp w9, #3; b.hi #0x6f0e8; ldrh w10, [x20, #0x136]; cbz w10, #0x6f0e0; cmp w10, #0x1e; b.hi #0x6f0e8; mov w0, #0xa00; b #0x116414; mov w0, #0x870; b #0x116414; ldr w9, [x29, #0x74]; cmp w9, #0xa00; cset w0, ne; b #0x25028c; nop; nop; nop; nop",
+      "note": "Write FIRST on apply (restore LAST on putback): AArch64 Option C trampolines in post-relocation .rela.dyn R_AARCH64_ABS64 (r_type=257) cave inside PT_LOAD[0]"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "id": "CP-size3",
+      "function": "movie_size_table_consumer",
+      "file_off": "0x314204",
+      "ram_address": "0x41c204",
+      "length": 14,
+      "old": "43f24410c0f23c10d0f8840036e0",
+      "new": "aef2fcb400bf00bf00bf00bf00bf",
+      "code": true,
+      "old_asm": "movw r0, #0x3144; movt r0, #0x13c; ldr.w r0, [r0, #0x84]; b #0x41c288",
+      "new_asm": "b.w #0xacac00; nop; nop; nop; nop; nop",
+      "note": "Size Class 3 consumer -> returns 3840x2560 iff drv_mode&0x1fff in {0x8c0,0x820}, else stock 3840x2160"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "id": "CP-pict-ratio",
+      "function": "picture_ratio_16x9_case",
+      "file_off": "0xd77b0",
+      "ram_address": "0x1df7b0",
+      "length": 8,
+      "old": "4ff0090e102007e0",
+      "new": "ebf0409a00bf00bf",
+      "code": true,
+      "old_asm": "mov.w lr, #9; movs r0, #0x10; b #0x1df7d0",
+      "new_asm": "b.w #0xacac34; nop; nop",
+      "note": "picture_ratio 16:9 case -> 2:3 (3:2 LCD/EVF) iff open-gate, else stock 9:16 (16:9)"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "id": "CP-hdmi-pict",
+      "function": "picture_ratio_hdmi_fill",
+      "file_off": "0xd77f8",
+      "ram_address": "0x1df7f8",
+      "length": 14,
+      "old": "0020acf80000acf80200080c1de0",
+      "new": "ebf0349a00bf00bf00bf00bf00bf",
+      "code": true,
+      "old_asm": "movs r0, #0; strh.w r0, [ip]; strh.w r0, [ip, #2]; lsrs r0, r1, #0x10; b #0x1df84a",
+      "new_asm": "b.w #0xacac64; nop; nop; nop; nop; nop",
+      "note": "picture_ratio HDMI (panel_type==2, fit==0) -> 2:3 pillarbox iff open-gate, else stock 16:9 fill"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-comb-1",
+      "function": "g_videoParamComb_consumer_1",
+      "file_off": "0xd1388",
+      "va": "0xd1388",
+      "length": 4,
+      "old": "600f4079",
+      "new": "2677fe17",
+      "code": true,
+      "old_asm": "ldrh w0, [x27, #6]",
+      "new_asm": "b #0x6f020",
+      "note": "g_videoParamComb height (+0x6) consumer 1 -> 2560 iff 3840-wide & FrameRate<=3 (<=30p), else 2160"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-comb-2",
+      "function": "g_videoParamComb_consumer_2",
+      "file_off": "0xd1600",
+      "va": "0xd1600",
+      "length": 4,
+      "old": "600f4079",
+      "new": "9676fe17",
+      "code": true,
+      "old_asm": "ldrh w0, [x27, #6]",
+      "new_asm": "b #0x6f058",
+      "note": "g_videoParamComb height (+0x6) consumer 2 -> 2560 iff 3840-wide & FrameRate<=3 (<=30p), else 2160"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-l2-mp4",
+      "function": "L2-mp4 (RecAttribute setter)",
+      "file_off": "0x21e5e4",
+      "va": "0x21e5e4",
+      "length": 4,
+      "old": "06800079",
+      "new": "ab42f917",
+      "code": true,
+      "old_asm": "strh w6, [x0, #0x40]",
+      "new_asm": "b #0x6f090",
+      "note": "L2-mp4 RecAttribute.height -> 2560 iff 3840-wide & FramePerSec<=3 (<=30p), else 2160"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-l3-nrt-vline",
+      "function": "L3-nrt-vline (VideoLayout)",
+      "file_off": "0x115004",
+      "va": "0x115004",
+      "length": 4,
+      "old": "000e8152",
+      "new": "3068fd17",
+      "code": true,
+      "old_asm": "mov w0, #0x870",
+      "new_asm": "b #0x6f0c4",
+      "note": "L3-nrt-vline numOfVerticalLine -> 2560 iff FrameRate<=3 and capture_fps<=30, else 2160"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "MPR-l3-nrt-noasp",
+      "function": "L3-nrt-noasp (NrtMetaWrapper::Init)",
+      "file_off": "0x24e598",
+      "va": "0x24e598",
+      "length": 4,
+      "old": "20008052",
+      "new": "d682f817",
+      "code": true,
+      "old_asm": "mov w0, #1",
+      "new_asm": "b #0x6f0f0",
+      "note": "L3-nrt-noasp b_aspectValid -> 0 iff nrt_vline==2560, else 1 (preserves 16:9 tag in 50p/60p/120p)"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "L2-lvl-avc",
+      "function": "L2-lvl (AVC)",
+      "file_off": "0x21e154",
+      "va": "0x21e154",
+      "length": 4,
+      "old": "20040054",
+      "new": "22040054",
+      "code": true,
+      "old_asm": "b.eq #0x21fb90",
+      "new_asm": "b.hs #0x21fb90",
+      "note": "AVC level check cmp w0, #0x870: b.eq -> b.hs so 2160 and 2560 both keep Level 5.1/5.2"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "L2-lvl-hevc",
+      "function": "L2-lvl (HEVC)",
+      "file_off": "0x21e2b0",
+      "va": "0x21e2b0",
+      "length": 4,
+      "old": "80030054",
+      "new": "82030054",
+      "code": true,
+      "old_asm": "b.eq #0x21fcd8",
+      "new_asm": "b.hs #0x21fcd8",
+      "note": "HEVC level check cmp w0, #0x870: b.eq -> b.hs so 2160 and 2560 both keep Level 5.0/5.1/5.2"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "L4-play-w",
+      "function": "L4-play (validator)",
+      "file_off": "0x220884",
+      "va": "0x220884",
+      "length": 4,
+      "old": "01c08352",
+      "new": "01e08152",
+      "code": true,
+      "old_asm": "mov w1, #0x1e00",
+      "new_asm": "mov w1, #0xf00",
+      "note": "Playback validator: repurpose unused 8K width 7680 -> 3840 alongside stock 3840x2160"
+    },
+    {
+      "binary": "libmpr.so",
+      "id": "L4-play-h",
+      "function": "L4-play (validator)",
+      "file_off": "0x220888",
+      "va": "0x220888",
+      "length": 4,
+      "old": "011ca272",
+      "new": "0140a172",
+      "code": true,
+      "old_asm": "movk w1, #0x10e0, lsl #16",
+      "new_asm": "movk w1, #0xa00, lsl #16",
+      "note": "Playback validator: repurpose unused 8K height 4320 -> 2560 alongside stock 3840x2160"
+    }
+  ],
+  "optional_sites": [
+    {
+      "binary": "libmpr.so",
+      "id": "Opt-vprf-si",
+      "function": "VPRF_XAVC_SI_ID",
+      "file_off": "0x21f5a8",
+      "va": "0x21f5a8",
+      "length": 4,
+      "old": "01f29e52",
+      "new": "01c09e52",
+      "code": true,
+      "old_asm": "mov w1, #0xf790",
+      "new_asm": "mov w1, #0xf600",
+      "note": "Optional (XAVC S-I Intra vpc 9 only): maps VPRF videoParamId 0xf790 -> 0xf600"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cpapp-b.bin",
+      "file_off": "0xd7798",
+      "length": 16,
+      "bytes": "4ff0030e0420dfe803f01303070b2b0f",
+      "note": "16B aligned pre-site guard near CP-pict-ratio",
+      "ram_address": "0x1df798"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "file_off": "0xd77b8",
+      "length": 16,
+      "bytes": "01204ff0010e03e04ff0870e4ff48070",
+      "note": "16B aligned pre-site guard near CP-hdmi-pict",
+      "ram_address": "0x1df7b8"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "file_off": "0x3141e8",
+      "length": 16,
+      "bytes": "db228ee143f24410c0f23c10406e43e0",
+      "note": "16B aligned pre-site guard near CP-size3",
+      "ram_address": "0x41c1e8"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "file_off": "0x9c2bf0",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000",
+      "note": "16B aligned pre-site guard near CP-cave",
+      "ram_address": "0xacabf0"
+    },
+    {
+      "binary": "cpapp-b.bin",
+      "file_off": "0x9c2cc0",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000",
+      "note": "16B aligned post-cave guard after CP-cave",
+      "ram_address": "0xacacc0"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x0",
+      "length": 16,
+      "bytes": "7f454c46020101030000000000000000",
+      "note": "ELF64 header magic guard",
+      "va": "0x0"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x6f010",
+      "length": 16,
+      "bytes": "01010000560200000000000000000000",
+      "note": "16B aligned pre-site guard near MPR-cave",
+      "va": "0x6f010"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x6f120",
+      "length": 16,
+      "bytes": "000000000000000030b72f0000000000",
+      "note": "16B aligned post-cave guard after MPR-cave",
+      "va": "0x6f120"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xd1374",
+      "length": 16,
+      "bytes": "e06a76b81aa9fe97609a0139600b4079",
+      "note": "16B aligned pre-site guard near MPR-comb-1",
+      "va": "0xd1374"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xd15e4",
+      "length": 16,
+      "bytes": "60960139611740b9e06a76b87ca8fe97",
+      "note": "16B aligned pre-site guard near MPR-comb-2",
+      "va": "0xd15e4"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x114fe4",
+      "length": 16,
+      "bytes": "a00d00d000500e910058617861000010",
+      "note": "16B aligned pre-site guard near MPR-l3-nrt-vline",
+      "va": "0x114fe4"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x21e128",
+      "length": 16,
+      "bytes": "010c0054203440b9a00000341f040071",
+      "note": "16B aligned pre-site guard near L2-lvl-avc",
+      "va": "0x21e128"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x21e288",
+      "length": 16,
+      "bytes": "8000a0725f00006b61f5ff5420544079",
+      "note": "16B aligned pre-site guard near L2-lvl-hevc",
+      "va": "0x21e288"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x21e5c8",
+      "length": 16,
+      "bytes": "221040b9034c00b903008052025000b9",
+      "note": "16B aligned pre-site guard near MPR-l2-mp4",
+      "va": "0x21e5c8"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x220854",
+      "length": 16,
+      "bytes": "01e08152010ea1721f00016b61000054",
+      "note": "16B aligned pre-site guard near L4-play-h",
+      "va": "0x220854"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x220864",
+      "length": 16,
+      "bytes": "20008052f8ffff1701008252010ea172",
+      "note": "16B aligned pre-site guard near L4-play-w",
+      "va": "0x220864"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x24e570",
+      "length": 16,
+      "bytes": "e3031aaaa0ff08a9e20315aa80ba4079",
+      "note": "16B aligned pre-site guard near MPR-l3-nrt-noasp",
+      "va": "0x24e570"
+    }
+  ]
+}

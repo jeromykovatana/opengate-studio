@@ -33,9 +33,10 @@ try:
 except ImportError:
     studio_gyro = None  # type: ignore[assignment]
 
-BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "a7c_203", "zve10_203")
+BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200", "a7c_203", "zve10_203")
 OPTIONAL_PACK_ORDER = (
     "mp4_3x2",
+    "anamorphic_3x2",
     "hfr_fallback",
     "dfe_diag_guard",
     "movie_nr_off",
@@ -50,6 +51,7 @@ OPTIONAL_PACK_ORDER = (
     "xavc_si",
     "v60_cardspeed",
     "pal25_hevc",
+    "pal25_hevc_422",
     "nr_off",
     "burst_zv",
     "shutter_angle",
@@ -558,7 +560,7 @@ def resolve_pack_plan(
                 selected = [
                     p
                     for p in OPTIONAL_PACK_ORDER
-                    if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei")
+                    if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
                 ]
 
         if "fhd60_3x2" in selected:
@@ -913,7 +915,7 @@ def _resolve_putback_target_packs(
         *[
             p
             for p in OPTIONAL_PACK_ORDER
-            if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei")
+            if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
         ],
     ]
 
@@ -1089,10 +1091,13 @@ def _map_sony_usb_product(product_name: str | None) -> tuple[str | None, bool, s
     if not product_name:
         return None, False, None
     p_upper = product_name.strip().upper()
+    # Match ILME-FX3A strictly before ILME-FX3 (prefix substring) so FX3A never loads FX3 offsets.
     if "ILME-FX3A" in p_upper:
-        return None, True, "ILME-FX3A is not supported by FX3 7.02 kits"
+        return "fx3a_200", False, None
     if "ILME-FX3" in p_upper:
         return "fx3_702", False, None
+    if "ILCE-6700" in p_upper or "A6700" in p_upper:
+        return "a6700_200", False, None
     if "ZV-E10" in p_upper:
         return "zve10_203", False, None
     if p_upper == "ZV-E1" or re.search(r"(?<![A-Z0-9])ZV-E1(?![A-Z0-9])", p_upper):

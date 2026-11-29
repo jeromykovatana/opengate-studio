@@ -106,33 +106,81 @@ static const u8 ZV_GUARD_PLT_DLCLOSE[16] = {
 };
 
 /* --- FX3 7.02 (39180_21.2025122503) Cross-Body Reference --- */
+#define FX3_FW_MAGIC_STR            "39180_21.2025122503"
 #define FX3_LIBJIT_PLT_DLSYM        0x5E00ULL
 #define FX3_LIBJIT_PLT_DLOPEN       0x6120ULL
 #define FX3_LIBJIT_PLT_DLCLOSE      0x61F0ULL
 #define FX3_GOT_MENU_TABLE          0x4755AD0ULL
 #define FX3_MENU_TABLE_OFF          0x3D24150ULL
 #define FX3_MENU_GROUP_STRIDE       0x1B30ULL
+#define FX3_MENU_TABLE_SIZE         0xD988ULL
 #define FX3_CUSTOM_GROUP_OFF        0xC248ULL
+#define FX3_CUSTOM_GROUP_ID         0x2FU
+#define FX3_CUSTOM_GROUP_RID        0x020061C4U
+#define FX3_CUSTOM_STOCK_CNT        12U
+#define FX3_CUSTOM_ITEM_STRIDE      0x18ULL
+#define FX3_CUSTOM_FREE_SLOT_OFF    0xC378ULL
+#define FX3_CUSTOM_ITEM_ID_WILD     0x1F00U
 #define FX3_GOT_PAGE_TABLE          0x46F62E8ULL
 #define FX3_PAGE_TABLE_OFF          0x3D33B18ULL
 #define FX3_PAGE_ENTRY_SIZE         0x58ULL
+#define FX3_PAGE_STOCK_CNT          0x2F5U
 #define FX3_GOT_SET_STRING_CSTR     0x47CC010ULL
 #define FX3_GOT_SET_STRING_RID      0x47CCD40ULL
+#define FX3_GOT_NONSETTING_TREE     0x47ABE48ULL
 #define FX3_VISIBILITY_OK_OFF       0x1E34B14ULL
+#define FX3_DESC_VIS_INDEX          10U           /* +0x50 */
+
+static const u8 FX3_GUARD_PLT_DLOPEN[16] = {
+    0x10, 0x02, 0x00, 0x90, /* adrp x16, #0x46000 */
+    0x11, 0xAE, 0x41, 0xF9, /* ldr x17, [x16, #0x358] */
+    0x10, 0x62, 0x0D, 0x91, /* add x16, x16, #0x358 */
+    0x20, 0x02, 0x1F, 0xD6, /* br x17 */
+};
+static const u8 FX3_GUARD_PLT_DLCLOSE[16] = {
+    0x10, 0x02, 0x00, 0x90, /* adrp x16, #0x46000 */
+    0x11, 0xE2, 0x41, 0xF9, /* ldr x17, [x16, #0x3c0] */
+    0x10, 0x02, 0x0F, 0x91, /* add x16, x16, #0x3c0 */
+    0x20, 0x02, 0x1F, 0xD6, /* br x17 */
+};
 
 /* --- a7S III 5.01 (39183_16.2026041504) Cross-Body Reference --- */
+#define A7S3_FW_MAGIC_STR           "39183_16.2026041504"
 #define A7S3_LIBJIT_PLT_DLSYM       0x5DC0ULL
 #define A7S3_LIBJIT_PLT_DLOPEN      0x60E0ULL
 #define A7S3_LIBJIT_PLT_DLCLOSE     0x61B0ULL
 #define A7S3_GOT_MENU_TABLE         0x59617B0ULL
 #define A7S3_MENU_TABLE_OFF         0x5062538ULL
 #define A7S3_MENU_GROUP_STRIDE      0x2E10ULL
+#define A7S3_MENU_TABLE_SIZE        0x17088ULL
 #define A7S3_CUSTOM_GROUP_OFF       0x14848ULL
+#define A7S3_CUSTOM_GROUP_ID        0x34U
+#define A7S3_CUSTOM_GROUP_RID       0x02006065U
+#define A7S3_CUSTOM_STOCK_CNT       18U
+#define A7S3_CUSTOM_ITEM_STRIDE     0x18ULL
+#define A7S3_CUSTOM_FREE_SLOT_OFF   0x14A08ULL
+#define A7S3_CUSTOM_ITEM_ID_WILD    0x1F00U
 #define A7S3_GOT_PAGE_TABLE         0x592C668ULL
 #define A7S3_PAGE_TABLE_OFF         0x50846D8ULL
 #define A7S3_PAGE_ENTRY_SIZE        0x60ULL
+#define A7S3_PAGE_STOCK_CNT         0x36DU
 #define A7S3_GOT_SET_STRING_CSTR    0x59A3010ULL
 #define A7S3_GOT_SET_STRING_RID     0x59A40B0ULL
+#define A7S3_GOT_NONSETTING_TREE    0x597F078ULL
 #define A7S3_VISIBILITY_OK_OFF      0x1C5DD98ULL
+#define A7S3_DESC_VIS_INDEX         14U           /* +0x70 */
+
+static const u8 A7S3_GUARD_PLT_DLOPEN[16] = {
+    0x10, 0x02, 0x00, 0xB0, /* adrp x16, #0x47000 */
+    0x11, 0xAE, 0x41, 0xF9, /* ldr x17, [x16, #0x358] */
+    0x10, 0x62, 0x0D, 0x91, /* add x16, x16, #0x358 */
+    0x20, 0x02, 0x1F, 0xD6, /* br x17 */
+};
+static const u8 A7S3_GUARD_PLT_DLCLOSE[16] = {
+    0x10, 0x02, 0x00, 0xB0, /* adrp x16, #0x47000 */
+    0x11, 0xE2, 0x41, 0xF9, /* ldr x17, [x16, #0x3c0] */
+    0x10, 0x02, 0x0F, 0x91, /* add x16, x16, #0x3c0 */
+    0x20, 0x02, 0x1F, 0xD6, /* br x17 */
+};
 
 #endif

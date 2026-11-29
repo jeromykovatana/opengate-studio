@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, a7c_203, zve10_203)."""
+"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, fx3a_200, a6700_200, a7c_203, zve10_203)."""
 from __future__ import annotations
 
 import argparse
@@ -72,6 +72,32 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
             "On the FX3 / a7S III coprocessor software the power switch may clear only part of it: keep the camera on between steps, and pull the battery >= 10s to restore stock."
         ),
     },
+    "fx3a_200": {
+        "prefix": "fx3a",
+        "model": "ILME-FX3A",
+        "header_model": "ILME-FX3A",
+        "reader": "fx3aread",
+        "firmware": "2.00",
+        "expected_json": "fx3a_expected.json",
+        "report_name": "fx3a_report.txt",
+        "power_switch_note": (
+            "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
+            "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
+        ),
+    },
+    "a6700_200": {
+        "prefix": "a6700",
+        "model": "ILCE-6700",
+        "header_model": "ILCE-6700",
+        "reader": "a6700read",
+        "firmware": "2.00",
+        "expected_json": "a6700_expected.json",
+        "report_name": "a6700_report.txt",
+        "power_switch_note": (
+            "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
+            "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
+        ),
+    },
     "a7c_203": {
         "prefix": "a7c",
         "model": "ILCE-7C",
@@ -127,6 +153,7 @@ STEP_LEVEL_BASE: dict[str, int] = {
     "N": 2100,
     "A": 2200,
     "E": 2300,
+    "J": 2400,
 }
 
 MultiStepGuard = R.MultiStepGuard
@@ -355,7 +382,49 @@ def load_body_expected(body_id: str) -> dict[str, Any]:
     if not exp_path.is_file():
         raise FileNotFoundError(f"Missing expected JSON: {exp_path}")
     with exp_path.open("r", encoding="utf8") as f:
-        return json.load(f)
+        spec = json.load(f)
+    if "id_files" not in spec and "artifact_sha256" in spec:
+        hdr_path = SRC_DIR / body_id / f"{cfg['prefix']}_expected.h"
+        hdr_text = hdr_path.read_text(encoding="utf8") if hdr_path.is_file() else ""
+        cp_sites: list[dict[str, Any]] = []
+        cp_block = re.search(r"static const struct cp_site cp_sites\[\]\s*=\s*\{(.*?)\};", hdr_text, re.S)
+        if cp_block:
+            for name, addr, length, soft in re.findall(
+                r'\{\s*"([^"]+)"\s*,\s*(0x[0-9a-fA-F]+)U?\s*,\s*(\d+)U?\s*,\s*[^,]+,\s*[^,]+,\s*(\d+)\s*\}',
+                cp_block.group(1),
+            ):
+                cp_sites.append({
+                    "name": name,
+                    "address": hex(int(addr, 16)),
+                    "length": int(length),
+                    "soft": int(soft),
+                })
+        av_guards: list[str] = []
+        guard_block = re.search(r"static const struct av_guard av_guards\[\]\s*=\s*\{(.*?)\};", hdr_text, re.S)
+        if guard_block:
+            av_guards = re.findall(r'\{\s*"([^"]+)"\s*,', guard_block.group(1))
+        arts = spec["artifact_sha256"]
+        raw_pages = spec.get("id_pages", {})
+        if isinstance(raw_pages, list):
+            id_pages = {str(row["address"]).lower(): str(row["sha256"]) for row in raw_pages}
+        else:
+            id_pages = raw_pages
+        counts = spec.get("counts", {})
+        spec = {
+            **spec,
+            "label": f"{cfg['reader']}_v1",
+            "id_files": {
+                f"/{name}": arts[name]
+                for name in ("appFw.so", "libmpr.so", "libsencore.so", "libJiritsu.so")
+                if name in arts
+            },
+            "id_pages": id_pages,
+            "cp_sites": cp_sites,
+            "lm_sites": int(counts.get("lm_comb", 0)) + int(counts.get("lm_hdr", 0)),
+            "av_sites": int(counts.get("av_sites", 0)),
+            "av_guards": av_guards,
+        }
+    return spec
 
 
 def step_level(which: str) -> int:
@@ -464,7 +533,14 @@ def parse_write_result(which: str, what: str, data: bytes) -> dict[str, Any]:
             else:
                 outcome = "UNKNOWN"
         elif which == "Z20":
-            header_ok = head.startswith(("ZV_WILDCARD_STAGE2_V1 ", "ZV_WILDCARD_STAGE1_V1"))
+            header_ok = head.startswith((
+                "ZV_WILDCARD_STAGE2_V1 ",
+                "ZV_WILDCARD_STAGE1_V1",
+                "FX3_WILDCARD_STAGE2_V1 ",
+                "FX3_WILDCARD_STAGE1_V1",
+                "A7S3_WILDCARD_STAGE2_V1 ",
+                "A7S3_WILDCARD_STAGE1_V1",
+            ))
             ok_prefixes = ("RESULT=APPLY_OK", "RESULT=ALREADY_INSTALLED")
             res_line = pick("RESULT=") or ""
             complete = header_ok and bool(res_line)
@@ -590,7 +666,11 @@ def _parse_wildcard_probe_result(data: bytes) -> dict[str, Any]:
     text = data.decode("utf8", "replace")
     lines = text.split("\n")
     head = lines[0] if lines else ""
-    header_ok = head == "ZV_WILDCARD_PROBE_RO_V1"
+    header_ok = head in (
+        "ZV_WILDCARD_PROBE_RO_V1",
+        "FX3_WILDCARD_PROBE_RO_V1",
+        "A7S3_WILDCARD_PROBE_RO_V1",
+    )
     res_line = next((ln for ln in lines if ln.startswith("RESULT=")), "")
     complete = header_ok and res_line == "RESULT=PROBE_OK"
     problems = [] if complete else [res_line or "missing RESULT=PROBE_OK"]
@@ -789,8 +869,11 @@ def parse_readonly_result(
 
     if all_checks_ok and verdicts == ["VERDICT READY (stock preflight)"]:
         ready, state, verdict = True, "stock", "VERDICT READY (stock preflight)"
-    elif all_checks_ok and verdicts == ["VERDICT READY (open gate applied)"]:
-        ready, state, verdict = True, "applied", "VERDICT READY (open gate applied)"
+    elif all_checks_ok and verdicts in (
+        ["VERDICT READY (open gate applied)"],
+        ["VERDICT READY (open-gate target active)"],
+    ):
+        ready, state, verdict = True, "applied", verdicts[0]
     else:
         ready, state, verdict = False, "not_ready", "VERDICT NOT READY"
 
@@ -845,6 +928,12 @@ def has_valid_toolkit_result_header(data: bytes, body_id: str | None = None) -> 
         "ZV_WILDCARD_STAGE1_V1",
         "ZV_WILDCARD_STAGE2_V1 ",
         "ZV_WILDCARD_V1",
+        "FX3_WILDCARD_PROBE_RO_V1",
+        "FX3_WILDCARD_STAGE1_V1",
+        "FX3_WILDCARD_STAGE2_V1 ",
+        "A7S3_WILDCARD_PROBE_RO_V1",
+        "A7S3_WILDCARD_STAGE1_V1",
+        "A7S3_WILDCARD_STAGE2_V1 ",
         "cineei_zv_202 level=",
         "shutter_angle_zv_202 level=",
     )):
@@ -898,18 +987,26 @@ def known_answer(session: Any, camera: Any) -> None:
     known_answer_for(session, camera, CURRENT_KIT_DIR, CURRENT_MANIFEST, BODY_CONFIG[CURRENT_BODY])
 
 
+def _wildcard_banner(body_id: str, which: str) -> bytes | None:
+    prefix = {"fx3_702": "FX3", "a7s3_501": "A7S3"}.get(body_id, "ZV")
+    if which == "Zprobe":
+        return f"{prefix}_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_SIMULATED_TRANSPORT_ONLY\n".encode("utf8")
+    if which == "Z19":
+        return b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram (canned)\n"
+    if which == "Z20":
+        return f"{prefix}_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK (canned)\n".encode("utf8")
+    return None
+
+
 def run_helper(data: bytes) -> tuple[bytes, str]:
     del data
-    if CURRENT_WHICH == "Zprobe":
-        return b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_SIMULATED_TRANSPORT_ONLY\n", "canned"
+    wc = _wildcard_banner(CURRENT_BODY, CURRENT_WHICH)
+    if wc is not None:
+        return wc, "canned"
     if CURRENT_WHICH == "A18":
         return b"shutter_angle_zv_202 level=A18\nERR: A18 simulated transport only\n", "canned"
     if CURRENT_WHICH == "E18":
         return b"cineei_zv_202 level=E18\nERR: simulated transport only\n", "canned"
-    if CURRENT_WHICH == "Z19":
-        return b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram (canned)\n", "canned"
-    if CURRENT_WHICH == "Z20":
-        return b"ZV_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK (canned)\n", "canned"
     if CURRENT_WHICH == "A19":
         return b"shutter_angle_zv_202 level=A19\nOK: A19 Shutter Angle applied (180 deg active)\n", "canned"
     if CURRENT_WHICH == "A20":
@@ -957,16 +1054,28 @@ def _body_allow_mount(body_id: str) -> bool:
     return bool(BODY_CONFIG[body_id].get("jiritsu_mount", False))
 
 
-_WILDCARD_RESULT_PATHS: dict[str, tuple[bytes, ...]] = {
-    "Zprobe": (b"/tmp/jiritsu/zv_wc_probe.txt",),
-    "Z19": (b"/tmp/jiritsu/zv_ftp_ram.txt",),
-    "Z20": (b"/tmp/jiritsu/zv_wc_stage2.txt", b"/tmp/jiritsu/zv_wc_stage1.txt"),
+_WILDCARD_RESULT_PATHS_BY_BODY: dict[str, dict[str, tuple[bytes, ...]]] = {
+    "zve1_202": {
+        "Zprobe": (b"/tmp/jiritsu/zv_wc_probe.txt",),
+        "Z19": (b"/tmp/jiritsu/zv_ftp_ram.txt",),
+        "Z20": (b"/tmp/jiritsu/zv_wc_stage2.txt", b"/tmp/jiritsu/zv_wc_stage1.txt"),
+    },
+    "fx3_702": {
+        "Zprobe": (b"/tmp/jiritsu/fx3_wc_probe.txt",),
+        "Z20": (b"/tmp/jiritsu/fx3_wc_stage2.txt", b"/tmp/jiritsu/fx3_wc_stage1.txt"),
+    },
+    "a7s3_501": {
+        "Zprobe": (b"/tmp/jiritsu/s3_wc_probe.txt",),
+        "Z20": (b"/tmp/jiritsu/s3_wc_stage2.txt", b"/tmp/jiritsu/s3_wc_stage1.txt"),
+    },
 }
 
 
 def _step_result_paths(body_id: str, which: str | None = None) -> tuple[bytes, ...]:
-    if which and which in _WILDCARD_RESULT_PATHS:
-        return _WILDCARD_RESULT_PATHS[which]
+    if which:
+        body_map = _WILDCARD_RESULT_PATHS_BY_BODY.get(body_id, {})
+        if which in body_map:
+            return body_map[which]
     return tuple(BODY_CONFIG[body_id].get("result_paths") or (R.RESULT_PATH,))
 
 
@@ -1549,16 +1658,13 @@ def make_sim_multi(
         if result_fn is not None:
             return result_fn(lib_bytes)
         sid = sha_to_step.get(c.sha256(lib_bytes), "check")
-        if sid == "Zprobe":
-            return b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_SIMULATED_TRANSPORT_ONLY\n", "canned"
+        wc = _wildcard_banner(body_id, sid)
+        if wc is not None:
+            return wc, "canned"
         if sid == "A18":
             return b"shutter_angle_zv_202 level=A18\nERR: A18 simulated transport only\n", "canned"
         if sid == "E18":
             return b"cineei_zv_202 level=E18\nERR: simulated transport only\n", "canned"
-        if sid == "Z19":
-            return b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram (canned)\n", "canned"
-        if sid == "Z20":
-            return b"ZV_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK (canned)\n", "canned"
         if sid == "A19":
             return b"shutter_angle_zv_202 level=A19\nOK: A19 Shutter Angle applied (180 deg active)\n", "canned"
         if sid == "A20":

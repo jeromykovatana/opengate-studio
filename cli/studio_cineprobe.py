@@ -34,6 +34,20 @@ PROBE_BODY_META: dict[str, dict[str, str]] = {
         "expected_json": "s3_expected.json",
         "appfw_sha256": "eba89299273542e9de89d64f3bd380114b2b9df67a246a6927cd7a83f2043781",
     },
+    "fx3a_200": {
+        "reader": "fx3aread",
+        "header_model": "ILME-FX3A",
+        "firmware": "2.00",
+        "expected_json": "fx3a_expected.json",
+        "appfw_sha256": "1c69fa20282097c11a5d6cb133f1b706cbbf046e5719b377b0d29f259dfd2725",
+    },
+    "a6700_200": {
+        "reader": "a6700read",
+        "header_model": "ILCE-6700",
+        "firmware": "2.00",
+        "expected_json": "a6700_expected.json",
+        "appfw_sha256": "e65fd595052be5d0e98ce8000dfcb94f90a2f8309de70ef140375052009b0ef3",
+    },
 }
 
 _BENIGN_DIAG_SECTION_PREFIXES = (
@@ -104,7 +118,24 @@ def _load_expected_json(body_id: str) -> dict[str, Any]:
 
     meta = PROBE_BODY_META[body_id]
     p = SRC_DIR / body_id / meta["expected_json"]
-    return json.loads(p.read_text(encoding="utf8"))
+    spec = json.loads(p.read_text(encoding="utf8"))
+    if "id_files" not in spec and "artifact_sha256" in spec:
+        arts = spec["artifact_sha256"]
+        raw_pages = spec.get("id_pages", {})
+        spec = {
+            **spec,
+            "id_files": {
+                f"/{name}": arts[name]
+                for name in ("libmpr.so", "libsencore.so", "libJiritsu.so")
+                if name in arts
+            },
+            "id_pages": (
+                {str(row["address"]).lower(): str(row["sha256"]) for row in raw_pages}
+                if isinstance(raw_pages, list)
+                else raw_pages
+            ),
+        }
+    return spec
 
 
 def parse_cineprobe_report(

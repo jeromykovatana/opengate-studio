@@ -135,8 +135,9 @@ for L in 19 20; do
     "$READCHECK_C" -o "$KIT/libJit_zv_K$L.so"
 done
 
-# M19/M20 & Y19/Y20: v60_cardspeed & pal25_hevc (main-processor packs)
+# M19/M20, Y19/Y20 & J19/J20: v60_cardspeed, pal25_hevc, pal25_hevc_422 (main-processor packs)
 CODEC_INC="$STUDIO/src/packs_codec_media"
+PAL25_422_C="$CODEC_INC/pal25_hevc_422.c"
 for L in 19 20; do
   N="M$L"
   "${CC[@]}" -I"$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_v60_cardspeed_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
@@ -144,6 +145,9 @@ for L in 19 20; do
   N="Y$L"
   "${CC[@]}" -I"$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
     "$READCHECK_C" -o "$KIT/libJit_zv_${N}.so"
+  N="J$L"
+  "${CC[@]}" -I"$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_fw_pal25_hevc_422_zv_202.h"' \
+    "$PAL25_422_C" -o "$KIT/libJit_zv_${N}.so"
 done
 
 # N16/N17, D16/D17, X16/X17, P16/P17, G16/G17: ISP/De-Squeeze/HDMI Pro/Burst packs (WORDS_ORDERED)
@@ -168,7 +172,7 @@ done
 
 # Wildcard RAM verified helpers (Zprobe / Z19 / Z20)
 ZIG_PYTHON="$ZIG_PYTHON" PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$STUDIO/src/wildcard_ram/build_wildcard_ram.py" \
-  --out-dir "$KIT" --no-manifest >/dev/null
+  --body zve1_202 --out-dir "$KIT" --no-manifest >/dev/null
 
 # ZV-E1 2.02 Shutter Angle (A18..A20) & Cine EI (E18..E20) volatile-RAM helpers
 CC_AE=("$ZIG_PYTHON" -m ziglang cc -target aarch64-linux-gnu -std=gnu11 -O1 -Wall -Wextra -Werror

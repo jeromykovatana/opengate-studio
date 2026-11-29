@@ -715,6 +715,7 @@ public struct CameraWorkspaceView: View {
             "fhd60_3x2",
             "v60_cardspeed",
             "pal25_hevc",
+            "pal25_hevc_422",
             "nr_off",
             "desqueeze_osd",
             "anamorphic_17_18x",

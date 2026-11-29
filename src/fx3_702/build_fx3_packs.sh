@@ -155,8 +155,9 @@ for L in 19 20; do
     "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
 done
 
-# M19/M20 & Y19/Y20: v60_cardspeed & pal25_hevc
+# M19/M20, Y19/Y20 & J19/J20: v60_cardspeed, pal25_hevc, pal25_hevc_422
 CODEC_INC="$STUDIO_ROOT/src/packs_codec_media"
+PAL25_422_C="$CODEC_INC/pal25_hevc_422.c"
 for L in 19 20; do
   N="M$L"
   "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_v60_cardspeed_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
@@ -164,7 +165,14 @@ for L in 19 20; do
   N="Y$L"
   "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
     "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+  N="J$L"
+  "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_fw_pal25_hevc_422_fx3_702.h"' \
+    "$PAL25_422_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
 done
+
+# Wildcard RAM verified helpers (Zprobe / Z20)
+PYTHONDONTWRITEBYTECODE=1 "$ZIG_PY" -B "$STUDIO_ROOT/src/wildcard_ram/build_wildcard_ram.py" \
+  --body fx3_702 --out-dir "$KIT_DIR" --no-manifest >/dev/null
 
 # N16/N17, D16/D17, X16/X17, P16/P17: ISP/De-Squeeze/HDMI Pro packs (WORDS_ORDERED)
 ISP_INC="$STUDIO_ROOT/src/packs_isp_hdmi"
@@ -196,6 +204,6 @@ for f in "$KIT_DIR"/*.so; do
 done
 
 echo "Built FX3 7.02 artifacts in $KIT_DIR:"
-for f in "$KIT_DIR"/libJit_fx3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,H16,H17,B19,B20,I19,I20,P29,P30,Q19,Q20,F19,F20,R16,R17,R19,R20,T19,T20,K5,K6,K16,K17,K29,K30,K19,K20,M19,M20,Y19,Y20,N16,N17,D16,D17,X16,X17,P16,P17,check,dump,cineprobe}.so; do
+for f in "$KIT_DIR"/libJit_fx3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,H16,H17,B19,B20,I19,I20,P29,P30,Q19,Q20,F19,F20,R16,R17,R19,R20,T19,T20,K5,K6,K16,K17,K29,K30,K19,K20,M19,M20,Y19,Y20,J19,J20,N16,N17,D16,D17,X16,X17,P16,P17,Zprobe,Z20,check,dump,cineprobe}.so; do
   printf "  %s  %s  %d bytes\n" "$(shasum -a 256 "$f" | awk '{print $1}')" "$(basename "$f")" "$(wc -c < "$f")"
 done

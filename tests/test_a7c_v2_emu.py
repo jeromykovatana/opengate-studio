@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v2."""
+"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v3."""
 from __future__ import annotations
 
 import contextlib
@@ -43,6 +43,8 @@ EXPECTED_HELPERS = (
     "libJit_a7c_S2.so",
     "libJit_a7c_L5.so",
     "libJit_a7c_L6.so",
+    "libJit_a7c_V19.so",
+    "libJit_a7c_V20.so",
     "libJit_a7c_M1.so",
     "libJit_a7c_M2.so",
     "libJit_a7c_C1.so",
@@ -92,12 +94,14 @@ def _parse_elf32_arm(blob: bytes) -> dict[str, Any]:
 
     exec_segments: list[tuple[int, int, int, int]] = []
     pt_loads: list[tuple[int, int, int, int]] = []
+    pt_load_flags: list[tuple[int, int, int, int, int]] = []
     dyn_entries: dict[int, int] = {}
     for idx in range(e_phnum):
         off = e_phoff + idx * e_phentsize
         p_type, p_off, p_va, _p_pa, p_filesz, p_memsz, p_flags, _p_align = struct.unpack_from("<8I", blob, off)
         if p_type == 1:  # PT_LOAD
             pt_loads.append((p_off, p_va, p_filesz, p_memsz))
+            pt_load_flags.append((p_off, p_va, p_filesz, p_memsz, p_flags))
             if p_flags & 1:  # PF_X
                 exec_segments.append((p_off, p_va, p_filesz, p_memsz))
         elif p_type == 2:  # PT_DYNAMIC
@@ -142,6 +146,7 @@ def _parse_elf32_arm(blob: bytes) -> dict[str, Any]:
 
     return {
         "pt_loads": pt_loads,
+        "pt_load_flags": pt_load_flags,
         "exec_segments": exec_segments,
         "exec_sections": exec_sections,
         "dyn_entries": dyn_entries,
@@ -250,6 +255,8 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         cls.stock_libmpr = (FW_DIR / "libmpr.so").read_bytes()
         cls.stock_sencore = (FW_DIR / "libsencore.so").read_bytes()
         cls.stock_jiritsu = (FW_DIR / "libJiritsu.so").read_bytes()
+        cls.libmpr_loads = _parse_elf32_arm(cls.stock_libmpr)["pt_load_flags"]
+        assert len(cls.libmpr_loads) == 2, f"Expected 2 PT_LOAD segments in libmpr.so, got {cls.libmpr_loads}"
 
     def _new_state(self, tv_mode: str = "ntsc") -> tuple[bytearray, bytes, bytearray]:
         avcam = bytearray(self.raw_avcam)
@@ -290,9 +297,24 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         for p_off, p_va, p_filesz, _p_memsz in elf["pt_loads"]:
             uc.mem_write(base + p_va, blob[p_off : p_off + p_filesz])
 
-        mpr_sz = (len(libmpr) + 0xFFF) & ~0xFFF
-        uc.mem_map(MPR_BASE, mpr_sz)
-        uc.mem_write(MPR_BASE, bytes(libmpr))
+        # Map both libmpr.so PT_LOAD segments accurately (PT_LOAD[0] @ +0x0, PT_LOAD[1] @ +0xc48428, +0x8000 VA bias).
+        mpr_max_end = max(p_va + p_memsz for _po, p_va, _pf, p_memsz, _pfl in self.libmpr_loads)
+        mpr_map_sz = ((mpr_max_end + 0xFFF) & ~0xFFF) + 0x1000
+        uc.mem_map(MPR_BASE, mpr_map_sz)
+        maps_lines: list[str] = []
+        for p_off, p_va, p_filesz, p_memsz, p_flags in self.libmpr_loads:
+            uc.mem_write(MPR_BASE + p_va, bytes(libmpr[p_off : p_off + p_filesz]))
+            seg_lo = MPR_BASE + (p_va & ~0xFFF)
+            seg_hi = MPR_BASE + ((p_va + p_memsz + 0xFFF) & ~0xFFF)
+            seg_fo = p_off & ~0xFFF
+            perm = (
+                ("r" if p_flags & 4 else "-")
+                + ("w" if p_flags & 2 else "-")
+                + ("x" if p_flags & 1 else "-")
+                + "p"
+            )
+            maps_lines.append(f"{seg_lo:08x}-{seg_hi:08x} {perm} {seg_fo:08x} 00:00 0 /usr/lib/libmpr.so")
+
         uc.mem_map(LOW_DDR_MAP, 0x100000)
         ddr_sz = (len(avcam) + 0x10000 + 0xFFF) & ~0xFFF
         uc.mem_map(DDR_MAP, ddr_sz)
@@ -313,9 +335,10 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
 
         out = bytearray()
         maps_txt = (
-            f"{MPR_BASE:08x}-{MPR_BASE + len(self.stock_libmpr):08x} r-xp 00000000 00:00 0 /usr/lib/libmpr.so\n"
-            f"{SEN_BASE:08x}-{SEN_BASE + len(self.stock_sencore):08x} r-xp 00000000 00:00 0 /usr/lib/libsencore.so\n"
-            f"{JIT_BASE:08x}-{JIT_BASE + len(self.stock_jiritsu):08x} r-xp 00000000 00:00 0 /usr/lib/libJiritsu.so\n"
+            "\n".join(maps_lines)
+            + "\n"
+            + f"{SEN_BASE:08x}-{SEN_BASE + len(self.stock_sencore):08x} r-xp 00000000 00:00 0 /usr/lib/libsencore.so\n"
+            + f"{JIT_BASE:08x}-{JIT_BASE + len(self.stock_jiritsu):08x} r-xp 00000000 00:00 0 /usr/lib/libJiritsu.so\n"
         ).encode()
         file_blobs = {
             "/proc/cmdline": b"console=ttyAMA0 mem=976M@0x02E68000 memrsv=0x1A5E000@0x02E68000\n",
@@ -422,7 +445,11 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
                 buf = emu.reg_read(UC_ARM_REG_R1)
                 cnt = emu.reg_read(UC_ARM_REG_R2)
                 va = emu.reg_read(UC_ARM_REG_R4)
-                if MPR_BASE <= va < MPR_BASE + len(libmpr):
+                in_mpr = any(
+                    MPR_BASE + p_va <= va and va + cnt <= MPR_BASE + p_va + p_filesz
+                    for _po, p_va, p_filesz, _pm, _pf in self.libmpr_loads
+                )
+                if in_mpr:
                     emu.mem_write(va, bytes(emu.mem_read(buf, cnt)))
                     emu.reg_write(UC_ARM_REG_R0, cnt)
                 else:
@@ -444,7 +471,8 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
 
         uc.hook_add(UC_HOOK_INTR, on_intr)
         uc.emu_start(init_fn, 0xDEAD0000)
-        libmpr[:] = bytes(uc.mem_read(MPR_BASE, len(libmpr)))
+        for p_off, p_va, p_filesz, _p_memsz, _p_flags in self.libmpr_loads:
+            libmpr[p_off : p_off + p_filesz] = bytes(uc.mem_read(MPR_BASE + p_va, p_filesz))
         avcam[:] = bytes(uc.mem_read(DDR_MAP, len(avcam)))
         return out.decode("latin1", "replace")
 
@@ -503,7 +531,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
             self.assertIn("!! tv system not recognised", out_l5, out_l5)
             self.assertIn("nothing is written", out_l5, out_l5)
-            parsed = ssr.parse_write_result("L5", "ogdfe_a7c_v4", out_l5.encode("utf8"))
+            parsed = ssr.parse_write_result("L5", "ogdfe_a7c_v5", out_l5.encode("utf8"))
             self.assertFalse(parsed["s3"]["ok"])
             self.assertEqual(bytes(avcam), stock_avcam)
             self.assertEqual(bytes(libmpr), self.stock_libmpr)
@@ -514,27 +542,29 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
         self.assertIn("-> NTSC (59.94)", out_l5)
         self.assertIn("DONE: every site holds the target bytes", out_l5)
-        # Verify key D=+264 PDAF-aligned NTSC sites (stock block regs, y0=341, ny=1838) + LnkSGC + ports + PAL untouched
-        self.assertEqual(avcam[0x101E576], 0x30)  # IMX410 reg 0x0012 stock
-        self.assertEqual(avcam[0x101E6F6], 0x04)  # reg 0x002c stock
-        self.assertEqual(avcam[0x101E70E], 0x11)  # reg 0x002e stock
-        self.assertEqual(avcam[0x101F536], 0x55)  # reg 0x0728 (y0=341, (373-341) % 32 == 0)
-        self.assertEqual(avcam[0x101F54E], 0x01)  # reg 0x0729
-        self.assertEqual(avcam[0x101F566], 0x2E)  # reg 0x072a (ny=1838)
+        # Verify ogdfe_a7c_v5 (D=+624 -> 4000 active / 4036 readout, y0=53, ny=2018, HMAX=726, VMAX=2030) + PAL untouched
+        self.assertEqual(avcam[0x101E576], 0x34)  # IMX410 reg 0x0012 (0x30 -> 0x34)
+        self.assertEqual(avcam[0x101E6F6], 0x00)  # reg 0x002c (0x04 -> 0x00)
+        self.assertEqual(avcam[0x101E70E], 0x15)  # reg 0x002e (0x11 -> 0x15)
+        self.assertEqual(avcam[0x101F536], 0x35)  # reg 0x0728 (y0=53, (373-53) % 32 == 0)
+        self.assertEqual(avcam[0x101F54E], 0x00)  # reg 0x0729
+        self.assertEqual(avcam[0x101F566], 0xE2)  # reg 0x072a (ny=2018 = 0x07E2)
         self.assertEqual(avcam[0x101F57E], 0x07)  # reg 0x072b
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x002)[0], 3690)
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x1E4)[0], 1843)
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x20E)[0], 6271)
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x250)[0], 914)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x002)[0], 4050)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x1E4)[0], 2023)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x20E)[0], 6888)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x250)[0], 1004)
         for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
-            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3819)
+            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 4179)
         for off in (0x8C4FA4, 0x8C5D54, 0x8C649C):
-            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3701)
-        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB29C)[0], 776)
-        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB2A0)[0], 1850)
-        self.assertEqual(avcam[0xCCC080], 0x23)
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C56)[0], 775)
+            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 4061)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB29C)[0], 726)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB2A0)[0], 2030)
+        self.assertEqual(avcam[0xCCC080], 0x21)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C54)[0], 4060)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C56)[0], 725)
         self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB224)[0], 823)  # PAL timing untouched
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB228)[0], 1718)
         self.assertEqual(avcam[0x376CE6:0x376CE8], bytes.fromhex("10e0"))  # pure-.text norestart branch
         self.assertEqual(avcam[0xE21982], 0x00)  # CamShadow BKID 0x30072 left completely untouched
         self.assertEqual(avcam[0xB18242], 0x0F)  # DFELOG_VA
@@ -554,12 +584,14 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertIn("-> PAL (50)", out_l5_p)
         self.assertIn("DONE: every site holds the target bytes", out_l5_p)
         for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
-            self.assertEqual(struct.unpack_from("<H", avcam_p, off)[0], 3819)
-        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB224)[0], 764)
-        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB228)[0], 1850)
-        self.assertEqual(avcam_p[0xCCC050], 0x23)
-        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4576)[0], 763)
+            self.assertEqual(struct.unpack_from("<H", avcam_p, off)[0], 4179)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB224)[0], 696)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB228)[0], 2030)
+        self.assertEqual(avcam_p[0xCCC050], 0x20)
+        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4574)[0], 4060)
+        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4576)[0], 695)
         self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB29C)[0], 836)  # NTSC timing untouched
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB2A0)[0], 1718)
 
         out_chk_p = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam_p, libmpr_p)
         self.assertIn("VERDICT READY (open gate applied)", out_chk_p)
@@ -596,6 +628,19 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_C2.so", avcam, libmpr))
         self.assertEqual(bytes(avcam), stock_avcam)
 
+        # Individual V19/V20 (anamorphic_3x2 across libmpr.so PT_LOAD[0] + PT_LOAD[1], 0 av-cam.bin writes)
+        out_v19 = self._run_helper_strict_no_vfp("libJit_a7c_V19.so", avcam, libmpr)
+        self.assertIn("DONE: every site holds the target bytes", out_v19)
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(libmpr[0x8006D8:0x8006DE], bytes.fromhex("00f0c4b800bf"))
+        self.assertEqual(libmpr[0x800D36:0x800D40], bytes.fromhex("fff7a1bd00bf00bf00bf"))
+        self.assertEqual(libmpr[0x9248FC:0x924900], bytes.fromhex("c8f6c2bc"))
+        for comb_off in (0xC435F8, 0xC43B50, 0xC487AC, 0xC4D6D4):
+            self.assertEqual(libmpr[comb_off : comb_off + 4], bytes.fromhex("20001b00"))
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_V20.so", avcam, libmpr))
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
         # Individual L16/L17 and L19/L20
         self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L16.so", avcam, libmpr))
         self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L19.so", avcam, libmpr))
@@ -604,10 +649,48 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Combined full stack: L5 -> S1 -> M1 -> C1 -> L16 -> L19 -> check -> L20 -> L17 -> C2 -> M2 -> S2 -> L6 -> check
+        # Simultaneous recommended Kit v3 stack: L5 + V19 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + V20 + L6 -> check
         for idx, step_so in enumerate(
             (
                 "libJit_a7c_L5.so",
+                "libJit_a7c_V19.so",
+                "libJit_a7c_M1.so",
+                "libJit_a7c_C1.so",
+                "libJit_a7c_S1.so",
+            )
+        ):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
+            if idx == 4:  # S1 after L5 shares GUARD_VA/DFELOG_VA
+                self.assertIn("NOTHING TO DO", out, out)
+            else:
+                self.assertIn("DONE: every site holds the target bytes", out, out)
+
+        chk_v3 = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr)
+        self.assertIn("VERDICT READY (open gate applied)", chk_v3, chk_v3[-600:])
+        parsed_v3 = ssr.parse_readonly_result("a7c_203", "check", chk_v3.encode("utf8"))
+        self.assertTrue(parsed_v3["s3"]["ready"], parsed_v3["s3"])
+        self.assertEqual(parsed_v3["s3"]["state"], "applied")
+
+        for step_so in (
+            "libJit_a7c_S2.so",
+            "libJit_a7c_C2.so",
+            "libJit_a7c_M2.so",
+            "libJit_a7c_V20.so",
+            "libJit_a7c_L6.so",
+        ):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
+            self.assertIn("DONE: every site holds the target bytes", out, out)
+
+        chk_v3_stock = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr)
+        self.assertIn("VERDICT READY (stock preflight)", chk_v3_stock, chk_v3_stock[-600:])
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+        # Combined full stack (including L16/L19): L5 -> V19 -> S1 -> M1 -> C1 -> L16 -> L19 -> check -> reverse putback -> check
+        for idx, step_so in enumerate(
+            (
+                "libJit_a7c_L5.so",
+                "libJit_a7c_V19.so",
                 "libJit_a7c_S1.so",
                 "libJit_a7c_M1.so",
                 "libJit_a7c_C1.so",
@@ -616,7 +699,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             )
         ):
             out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
-            if idx == 1:  # S1 after L5 shares GUARD_VA/DFELOG_VA
+            if idx == 2:  # S1 after L5 shares GUARD_VA/DFELOG_VA
                 self.assertIn("NOTHING TO DO", out, out)
             else:
                 self.assertIn("DONE: every site holds the target bytes", out, out)
@@ -627,15 +710,14 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertTrue(parsed_all["s3"]["ready"], parsed_all["s3"])
         self.assertEqual(parsed_all["s3"]["state"], "applied")
 
-        for idx, step_so in enumerate(
-            (
-                "libJit_a7c_L20.so",
-                "libJit_a7c_L17.so",
-                "libJit_a7c_C2.so",
-                "libJit_a7c_M2.so",
-                "libJit_a7c_S2.so",
-                "libJit_a7c_L6.so",
-            )
+        for step_so in (
+            "libJit_a7c_L20.so",
+            "libJit_a7c_L17.so",
+            "libJit_a7c_C2.so",
+            "libJit_a7c_M2.so",
+            "libJit_a7c_S2.so",
+            "libJit_a7c_V20.so",
+            "libJit_a7c_L6.so",
         ):
             out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
             self.assertIn("DONE: every site holds the target bytes", out, out)
@@ -656,11 +738,25 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("write not seen in both views", out_l5_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_l5_fail)
-        self.assertFalse(ssr.parse_write_result("L5", "ogdfe_a7c_v4", out_l5_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("L5", "ogdfe_a7c_v5", out_l5_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # 2. Fail pwrite64 on the 3rd libmpr.so site write of L19 (after all 20 av sites succeeded)
+        # 2. Fail pwrite64 on the 5th libmpr.so site write of V19
+        avcam_v, stock_avcam_v, libmpr_v = self._new_state("ntsc")
+        out_v19_fail = self._run_helper_strict_no_vfp(
+            "libJit_a7c_V19.so",
+            avcam_v,
+            libmpr_v,
+            fail_lm_pwrite_n=5,
+        )
+        self.assertIn("/proc/self/mem write failed", out_v19_fail)
+        self.assertIn("NOT DONE: a step failed; every site touched was put back", out_v19_fail)
+        self.assertFalse(ssr.parse_write_result("V19", "mp4_3x2_a7c_v1", out_v19_fail.encode("utf8"))["s3"]["ok"])
+        self.assertEqual(bytes(avcam_v), stock_avcam_v)
+        self.assertEqual(bytes(libmpr_v), self.stock_libmpr)
+
+        # 3. Fail pwrite64 on the 3rd libmpr.so site write of L19 (after all 20 av sites succeeded)
         avcam2, stock_avcam2, libmpr2 = self._new_state("ntsc")
         out_l19_fail = self._run_helper_strict_no_vfp(
             "libJit_a7c_L19.so",
@@ -686,20 +782,20 @@ class TestA7cV2JiritsuMountAndGuards(unittest.TestCase):
             self.assertEqual(rc_pre, 0, pre)
             self.assertTrue(pre["ready"], pre)
 
-            # Default apply selects core_open_gate only -> ["L5"]
+            # Default apply selects core_open_gate + anamorphic_3x2 -> ["L5", "V19"]
             rc_def, app_def = _run_cli(
                 "apply", "--body", "a7c_203", "--mock-camera", "--session-dir", str(sdir), "--json",
             )
             self.assertEqual(rc_def, 0, app_def)
-            self.assertEqual(app_def["steps_run"], ["L5"])
-            self.assertEqual(app_def["active_packs"], ["core_open_gate"])
+            self.assertEqual(app_def["steps_run"], ["L5", "V19"])
+            self.assertEqual(app_def["active_packs"], ["core_open_gate", "anamorphic_3x2"])
 
             rc_put_def, put_def = _run_cli(
-                "putback", "--body", "a7c_203", "--packs", "core_open_gate",
+                "putback", "--body", "a7c_203", "--packs", "core_open_gate,anamorphic_3x2",
                 "--mock-camera", "--session-dir", str(sdir), "--json",
             )
             self.assertEqual(rc_put_def, 0, put_def)
-            self.assertEqual(put_def["steps_run"], ["L6"])
+            self.assertEqual(put_def["steps_run"], ["V20", "L6"])
 
             # Fresh preflight + full optional packs
             rc_pre2, _ = _run_cli(
@@ -709,27 +805,52 @@ class TestA7cV2JiritsuMountAndGuards(unittest.TestCase):
             self.assertEqual(rc_pre2, 0)
             rc_all, app_all = _run_cli(
                 "apply", "--body", "a7c_203",
-                "--packs", "dfe_diag_guard,movie_nr_off,scinetone_gamma,raster_2560",
+                "--packs", "anamorphic_3x2,dfe_diag_guard,movie_nr_off,scinetone_gamma,raster_2560",
                 "--mock-camera", "--session-dir", str(sdir), "--json",
             )
             self.assertEqual(rc_all, 0, app_all)
-            self.assertEqual(app_all["steps_run"], ["L5", "S1", "M1", "C1", "L16", "L19"])
+            self.assertEqual(app_all["steps_run"], ["L5", "V19", "S1", "M1", "C1", "L16", "L19"])
             self.assertEqual(
                 app_all["active_packs"],
-                ["core_open_gate", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "raster_2560"],
+                ["core_open_gate", "anamorphic_3x2", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "raster_2560"],
             )
 
             rc_put_all, put_all = _run_cli(
                 "putback", "--body", "a7c_203", "--mock-camera", "--session-dir", str(sdir), "--json",
             )
             self.assertEqual(rc_put_all, 0, put_all)
-            self.assertEqual(put_all["steps_run"], ["L20", "L17", "C2", "M2", "S2", "L6"])
+            self.assertEqual(put_all["steps_run"], ["L20", "L17", "C2", "M2", "S2", "V20", "L6"])
             self.assertEqual(put_all["state"], "stock")
+
+    def test_mock_cli_express_apply_and_putback_with_anamorphic_3x2(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            sdir = Path(td) / "a7c_express_cli"
+            rc_app, app = _run_cli(
+                "express-apply", "--body", "a7c_203",
+                "--packs", "core_open_gate,anamorphic_3x2,movie_nr_off,scinetone_gamma",
+                "--mock-camera", "--mock-state", "stock",
+                "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_app, 0, app)
+            self.assertTrue(app["ok"], app)
+            self.assertEqual(app["state"], "applied")
+            self.assertEqual(app["active_packs"], ["core_open_gate", "anamorphic_3x2", "movie_nr_off", "scinetone_gamma"])
+            self.assertEqual(app["steps_run"], ["L5", "V19", "M1", "C1"])
+
+            rc_put, put = _run_cli(
+                "express-putback", "--body", "a7c_203",
+                "--packs", "core_open_gate,anamorphic_3x2,movie_nr_off,scinetone_gamma",
+                "--mock-camera", "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_put, 0, put)
+            self.assertTrue(put["ok"], put)
+            self.assertEqual(put["state"], "stock")
+            self.assertEqual(put["steps_run"], ["C2", "M2", "V20", "L6"])
 
     def test_jiritsu_mount_ordering_fallback_and_finally_unmount_on_failure(self) -> None:
         kit_dir, man = ssr.load_body_manifest("a7c_203")
         pins, _ = ssr.step_pins(man)
-        steps = ["check", "L5", "S1", "M1", "C1", "L16", "L19", "check"]
+        steps = ["check", "L5", "V19", "S1", "M1", "C1", "L16", "L19", "check"]
         libs = {sid: (kit_dir / pins[sid][0]).read_bytes() for sid in set(steps)}
         sha_to_sid = {c.sha256(blob): sid for sid, blob in libs.items()}
 

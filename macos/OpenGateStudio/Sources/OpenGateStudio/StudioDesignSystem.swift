@@ -167,6 +167,42 @@ public struct BodySetupProfile {
                 isFX3: true,
                 isPowerSwitchResetBody: false
             )
+        case "fx3a_200":
+            let fw = bodyInfo?.firmware ?? "2.00"
+            return BodySetupProfile(
+                bodyId: id,
+                shortModelName: "Sony FX3A",
+                displayName: bodyInfo?.displayName ?? "ILME-FX3A (FX3A) \(fw)",
+                requiredFirmware: fw,
+                firmwareBadge: "FX3A -> Ver. \(fw) (ILME-FX3A only)",
+                firmwareCaution: "Verify Model Name is ILME-FX3A (NOT ILME-FX3) in MENU > Setup > Setup Option > Version.",
+                bodySpecificMovieSetting: "De-Squeeze Display = Off",
+                powerSaveDetail: "MENU > Setup > Power Setting Option: Power Save Start Time = Off · Auto Power OFF Temp. = High",
+                hasMonitorPowerSave: false,
+                stillsModeTitle: "MODE Button -> Stills",
+                stillsShortHint: "MODE button set to Stills",
+                stillsModeInstruction: "Press the MODE button and select Stills before connecting USB.",
+                isFX3: true,
+                isPowerSwitchResetBody: false
+            )
+        case "a6700_200":
+            let fw = bodyInfo?.firmware ?? "2.00"
+            return BodySetupProfile(
+                bodyId: id,
+                shortModelName: "Sony a6700",
+                displayName: bodyInfo?.displayName ?? "ILCE-6700 (A6700) \(fw)",
+                requiredFirmware: fw,
+                firmwareBadge: "a6700 -> Ver. \(fw)",
+                firmwareCaution: nil,
+                bodySpecificMovieSetting: "Auto Framing = Off · Focus Map = Off",
+                powerSaveDetail: "MENU > Setup > Power Setting Option: Power Save Start Time = Off · Power Save by Monitor = Off · Auto Power OFF Temp. = High",
+                hasMonitorPowerSave: true,
+                stillsModeTitle: "Still/Movie/S&Q Switch -> Still",
+                stillsShortHint: "Still/Movie/S&Q switch on Still + dial on M / S / A / P",
+                stillsModeInstruction: "Set the Still/Movie/S&Q switch to Still and mode dial to M / S / A / P before connecting USB.",
+                isFX3: false,
+                isPowerSwitchResetBody: false
+            )
         case "a7c_203":
             let fw = bodyInfo?.firmware ?? "2.03"
             return BodySetupProfile(
@@ -333,8 +369,10 @@ public struct ModularPackDescriptor: Identifiable {
         case "screen_3x2":
             let screenTitle: String
             switch bodyId {
-            case "fx3_702":
+            case "fx3_702", "fx3a_200":
                 screenTitle = "3:2 Rear LCD & Native De-Squeeze"
+            case "a6700_200":
+                screenTitle = "3:2 Rear LCD Fill & Focus Frames"
             case "a7s3_501":
                 screenTitle = "3:2 LCD / EVF & C3 Aspect Cycle"
             default:
@@ -401,6 +439,14 @@ public struct ModularPackDescriptor: Identifiable {
                 title: "PAL 25p HEVC 10-bit",
                 subtitle: "Patches XAVC S 4K 25p 100M in volatile RAM to record HEVC 4:2:0 10-bit.",
                 icon: "film",
+                tier: .experimental
+            )
+        case "pal25_hevc_422":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "PAL 25p HEVC 4:2:2 10-bit",
+                subtitle: "Patches XAVC S 4K 25p 4:2:2 10-bit VPC lookup in /usr/lib/appFw.so (VPC 2 -> 7) via COW mprotect.",
+                icon: "film.stack",
                 tier: .experimental
             )
         case "nr_off":
@@ -471,7 +517,7 @@ public struct ModularPackDescriptor: Identifiable {
             return ModularPackDescriptor(
                 id: packId,
                 title: "Experimental Wildcard Op-Customize Slot",
-                subtitle: "Experimental unlinked RAM Stage-1/Stage-2 Operation Customize slot 17 loader (cold boot restores).",
+                subtitle: "Experimental unlinked RAM Stage-1/Stage-2 Operation Customize wildcard slot loader (cold boot restores).",
                 icon: "list.bullet.rectangle",
                 tier: .experimental
             )
