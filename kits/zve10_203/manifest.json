@@ -14,17 +14,17 @@
   "readonly": {
     "check": {
       "file": "libJit_zve10_check.so",
-      "sha256": "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001",
-      "size": 30308,
+      "sha256": "14683d600de5f9c231ca5e79b4a4729f72312182a1a307251dd33f01b25c9cba",
+      "size": 34732,
       "level": 101,
-      "summary": "Coherent read-only preflight check (zve10read_v1: 45 av + 40 lm sites)"
+      "summary": "Coherent read-only preflight check (zve10read_v2: 45 av + 40 lm sites)"
     },
     "dump": {
       "file": "libJit_zve10_dump.so",
-      "sha256": "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce",
-      "size": 35360,
+      "sha256": "ac6e3a9f6cec848ffcf832cf58f071b03a67c64942c6ef72e37ef6709a70d277",
+      "size": 20368,
       "level": 102,
-      "summary": "Coherent read-only diagnostic dump + DDR pages (zve10read_v1)"
+      "summary": "Coherent read-only diagnostic dump + DDR/camlog pages (zve10read_v2)"
     }
   },
   "packs": {
@@ -57,43 +57,43 @@
   "steps": {
     "L5": {
       "file": "libJit_zve10_L5.so",
-      "sha256": "a649649868719ff9af27e0bc484f4fdbf9c37455d495c872226d2a42e2bf7816",
-      "size": 14544,
+      "sha256": "cb4a3cef1d85e25dfaf54be2c6fea853a76a2e146c567b25f2c44dc95a8d2672",
+      "size": 15400,
       "level": 205,
       "summary": "Apply sensor 3:2 full-height readout (ogsq_zve10_v1: 16 sites)"
     },
     "L6": {
       "file": "libJit_zve10_L6.so",
-      "sha256": "c37e3bbd5889b35751623e06062454d1c000db307b8fbe081bef3e2bd6966ffa",
-      "size": 14564,
+      "sha256": "56485796ae947b58f7e400479bf03822b11976a0ff0df45c7352192aa56b2b1e",
+      "size": 15416,
       "level": 206,
       "summary": "Put back sensor 3:2 full-height readout (ogsq_zve10_v1)"
     },
     "L16": {
       "file": "libJit_zve10_L16.so",
-      "sha256": "5e57462a79758a2ac022d698682efc249a7b33e2c001c8e9aaf6e88f81de3ea8",
-      "size": 13980,
+      "sha256": "053f5f99814b5c6f5a7cc9b50b1e029cacc1f584fc2e71c4a8c69d88b10fb405",
+      "size": 15332,
       "level": 216,
       "summary": "Apply movie output height 2160 -> 2560 (outsz2560_zve10_v1: 9 sites)"
     },
     "L17": {
       "file": "libJit_zve10_L17.so",
-      "sha256": "b31cd2aa356eaacde07b52fad1fcdce97693b70ab1e2974d030042871253a21b",
-      "size": 13984,
+      "sha256": "baca4ab2082c2c0b5b8ad156633a48a43573eb0d78fd5454b5f34f30b73d40cc",
+      "size": 15360,
       "level": 217,
       "summary": "Put back movie output height (outsz2560_zve10_v1)"
     },
     "L19": {
       "file": "libJit_zve10_L19.so",
-      "sha256": "d204ebd3d17dca9098f236642e728b901675762bba1ae76ff3dc9e62ee672733",
-      "size": 21368,
+      "sha256": "43014f57a1ad04afb5db5b246a9541e1f17454cd6c1a8e79c986e1eb6d6a1169",
+      "size": 22292,
       "level": 219,
       "summary": "Apply encoder/muxer 3840x2560 tables (ogfile2560_zve10_v1: 20 av + 40 lm sites)"
     },
     "L20": {
       "file": "libJit_zve10_L20.so",
-      "sha256": "16a6246b232af6a28095ed22afc0888788f1a9723a44948ff447b88ad58e02dc",
-      "size": 21388,
+      "sha256": "4b8d2c13a3936a125555c808e25292557485b66ce2dfcfa1903ee147351e47fc",
+      "size": 22316,
       "level": 220,
       "summary": "Put back encoder/muxer 3840x2560 tables (ogfile2560_zve10_v1)"
     }

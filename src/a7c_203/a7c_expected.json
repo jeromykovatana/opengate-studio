@@ -2,7 +2,7 @@
   "model": "ILCE-7C",
   "firmware": "2.03",
   "build": "a7c_203",
-  "label": "a7cread_v1",
+  "label": "a7cread_v2",
   "avcam_phys": "0x35c6000",
   "avcam_reserve": "@0x02E68000",
   "id_files": {
@@ -12,15 +12,20 @@
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 51,
+  "av_sites": 225,
   "lm_sites": 40,
   "av_guards": [
     "lm_hdr",
     "lm_comb0",
     "av_hdr",
+    "av_code0",
+    "av_nrmov0",
     "av_outsz0",
+    "av_fe_rec0",
     "av_sensor0",
-    "av_desc0"
+    "av_desc0",
+    "av_a0_hdr",
+    "av_gamma_got"
   ],
   "dump_ranges": [
     [
@@ -39,56 +44,92 @@
       4
     ],
     [
-      "mode_ids",
-      "0x3ef9000",
-      1
-    ],
-    [
       "sensor_geom",
       "0x3e84000",
       2
     ],
     [
-      "outsz",
-      "0x3e58000",
+      "dfe_ports",
+      "0x3e8a000",
+      3
+    ],
+    [
+      "t14_timing",
+      "0x4291000",
+      2
+    ],
+    [
+      "readout_tbl",
+      "0x44c2000",
       1
     ],
     [
-      "clip_prof",
-      "0x3e78000",
+      "refresh_guard0",
+      "0x43e7000",
+      1
+    ],
+    [
+      "refresh_guard1",
+      "0x40de000",
+      1
+    ],
+    [
+      "refresh_guard2",
+      "0x43fe000",
       2
     ],
     [
-      "desc",
-      "0x3eaa000",
-      2
+      "refresh_guard3",
+      "0x4548000",
+      1
     ]
   ],
   "designs": {
-    "ogsq": {
-      "design": "ogsq_a7c_v1",
-      "av_first": "0x8be000",
-      "av_bytes": "0x2000",
-      "av_sites": 22,
-      "av_guards": 9,
+    "dfe_diag_guard": {
+      "design": "dfediag_a7c_v1",
+      "av_sites": 2,
+      "av_guards": 7,
+      "av_bulks": 0,
+      "lm_sites": 0,
+      "lm_guards": 1
+    },
+    "core_open_gate": {
+      "design": "ogdfe_a7c_v3",
+      "av_sites": 200,
+      "av_guards": 42,
+      "av_bulks": 0,
+      "lm_sites": 0,
+      "lm_guards": 1
+    },
+    "movie_nr_off": {
+      "design": "nrmovoff_a7c_v1",
+      "av_sites": 2,
+      "av_guards": 3,
+      "av_bulks": 0,
+      "lm_sites": 0,
+      "lm_guards": 1
+    },
+    "scinetone_gamma": {
+      "design": "scinetone_gamma_a7c_v1",
+      "av_sites": 0,
+      "av_guards": 2,
+      "av_bulks": 2,
       "lm_sites": 0,
       "lm_guards": 1
     },
     "outsz2560": {
       "design": "outsz2560_a7c_v1",
-      "av_first": "0x892000",
-      "av_bytes": "0x7b3000",
       "av_sites": 9,
-      "av_guards": 9,
+      "av_guards": 10,
+      "av_bulks": 0,
       "lm_sites": 0,
       "lm_guards": 1
     },
     "ogfile2560": {
       "design": "ogfile2560_a7c_v1",
-      "av_first": "0x8b2000",
-      "av_bytes": "0x34000",
       "av_sites": 20,
-      "av_guards": 21,
+      "av_guards": 22,
+      "av_bulks": 0,
       "lm_sites": 40,
       "lm_guards": 41
     }

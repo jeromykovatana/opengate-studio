@@ -47,7 +47,7 @@
       "model_id": "ILCE-7C",
       "firmware": "2.03",
       "version_txt": "39119_08.2026013101",
-      "helper_count": 8
+      "helper_count": 14
     },
     "zve10_203": {
       "camera": "Sony ZV-E10",
@@ -515,7 +515,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "BIONZ X CXD90045 ARM32 L5/L6: 6000x4000 full-height sensor readout squeezed into 3840x2160 container (1.185x post vertical de-squeeze)."
+      "notes": "BIONZ X CXD90045 ARM32 Kit v2 DFE-matched Stage 2 Test 17 (L5/L6: +92 lines, NTSC/PAL T14 auto-detect) squeezed into 3840x2160, plus optional dfe_diag_guard (S1/S2), movie_nr_off (M1/M2), and scinetone_gamma (C1/C2) packs."
     },
     {
       "body_id": "a7c_203",

@@ -32,7 +32,7 @@ import ct1_sim  # noqa: E402
 import ct6_level1_run as R  # noqa: E402
 import studio_cineprobe  # noqa: E402
 
-BODY_CONFIG: dict[str, dict[str, str]] = {
+BODY_CONFIG: dict[str, dict[str, Any]] = {
     "zve1_202": {
         "prefix": "zv",
         "model": "ZV-E1",
@@ -80,6 +80,8 @@ BODY_CONFIG: dict[str, dict[str, str]] = {
         "firmware": "2.03",
         "expected_json": "a7c_expected.json",
         "report_name": "a7c_report.txt",
+        "jiritsu_mount": True,
+        "result_paths": (R.RESULT_PATH_NET, R.RESULT_PATH_JIT),
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
@@ -93,6 +95,8 @@ BODY_CONFIG: dict[str, dict[str, str]] = {
         "firmware": "2.03",
         "expected_json": "zve10_expected.json",
         "report_name": "zve10_report.txt",
+        "jiritsu_mount": True,
+        "result_paths": (R.RESULT_PATH_NET, R.RESULT_PATH_JIT),
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
@@ -192,6 +196,39 @@ EARLIER_LIBS: dict[str, str] = {
     "196cdf731cd21860256cbb772467f20749ea6e3b1721841c70d51bf824e2ebf6": "upstream zve10 (libJit_zve10_L6.so)",
     "fc8dd57f6f373fb9695493b9d2e4c9260f846bfbc9b79f2a02be0b42a3959e46": "upstream zve10 (libJit_zve10_check.so)",
     "06f163b51d828b4bfb787816302b37cb2c4065bac60b70246da1139efaa1e678": "upstream zve10 (libJit_zve10_dump.so)",
+    # Superseded v1 a7c_203 studio builds
+    "48825211fa35c11e31690e070eafb282d491544ca033dd093a0f0b97a09a4a44": "earlier a7c_203 v1 check (libJit_a7c_check.so)",
+    "25f7f9a9cef57b4a7d13a498b29fa25d769c0058738c8ab7836eaf4a2e6570b1": "earlier a7c_203 v1 dump (libJit_a7c_dump.so)",
+    "aa9cbc84bf3beb86c1753d18588236e8b93829c7910c92c5c43c42f81bcfc1d8": "earlier a7c_203 v1 L5 (libJit_a7c_L5.so)",
+    "726a32821e3c5d306eb86220655c2941916eb415925e7d9c2d6997dff1776beb": "earlier a7c_203 v1 L6 (libJit_a7c_L6.so)",
+    "8748d2a053e22a9f37e04fe3c7b6b438280c9ccc8a5e1a1e108f210fd5eeabeb": "earlier a7c_203 v1 L16 (libJit_a7c_L16.so)",
+    "87ab92a761a2e2e1bc9492b24ec219cd18a33bc6370fdfa29e5bb1a73db4c598": "earlier a7c_203 v1 L17 (libJit_a7c_L17.so)",
+    "702b834fe66de9d82ea85e6cd5fb6eeed68e26f9d000b85ffe0871633dfeee5d": "earlier a7c_203 v1 L19 (libJit_a7c_L19.so)",
+    "72ae948f0576ac06eafd7268b67cef13101bb7dcb3d4c1dcf4adf55617eab004": "earlier a7c_203 v1 L20 (libJit_a7c_L20.so)",
+    # Superseded v2 read-only a7c_203 builds (before ft_backup 0xD8..0x41C av_hdr fix)
+    "56e51eb0be20ca2e76c1c441453b59d7c978dad75cb3db458bd51ef01fddc4de": "earlier a7c_203 v2 check (libJit_a7c_check.so)",
+    "4f56d2dad9fdffa63140354218d5377eb0246439854fe5d88346f3f53e8b4c9f": "earlier a7c_203 v2 dump (libJit_a7c_dump.so)",
+    # Superseded v2 a7c_203 builds (before replacing CamShadow 0xE21982 with pure-.text 0x376CE6 norestart branch)
+    "d3ee52ffd9dc92a0a3abcfd11f30f538da6ea596777e2c52c431a020cebf0a93": "earlier a7c_203 v2 check (libJit_a7c_check.so)",
+    "37237bc91b24e5792d1704a3d5c86ce537296be1fc898e74d8bcd20b79170618": "earlier a7c_203 v2 dump (libJit_a7c_dump.so)",
+    "dc169a83687e24ac10ffae0ad98646bd3413ca3a34cd79f95f235fe7d65b4dd8": "earlier a7c_203 v2 L5 (libJit_a7c_L5.so)",
+    "73fbd3102db3489b43d41331951fb0455335d2c5544362c85b536ea2a66d2e8b": "earlier a7c_203 v2 L6 (libJit_a7c_L6.so)",
+    "129d5aec3c86c6736ae8d817f6c409602d9870d45be74b830bb965f8dad65ce3": "earlier a7c_203 v2 S1 (libJit_a7c_S1.so)",
+    "c94fb4c5db3ef3d34dcdae9f7ee1400baded892cbca74e63b078845423e36556": "earlier a7c_203 v2 S2 (libJit_a7c_S2.so)",
+    # Superseded v2 (0x376ce6 Test 17) a7c_203 builds (before Test 16 + LnkSGC 0xfc0a1354/0xfc0a2354 window fix)
+    "ebd342a087e4c3987f7ddf1ba1b9dd5ff3d1bc736e3f0c90385e087d399ad3fb": "earlier a7c_203 v2 check (libJit_a7c_check.so)",
+    "22fbe0310f1983fae140348ba901cbf9c5d17cfe0b2fd687da146ef9c360afb7": "earlier a7c_203 v2 dump (libJit_a7c_dump.so)",
+    "a89288f24cda420421c668f5793b4f350e0c5c63a85ef2d616dd32124dff0e9b": "earlier a7c_203 v2 L5 (libJit_a7c_L5.so)",
+    "40f9e08e6290294007adb5b339c3bcca7868b2cb2e440cc7e2346071a38f2f23": "earlier a7c_203 v2 L6 (libJit_a7c_L6.so)",
+    # Superseded v1 zve10_203 studio builds (before Jiritsu MOUNT + /tmp_network + ft_backup av_hdr fix)
+    "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001": "earlier zve10_203 v1 check (libJit_zve10_check.so)",
+    "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce": "earlier zve10_203 v1 dump (libJit_zve10_dump.so)",
+    "a649649868719ff9af27e0bc484f4fdbf9c37455d495c872226d2a42e2bf7816": "earlier zve10_203 v1 L5 (libJit_zve10_L5.so)",
+    "c37e3bbd5889b35751623e06062454d1c000db307b8fbe081bef3e2bd6966ffa": "earlier zve10_203 v1 L6 (libJit_zve10_L6.so)",
+    "5e57462a79758a2ac022d698682efc249a7b33e2c001c8e9aaf6e88f81de3ea8": "earlier zve10_203 v1 L16 (libJit_zve10_L16.so)",
+    "b31cd2aa356eaacde07b52fad1fcdce97693b70ab1e2974d030042871253a21b": "earlier zve10_203 v1 L17 (libJit_zve10_L17.so)",
+    "d204ebd3d17dca9098f236642e728b901675762bba1ae76ff3dc9e62ee672733": "earlier zve10_203 v1 L19 (libJit_zve10_L19.so)",
+    "16a6246b232af6a28095ed22afc0888788f1a9723a44948ff447b88ad58e02dc": "earlier zve10_203 v1 L20 (libJit_zve10_L20.so)",
 }
 EXTRA_LIBS: dict[str, str] = {}
 
@@ -357,8 +394,16 @@ def parse_readonly_result(
     text = data.decode("utf8", "replace")
     lines = text.split("\n")
     head = lines[0] if lines else ""
-    expected_header = f"{cfg['reader']} {spec['label']} {which} for {cfg['header_model']} {fw}; read-only"
-    header_ok = head == expected_header
+    accepted_labels = [spec["label"]]
+    if body_id == "a7c_203" and "a7cread_v2" not in accepted_labels:
+        accepted_labels.append("a7cread_v2")
+    elif body_id == "zve10_203" and "zve10read_v2" not in accepted_labels:
+        accepted_labels.append("zve10read_v2")
+    expected_headers = {
+        f"{cfg['reader']} {lbl} {which} for {cfg['header_model']} {fw}; read-only"
+        for lbl in accepted_labels
+    }
+    header_ok = head in expected_headers
     complete = "== done" in lines[-3:] and lines[-3:].count("== done") == 1
     problem_lines, diag_problems = _partition_problem_lines(lines)
 
@@ -555,69 +600,138 @@ def run_helper(data: bytes) -> tuple[bytes, str]:
     return text.encode("utf8"), "canned"
 
 
-def make_sim(lib: bytes, files: dict[str, bytes] | None = None, fault: str | None = None) -> Any:
+def _body_allow_mount(body_id: str) -> bool:
+    return bool(BODY_CONFIG[body_id].get("jiritsu_mount", False))
+
+
+def _body_result_paths(body_id: str) -> tuple[bytes, ...]:
+    return tuple(BODY_CONFIG[body_id].get("result_paths") or (R.RESULT_PATH,))
+
+
+def _norm_cam_path(path: bytes) -> str:
+    p = path.decode("utf8", "replace")
+    return p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
+
+
+def _sim_result_path(result_paths: tuple[bytes, ...]) -> str:
+    return _norm_cam_path(result_paths[0])
+
+
+class _BaseSimCamera(ct1_sim.SimDriver):
+    """Shared Senser simulator handling optional Jiritsu MOUNT and path-guarded file ops."""
+
+    def __init__(
+        self,
+        *,
+        rules: dict[Any, Any],
+        dev_info: bytes,
+        files: dict[str, bytes] | None = None,
+        fault: str | None = None,
+        allow_mount: bool = False,
+        sim_result_path: str = "/tmp_wbshd/readcheck_result.txt",
+    ) -> None:
+        super().__init__("senser", rules=rules)
+        self.fs: dict[str, bytes] = {"/usr/share/pmbp/DeviceInfo.xml": dev_info}
+        self.fs.update(files or {})
+        self.loads = 0
+        self.how: str | None = None
+        self.dead = False
+        self.allow_mount = bool(allow_mount)
+        self.mounted = not self.allow_mount
+        self.mount_calls: list[bytes] = []
+        self._fault = fault
+        self._sim_result_path = sim_result_path
+
+    def write(self, data: bytes, ep: int = 0) -> Any:
+        if self.dead:
+            raise ct1_sim.SimUsbError("the simulated camera no longer answers")
+        return super().write(data, ep)
+
+    def _produce_result(self, lib_bytes: bytes) -> tuple[bytes, str]:
+        return R.run_helper(lib_bytes)
+
+    def _on_library_loaded(self, lib_bytes: bytes) -> None:
+        if self._sim_result_path not in self.fs:
+            self.fs[self._sim_result_path], self.how = self._produce_result(lib_bytes)
+
+    def _handle(self, pfunc: int, body: bytes) -> tuple[int, bytes]:
+        try:
+            name = c.classify_service_packet(pfunc, body, self.rules)
+        except c.GuardRefusal as exc:
+            self.unexpected.append(("service packet", pfunc, body[:16].hex(), str(exc)))
+            return 0xEE, b""
+        st = lambda v: struct.pack("<I", v)
+        if name == "JIRITSU_MOUNT":
+            payload = bytes(body[4:])
+            self.mount_calls.append(payload)
+            if payload == R.MOUNT_WORK_AREA:
+                self.mounted = True
+                return 0, st(R.ST_OK)
+            if payload == R.UNMOUNT_WORK_AREA:
+                self.mounted = False
+                return 0, st(R.ST_OK)
+            return 0, st(0x10000201)
+        if name == "SET_FILE_PATH":
+            p = body[5:].decode()
+            self._path = p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
+            return 0, st(R.ST_OK)
+        path, self._path = self._path, None
+        if path is None:
+            return 0, st(0x10000201)
+        if self.allow_mount and not self.mounted:
+            return 0, st(R.WORK_AREA_UNMOUNTED)
+        if name == "GET_FILE2":
+            return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
+        if name == "SET_FILE2":
+            if body[4:7] != b"\x00\xff\x00":
+                return 0, st(0x10000201)
+            if path == R.LIB_PATH.decode() and "/tmp/jbusy" in self.fs:
+                return 0, st(R.ST_BUSY)
+            if self._fault == "dead":
+                self.dead = True
+                self.fs[path] = body[7:]
+                raise ct1_sim.SimUsbError("the simulated camera died during the write")
+            self.fs[path] = body[7:]
+            if path != R.LIB_PATH.decode():
+                return 0, st(R.ST_OK)
+            if self._fault == "load":
+                return 0, st(R.ST_LOAD_FAILED)
+            self.loads += 1
+            self._on_library_loaded(body[7:])
+            return 0, st(R.ST_OK)
+        if name == "FILE_DELETE2":
+            if self._fault == "sticky" or path not in self.fs:
+                return 0, st(R.ST_REMOVE_FAILED)
+            del self.fs[path]
+            return 0, st(R.ST_OK)
+        raise AssertionError(name)
+
+
+def make_sim(
+    lib: bytes,
+    files: dict[str, bytes] | None = None,
+    fault: str | None = None,
+    *,
+    allow_mount: bool | None = None,
+    result_paths: tuple[bytes, ...] | None = None,
+) -> Any:
     with (CURRENT_KIT_DIR / "DeviceInfo.xml").open("rb") as f:
         dev_info = f.read()
+    eff_mount = _body_allow_mount(CURRENT_BODY) if allow_mount is None else bool(allow_mount)
+    eff_paths = _body_result_paths(CURRENT_BODY) if result_paths is None else tuple(result_paths)
 
-    class Sim(ct1_sim.SimDriver):
+    class SimCamera(_BaseSimCamera):
         def __init__(self) -> None:
-            super().__init__("senser", rules=R.rules(lib))
-            self.fs: dict[str, bytes] = {"/usr/share/pmbp/DeviceInfo.xml": dev_info}
-            self.fs.update(files or {})
-            self.loads = 0
-            self.how: str | None = None
-            self.dead = False
+            super().__init__(
+                rules=R.rules_for(lib, R.LIB_SHA256, allow_mount=eff_mount, result_paths=eff_paths),
+                dev_info=dev_info,
+                files=files,
+                fault=fault,
+                allow_mount=eff_mount,
+                sim_result_path=_sim_result_path(eff_paths),
+            )
 
-        def write(self, data: bytes, ep: int = 0) -> Any:
-            if self.dead:
-                raise ct1_sim.SimUsbError("the simulated camera no longer answers")
-            return super().write(data, ep)
-
-        def _handle(self, pfunc: int, body: bytes) -> tuple[int, bytes]:
-            import posixpath
-            import struct
-
-            try:
-                name = c.classify_service_packet(pfunc, body, self.rules)
-            except c.GuardRefusal as exc:
-                self.unexpected.append(("service packet", pfunc, body[:16].hex(), str(exc)))
-                return 0xEE, b""
-            st = lambda v: struct.pack("<I", v)
-            if name == "SET_FILE_PATH":
-                p = body[5:].decode()
-                self._path = p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
-                return 0, st(R.ST_OK)
-            path, self._path = self._path, None
-            if path is None:
-                return 0, st(0x10000201)
-            if name == "GET_FILE2":
-                return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
-            if name == "SET_FILE2":
-                if body[4:7] != b"\x00\xff\x00":
-                    return 0, st(0x10000201)
-                if path == R.LIB_PATH.decode() and "/tmp/jbusy" in self.fs:
-                    return 0, st(R.ST_BUSY)
-                if fault == "dead":
-                    self.dead = True
-                    self.fs[path] = body[7:]
-                    raise ct1_sim.SimUsbError("the simulated camera died during the write")
-                self.fs[path] = body[7:]
-                if path != R.LIB_PATH.decode():
-                    return 0, st(R.ST_OK)
-                if fault == "load":
-                    return 0, st(R.ST_LOAD_FAILED)
-                self.loads += 1
-                if "/tmp_wbshd/readcheck_result.txt" not in self.fs:
-                    self.fs["/tmp_wbshd/readcheck_result.txt"], self.how = R.run_helper(body[7:])
-                return 0, st(R.ST_OK)
-            if name == "FILE_DELETE2":
-                if fault == "sticky" or path not in self.fs:
-                    return 0, st(R.ST_REMOVE_FAILED)
-                del self.fs[path]
-                return 0, st(R.ST_OK)
-            raise AssertionError(name)
-
-    return Sim()
+    return SimCamera()
 
 
 def known_libs() -> dict[str, str]:
@@ -672,6 +786,166 @@ def use(body_id: str, which: str) -> bytes:
     return R.library()
 
 
+def _find_existing_results(camera: Any, result_paths: tuple[bytes, ...]) -> list[tuple[bytes, bytes]]:
+    found: list[tuple[bytes, bytes]] = []
+    for rpath in result_paths:
+        there, data = R.read(camera, rpath)
+        if there:
+            found.append((rpath, data))
+    return found
+
+
+def _read_first_result(camera: Any, result_paths: tuple[bytes, ...]) -> tuple[bytes | None, bytes | None]:
+    for rpath in result_paths:
+        there, data = R.read(camera, rpath)
+        if there:
+            return rpath, data
+    return None, None
+
+
+def _clear_result_at(
+    session: Any,
+    camera: Any,
+    guard: Any,
+    rpath: bytes,
+    reason_label: str,
+) -> int | None:
+    guard.allow_result_delete = True
+    R.select(camera, rpath)
+    del_status, _ = R.command(camera, R.FILE_DELETE2, b"\x00\xff")
+    still_there = R.read(camera, rpath)[0]
+    session.say(
+        f"Cleared {reason_label} result file ({_norm_cam_path(rpath)}, status {R.text(del_status)}; "
+        f"now {'STILL THERE' if still_there else 'gone'})"
+    )
+    if still_there:
+        raise c.StopTest(f"could not clear {_norm_cam_path(rpath)} ({reason_label}); nothing was written.")
+    return del_status
+
+
+def body_run(session: Any, camera: Any, lib: bytes) -> None:
+    allow_mount = _body_allow_mount(CURRENT_BODY)
+    result_paths = _body_result_paths(CURRENT_BODY)
+    if allow_mount:
+        session.say("Mounting the service work area (Jiritsu MOUNT)")
+        R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
+    try:
+        out = session.results["ct6"] = {
+            "library_bytes": len(lib),
+            "library_sha256": R.LIB_SHA256,
+            "library_sent": False,
+        }
+        known_answer(session, camera)
+        there, data = R.read(camera, R.LIB_PATH)
+        if there and (R._known_label(c.sha256(data)) is not None or c.sha256(data) == R.LIB_SHA256):
+            R.remove_leftover(session, camera, out, data)
+            there = False
+        if there:
+            sha = c.sha256(data)
+            raise c.StopTest(
+                "a libJit.so is already on the service partition (%d bytes, SHA-256 %s). Nothing was written. "
+                "It is NOT a known library from this toolkit and is left alone. "
+                "If it is an earlier build of ours, pass --remove-library %s."
+                % (len(data), sha, sha)
+            )
+
+        found_results = _find_existing_results(camera, result_paths)
+        if R.REQUIRE_RESULT_SHA:
+            if not found_results:
+                raise c.StopTest(
+                    f"preflight boot-binding check failed: {_norm_cam_path(result_paths[0])} is absent "
+                    "(camera was power-cycled, cold-booted, or swapped since preflight). "
+                    "Run fresh read-only preflight before apply. Nothing was written."
+                )
+            for rpath, old in found_results:
+                found_sha = c.sha256(old)
+                if found_sha != R.REQUIRE_RESULT_SHA:
+                    raise c.StopTest(
+                        "preflight boot-binding check failed: result on camera RAM disk (%s) does not match "
+                        "authorized preflight (%s). Run fresh read-only preflight before apply. Nothing was written."
+                        % (found_sha[:16], R.REQUIRE_RESULT_SHA[:16])
+                    )
+                session.say(
+                    f"Boot-binding check passed: {_norm_cam_path(rpath)} holds authorized result ({len(old)} bytes); clearing it."
+                )
+                out["clear_status"] = _clear_result_at(session, camera, R.GUARDS[-1], rpath, "boot-bound")
+        else:
+            for rpath, old in found_results:
+                if R.CLEAR_SHA and c.sha256(old) == R.CLEAR_SHA:
+                    session.say(
+                        f"An earlier result at {_norm_cam_path(rpath)} is the one already saved here ({len(old)} bytes). Deleting it."
+                    )
+                    out["clear_status"] = _clear_result_at(session, camera, R.GUARDS[-1], rpath, "prior saved")
+                else:
+                    raise c.StopTest(
+                        "a result file is already on the RAM disk; the helper would do nothing. Cold boot the camera first, or pass --clear-result "
+                        "with the SHA-256 of that result if it is one already saved here. Nothing was written."
+                    )
+
+        if R.read(camera, R.BUSY_PATH)[0]:
+            raise c.StopTest("/tmp/jbusy exists; the camera would refuse the library. Nothing was written.")
+        session.say("Checks passed: no library, no result, not busy")
+
+        R.select(camera, R.LIB_PATH)
+        session.say("Sending the library (%d bytes)" % len(lib))
+        out["library_sent"] = True
+        status = None
+        try:
+            status, _ = R.command(camera, R.SET_FILE2, b"\x00\xff\x00" + lib)
+        except c.GuardRefusal:
+            out["library_sent"] = False
+            raise
+        except Exception as exc:
+            out["write_error"] = "%s: %s" % (type(exc).__name__, exc)
+            session.say("The write got no answer (%s)" % out["write_error"])
+        out["write_status"] = status
+        if "write_error" not in out:
+            session.say("Write and load: status %s" % R.text(status))
+
+        R.remove(session, camera, out)
+        if "write_error" in out:
+            raise c.StopTest("the write got no answer; the result is not read")
+
+        used_path, result = _read_first_result(camera, result_paths)
+        out["result_found"] = result is not None
+        if result is None or used_path is None:
+            raise c.StopTest(
+                "no result file: the helper did not get as far as creating it (status of the write: %s)"
+                % R.text(status)
+            )
+        out["result_path"] = _norm_cam_path(used_path)
+        session.save_bytes("readcheck_result.txt", result)
+        facts = out["result"] = check_result(result)
+        session.say(
+            "Result saved: %d bytes, header %s, effective user id %s, %d sections, %d problem lines, %s"
+            % (
+                facts["bytes"],
+                "ok" if facts["header_ok"] else "NOT as expected",
+                facts["euid"],
+                len(facts["sections"]),
+                facts["problems"],
+                "complete" if facts["complete"] else "NOT complete (the last line is missing or wrong)",
+            )
+        )
+    finally:
+        if allow_mount:
+            session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
+            R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
+
+
+def body_remove_only(session: Any, camera: Any, lib: bytes) -> None:
+    allow_mount = _body_allow_mount(CURRENT_BODY)
+    if allow_mount:
+        session.say("Mounting the service work area (Jiritsu MOUNT)")
+        R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
+    try:
+        R.body_remove_only(session, camera, lib)
+    finally:
+        if allow_mount:
+            session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
+            R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
+
+
 def selftest(lib: bytes) -> list[str]:
     done: list[str] = []
 
@@ -680,17 +954,31 @@ def selftest(lib: bytes) -> list[str]:
             raise AssertionError("self-test failed: " + what)
         done.append(what)
 
+    allow_mount = _body_allow_mount(CURRENT_BODY)
+    result_paths = _body_result_paths(CURRENT_BODY)
+    sim_res_path = _sim_result_path(result_paths)
+    sim_kw = {"allow_mount": allow_mount, "result_paths": result_paths}
+
     w_cmd, d_cmd = "SET_FILE2", "FILE_DELETE2"
-    s, sim, stopped = R.simulate(lib, R.body_run)
+    s, sim, stopped = R.simulate(lib, body_run, **sim_kw)
     r = s.results.get("ct6", {})
     check(
         not stopped and not sim.unexpected and R.sent(s).count(w_cmd) == 1 and R.sent(s).count(d_cmd) == 1,
         "normal run: one write, one delete, nothing off the list",
     )
-    check(
-        R.sent(s).index(d_cmd) < len(R.sent(s)) - 2 and R.sent(s)[-1] == "GET_FILE2",
-        "normal run: the delete comes before the result is read",
-    )
+    if allow_mount:
+        check(
+            R.sent(s)[0] == "JIRITSU_MOUNT"
+            and R.sent(s)[-1] == "JIRITSU_MOUNT"
+            and R.sent(s).index(d_cmd) < R.sent(s).index("GET_FILE2", R.sent(s).index(d_cmd))
+            and sim.mount_calls == [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA],
+            "normal run: Jiritsu work area mounted first, delete precedes result read, unmounted last",
+        )
+    else:
+        check(
+            R.sent(s).index(d_cmd) < len(R.sent(s)) - 2 and R.sent(s)[-1] == "GET_FILE2",
+            "normal run: the delete comes before the result is read",
+        )
     check(
         R.LIB_PATH.decode() not in sim.fs and sim.loads == 1,
         "normal run: the library was loaded once and is gone afterwards",
@@ -701,9 +989,9 @@ def selftest(lib: bytes) -> list[str]:
     else:
         check(not f.get("ready"), "canned transport result has no measured sites and cannot certify READY")
 
-    s, sim, stopped = R.simulate(lib, R.body_run, files={R.LIB_PATH.decode(): b"someone else's"})
+    s, sim, stopped = R.simulate(lib, body_run, files={R.LIB_PATH.decode(): b"someone else's"}, **sim_kw)
     check(stopped and w_cmd not in R.sent(s) and d_cmd not in R.sent(s), "foreign libJit.so: stops, nothing written or deleted")
-    s, sim, stopped = R.simulate(lib, R.body_run, files={R.LIB_PATH.decode(): lib})
+    s, sim, stopped = R.simulate(lib, body_run, files={R.LIB_PATH.decode(): lib}, **sim_kw)
     check(
         not stopped
         and R.sent(s).count(d_cmd) == 2
@@ -712,14 +1000,14 @@ def selftest(lib: bytes) -> list[str]:
         and R.LIB_PATH.decode() not in sim.fs,
         "leftover known libJit.so: auto-deleted first, then normal run completes",
     )
-    s, sim, stopped = R.simulate(lib, R.body_run, files={R.LIB_PATH.decode(): lib}, fault="sticky")
+    s, sim, stopped = R.simulate(lib, body_run, files={R.LIB_PATH.decode(): lib}, fault="sticky", **sim_kw)
     check(
         bool(stopped) and w_cmd not in R.sent(s),
         "leftover known libJit.so when delete fails: stops before writing anything",
     )
-    s, sim, stopped = R.simulate(lib, R.body_remove_only, files={R.LIB_PATH.decode(): lib})
+    s, sim, stopped = R.simulate(lib, body_remove_only, files={R.LIB_PATH.decode(): lib}, **sim_kw)
     check(not stopped and w_cmd not in R.sent(s) and R.LIB_PATH.decode() not in sim.fs, "--remove-only: removes known leftover without writing")
-    s, sim, stopped = R.simulate(lib, R.body_remove_only)
+    s, sim, stopped = R.simulate(lib, body_remove_only, **sim_kw)
     check(not stopped and w_cmd not in R.sent(s) and d_cmd not in R.sent(s), "--remove-only: nothing present sends neither write nor delete")
 
     foreign_bytes = b"earlier local test build bytes"
@@ -728,7 +1016,7 @@ def selftest(lib: bytes) -> list[str]:
     saved_known = R.KNOWN_LIBS
     R.KNOWN_LIBS = known_libs()
     try:
-        s, sim, stopped = R.simulate(lib, R.body_remove_only, files={R.LIB_PATH.decode(): foreign_bytes})
+        s, sim, stopped = R.simulate(lib, body_remove_only, files={R.LIB_PATH.decode(): foreign_bytes}, **sim_kw)
         check(
             not stopped
             and w_cmd not in R.sent(s)
@@ -739,13 +1027,21 @@ def selftest(lib: bytes) -> list[str]:
     finally:
         EXTRA_LIBS.pop(foreign_sha, None)
         R.KNOWN_LIBS = saved_known
-    s, sim, stopped = R.simulate(lib, R.body_run, files={"/tmp_wbshd/readcheck_result.txt": b"old"})
+    s, sim, stopped = R.simulate(lib, body_run, files={sim_res_path: b"old"}, **sim_kw)
     check(stopped and w_cmd not in R.sent(s), "existing result on RAM disk: stops, nothing written")
-    s, sim, stopped = R.simulate(lib, R.body_run, files={"/tmp/jbusy": b""})
+    s, sim, stopped = R.simulate(lib, body_run, files={"/tmp/jbusy": b""}, **sim_kw)
     check(stopped and w_cmd not in R.sent(s), "/tmp/jbusy present: stops, nothing written")
-    s, sim, stopped = R.simulate(lib, R.body_run, files={"/usr/share/pmbp/DeviceInfo.xml": b"<other camera/>"})
-    check(stopped and len(R.sent(s)) == 2, "wrong DeviceInfo.xml: stops after known-answer read")
-    s, sim, stopped = R.simulate(lib, R.body_run, fault="load")
+    s, sim, stopped = R.simulate(lib, body_run, files={"/usr/share/pmbp/DeviceInfo.xml": b"<other camera/>"}, **sim_kw)
+    if allow_mount:
+        check(
+            bool(stopped)
+            and R.sent(s) == ["JIRITSU_MOUNT", "SET_FILE_PATH", "GET_FILE2", "JIRITSU_MOUNT"]
+            and sim.mount_calls == [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA],
+            "wrong DeviceInfo.xml: stops after known-answer read and unmounts work area",
+        )
+    else:
+        check(stopped and len(R.sent(s)) == 2, "wrong DeviceInfo.xml: stops after known-answer read")
+    s, sim, stopped = R.simulate(lib, body_run, fault="load", **sim_kw)
     check(stopped and R.sent(s).count(d_cmd) == 1 and R.LIB_PATH.decode() not in sim.fs, "load failure: library still deleted")
 
     saved_req, saved_clr = R.REQUIRE_RESULT_SHA, R.CLEAR_SHA
@@ -755,13 +1051,13 @@ def selftest(lib: bytes) -> list[str]:
         R.REQUIRE_RESULT_SHA = req_sha
         R.CLEAR_SHA = req_sha
 
-        s, sim, stopped = R.simulate(lib, R.body_run)
+        s, sim, stopped = R.simulate(lib, body_run, **sim_kw)
         check(bool(stopped) and w_cmd not in R.sent(s), "--require-result: missing result on RAM disk stops before writing")
 
-        s, sim, stopped = R.simulate(lib, R.body_run, files={"/tmp_wbshd/readcheck_result.txt": b"wrong boot result"})
+        s, sim, stopped = R.simulate(lib, body_run, files={sim_res_path: b"wrong boot result"}, **sim_kw)
         check(bool(stopped) and w_cmd not in R.sent(s), "--require-result: mismatched result on RAM disk stops before writing")
 
-        s, sim, stopped = R.simulate(lib, R.body_run, files={"/tmp_wbshd/readcheck_result.txt": req_bytes})
+        s, sim, stopped = R.simulate(lib, body_run, files={sim_res_path: req_bytes}, **sim_kw)
         check(
             not stopped and R.sent(s).count(d_cmd) == 2 and R.sent(s).count(w_cmd) == 1,
             "--require-result: matching RAM-disk result clears and completes",
@@ -782,6 +1078,7 @@ def selftest(lib: bytes) -> list[str]:
             R.select(cam, R.LIB_PATH),
             R.command(cam, R.SET_FILE2, b"\x00\xff\x00" + lib),
         ),
+        **sim_kw,
     )
     check(
         bool(stopped_dup) and "second file write" in stopped_dup and R.sent(s_dup).count(w_cmd) == 1,
@@ -795,7 +1092,7 @@ def selftest(lib: bytes) -> list[str]:
     sim_multi = make_sim_multi(
         batch_libs,
         body_id=CURRENT_BODY,
-        files={"/tmp_wbshd/readcheck_result.txt": f"{BODY_CONFIG[CURRENT_BODY]['reader']} prior run\n".encode("utf8")},
+        files={sim_res_path: f"{BODY_CONFIG[CURRENT_BODY]['reader']} prior run\n".encode("utf8")},
     )
     seen_callbacks: list[str] = []
     import contextlib
@@ -852,6 +1149,7 @@ def make_sim_multi(
     files: dict[str, bytes] | None = None,
     fault: str | None = None,
     result_fn: Any = None,
+    sim_result_path: str | None = None,
 ) -> Any:
     """Create a SimDriver that accepts any step library in libs_by_step for multi-step batch testing."""
     kit_dir, man = load_body_manifest(body_id)
@@ -861,9 +1159,12 @@ def make_sim_multi(
     dev_info = (kit_dir / "DeviceInfo.xml").read_bytes()
     sha_to_step = {c.sha256(blob): sid for sid, blob in libs_by_step.items()}
     allowed_blobs = set(libs_by_step.values())
+    allow_mount = _body_allow_mount(body_id)
+    result_paths = _body_result_paths(body_id)
+    eff_sim_res = sim_result_path or _sim_result_path(result_paths)
 
     multi_rules = {
-        **R.readonly_rules(),
+        **R.base_rules(allow_mount=allow_mount, result_paths=result_paths),
         (c.PFUNC_ADJUST, 0x1001, R.SET_FILE2): (
             "SET_FILE2",
             lambda p: p[:3] == b"\x00\xff\x00" and p[3:] in allowed_blobs,
@@ -895,72 +1196,53 @@ def make_sim_multi(
         )
         return text.encode("utf8"), "canned"
 
-    class SimMulti(ct1_sim.SimDriver):
+    class SimMulti(_BaseSimCamera):
         def __init__(self) -> None:
-            super().__init__("senser", rules=multi_rules)
-            self.fs: dict[str, bytes] = {"/usr/share/pmbp/DeviceInfo.xml": dev_info}
-            self.fs.update(files or {})
-            self.loads = 0
+            super().__init__(
+                rules=multi_rules,
+                dev_info=dev_info,
+                files=files,
+                fault=fault,
+                allow_mount=allow_mount,
+                sim_result_path=eff_sim_res,
+            )
             self.loaded_steps: list[str] = []
-            self.how: str | None = None
-            self.dead = False
 
-        def write(self, data: bytes, ep: int = 0) -> Any:
-            if self.dead:
-                raise ct1_sim.SimUsbError("the simulated camera no longer answers")
-            return super().write(data, ep)
+        def _produce_result(self, lib_bytes: bytes) -> tuple[bytes, str]:
+            return _default_result(lib_bytes)
 
-        def _handle(self, pfunc: int, body: bytes) -> tuple[int, bytes]:
-            try:
-                name = c.classify_service_packet(pfunc, body, self.rules)
-            except c.GuardRefusal as exc:
-                self.unexpected.append(("service packet", pfunc, body[:16].hex(), str(exc)))
-                return 0xEE, b""
-            st = lambda v: struct.pack("<I", v)
-            if name == "SET_FILE_PATH":
-                p = body[5:].decode()
-                self._path = p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
-                return 0, st(R.ST_OK)
-            path, self._path = self._path, None
-            if path is None:
-                return 0, st(0x10000201)
-            if name == "GET_FILE2":
-                return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
-            if name == "SET_FILE2":
-                if body[4:7] != b"\x00\xff\x00":
-                    return 0, st(0x10000201)
-                if path == R.LIB_PATH.decode() and "/tmp/jbusy" in self.fs:
-                    return 0, st(R.ST_BUSY)
-                if fault == "dead":
-                    self.dead = True
-                    self.fs[path] = body[7:]
-                    raise ct1_sim.SimUsbError("the simulated camera died during the write")
-                self.fs[path] = body[7:]
-                if path != R.LIB_PATH.decode():
-                    return 0, st(R.ST_OK)
-                if fault == "load":
-                    return 0, st(R.ST_LOAD_FAILED)
-                self.loads += 1
-                self.loaded_steps.append(sha_to_step.get(c.sha256(body[7:]), "?"))
-                if "/tmp_wbshd/readcheck_result.txt" not in self.fs:
-                    self.fs["/tmp_wbshd/readcheck_result.txt"], self.how = _default_result(body[7:])
-                return 0, st(R.ST_OK)
-            if name == "FILE_DELETE2":
-                if fault == "sticky" or path not in self.fs:
-                    return 0, st(R.ST_REMOVE_FAILED)
-                del self.fs[path]
-                return 0, st(R.ST_OK)
-            raise AssertionError(name)
+        def _on_library_loaded(self, lib_bytes: bytes) -> None:
+            self.loaded_steps.append(sha_to_step.get(c.sha256(lib_bytes), "?"))
+            super()._on_library_loaded(lib_bytes)
 
     return SimMulti()
 
 
-def _check_batch_guard_refusals(lib: bytes, sha: str) -> None:
-    """Verify MultiStepGuard rules refuse all 15 forbidden packet classes."""
+def _check_batch_guard_refusals(
+    lib: bytes,
+    sha: str,
+    *,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (R.RESULT_PATH,),
+) -> None:
+    """Verify MultiStepGuard rules refuse all 15 forbidden packet classes (plus forbidden mount/format when enabled)."""
     saved_sha = R.LIB_SHA256
     R.LIB_SHA256 = sha
     try:
         R.refusals(lib)
+        if allow_mount:
+            mount_rules = R.rules_for(lib, sha, allow_mount=True, result_paths=result_paths)
+            for label, cat, code, payload in (
+                ("memory-card mount", 0x1001, R.JIRITSU_MOUNT, b"\x01\x00"),
+                ("mount invalid payload", 0x1001, R.JIRITSU_MOUNT, b"\x00\x02"),
+                ("mount empty payload", 0x1001, R.JIRITSU_MOUNT, b""),
+                ("service partition format", 0x1001, 0x4003, b"\x00"),
+            ):
+                try:
+                    c.classify_service_packet(c.PFUNC_ADJUST, struct.pack("<HH", cat, code) + payload, mount_rules)
+                except c.GuardRefusal:
+                    continue
+                raise AssertionError(f"the guard would allow: {label}")
     finally:
         R.LIB_SHA256 = saved_sha
 
@@ -1027,11 +1309,19 @@ def run_batch_single_session(
             raise SystemExit(f"Invalid --remove-library SHA-256: {extra!r} (expected 64 hex chars). Nothing was sent.")
         EXTRA_LIBS[hx] = "--remove-library argument"
 
+    allow_mount = _body_allow_mount(body_id)
+    result_paths = _body_result_paths(body_id)
+
     # Guard refusal check for every distinct pinned library before touching USB
     checked_shas: set[str] = set()
     for lib_bytes, want_sha, _summary in loaded_steps.values():
         if want_sha not in checked_shas:
-            _check_batch_guard_refusals(lib_bytes, want_sha)
+            _check_batch_guard_refusals(
+                lib_bytes,
+                want_sha,
+                allow_mount=allow_mount,
+                result_paths=result_paths,
+            )
             checked_shas.add(want_sha)
 
     saved_known = R.KNOWN_LIBS
@@ -1092,146 +1382,149 @@ def run_batch_single_session(
                     expect_msc_usb_id=expect_msc_usb_id,
                 )
 
-            def _clear_result_file(camera: Any, guard: MultiStepGuard, reason_label: str) -> None:
-                guard.allow_result_delete = True
-                R.select(camera, R.RESULT_PATH)
-                del_status, _ = R.command(camera, R.FILE_DELETE2, b"\x00\xff")
-                still_there = R.read(camera, R.RESULT_PATH)[0]
-                session.say(
-                    f"Cleared {reason_label} result file (status {R.text(del_status)}; "
-                    f"now {'STILL THERE' if still_there else 'gone'})"
-                )
-                if still_there:
-                    raise c.StopTest(f"could not clear /tmp_wbshd/readcheck_result.txt ({reason_label}); nothing was written.")
-
             def _run_batch(camera: Any, guard: MultiStepGuard) -> None:
                 nonlocal any_left_behind, aborted_by_callback, cancelled, cancelled_step_index, cancelled_step_id
-                known_answer_for(session, camera, kit_dir, manifest, cfg)
+                if allow_mount:
+                    session.say("Mounting the service work area (Jiritsu MOUNT)")
+                    R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
+                try:
+                    known_answer_for(session, camera, kit_dir, manifest, cfg)
 
-                there, data = R.read(camera, R.LIB_PATH)
-                if there and (R._known_label(c.sha256(data)) is not None or c.sha256(data) in checked_shas):
-                    R.remove_leftover(session, camera, batch_out, data)
-                    there = False
-                if there:
-                    sha = c.sha256(data)
-                    raise c.StopTest(
-                        "a libJit.so is already on the service partition (%d bytes, SHA-256 %s). Nothing was written. "
-                        "It is NOT a known library from this toolkit and is left alone. "
-                        "If it is an earlier build of ours, pass --remove-library %s."
-                        % (len(data), sha, sha)
-                    )
-
-                there, old = R.read(camera, R.RESULT_PATH)
-                if there:
-                    if express and has_valid_toolkit_result_header(old, body_id):
-                        session.say(
-                            f"Found prior toolkit result on RAM disk ({len(old)} bytes, sha256 {c.sha256(old)[:16]}...); clearing it."
-                        )
-                        _clear_result_file(camera, guard, "prior express")
-                    else:
+                    there, data = R.read(camera, R.LIB_PATH)
+                    if there and (R._known_label(c.sha256(data)) is not None or c.sha256(data) in checked_shas):
+                        R.remove_leftover(session, camera, batch_out, data)
+                        there = False
+                    if there:
+                        sha = c.sha256(data)
                         raise c.StopTest(
-                            "a result file is already on the RAM disk with an unrecognized header; "
-                            "cold boot the camera first. Nothing was written."
+                            "a libJit.so is already on the service partition (%d bytes, SHA-256 %s). Nothing was written. "
+                            "It is NOT a known library from this toolkit and is left alone. "
+                            "If it is an earlier build of ours, pass --remove-library %s."
+                            % (len(data), sha, sha)
                         )
 
-                total = len(step_ids)
-                for idx, step_id in enumerate(step_ids, 1):
-                    if cancel_check is not None and cancel_check():
-                        cancelled = True
-                        cancelled_step_index = idx
-                        cancelled_step_id = step_id
-                        raise c.StopTest(f"Cancelled safely before step {idx} ({step_id}).")
+                    for rpath, old in _find_existing_results(camera, result_paths):
+                        if express and has_valid_toolkit_result_header(old, body_id):
+                            session.say(
+                                f"Found prior toolkit result at {_norm_cam_path(rpath)} "
+                                f"({len(old)} bytes, sha256 {c.sha256(old)[:16]}...); clearing it."
+                            )
+                            _clear_result_at(session, camera, guard, rpath, "prior express")
+                        else:
+                            raise c.StopTest(
+                                "a result file is already on the RAM disk with an unrecognized header; "
+                                "cold boot the camera first. Nothing was written."
+                            )
 
-                    if R.read(camera, R.BUSY_PATH)[0]:
-                        raise c.StopTest("/tmp/jbusy exists; the camera would refuse the library. Nothing was written.")
+                    total = len(step_ids)
+                    for idx, step_id in enumerate(step_ids, 1):
+                        if cancel_check is not None and cancel_check():
+                            cancelled = True
+                            cancelled_step_index = idx
+                            cancelled_step_id = step_id
+                            raise c.StopTest(f"Cancelled safely before step {idx} ({step_id}).")
 
-                    lib_bytes, sha, summary = loaded_steps[step_id]
-                    if on_step_start is not None:
-                        on_step_start(idx, total, step_id, summary)
+                        if R.read(camera, R.BUSY_PATH)[0]:
+                            raise c.StopTest("/tmp/jbusy exists; the camera would refuse the library. Nothing was written.")
 
-                    step_out: dict[str, Any] = {
-                        "step_id": step_id,
-                        "step_index": idx,
-                        "library_bytes": len(lib_bytes),
-                        "library_sha256": sha,
-                        "library_sent": False,
-                    }
-                    batch_out["steps"].append(step_out)
+                        lib_bytes, sha, summary = loaded_steps[step_id]
+                        if on_step_start is not None:
+                            on_step_start(idx, total, step_id, summary)
 
-                    guard.arm_step(lib_bytes, sha)
-                    try:
-                        R.select(camera, R.LIB_PATH)
-                        session.say(f"[{idx}/{total}] Sending {step_id} ({len(lib_bytes)} bytes)")
-                        step_out["library_sent"] = True
-                        batch_out["library_sent"] = True
-                        status = None
+                        step_out: dict[str, Any] = {
+                            "step_id": step_id,
+                            "step_index": idx,
+                            "library_bytes": len(lib_bytes),
+                            "library_sha256": sha,
+                            "library_sent": False,
+                        }
+                        batch_out["steps"].append(step_out)
+
+                        guard.arm_step(lib_bytes, sha)
                         try:
-                            status, _ = R.command(camera, R.SET_FILE2, b"\x00\xff\x00" + lib_bytes)
-                        except c.GuardRefusal:
-                            step_out["library_sent"] = False
-                            raise
-                        except Exception as exc:
-                            step_out["write_error"] = f"{type(exc).__name__}: {exc}"
-                            session.say(f"The write got no answer ({step_out['write_error']})")
-                        step_out["write_status"] = status
-                        if "write_error" not in step_out:
-                            session.say(f"[{idx}/{total}] Write and load: status {R.text(status)}")
+                            R.select(camera, R.LIB_PATH)
+                            session.say(f"[{idx}/{total}] Sending {step_id} ({len(lib_bytes)} bytes)")
+                            step_out["library_sent"] = True
+                            batch_out["library_sent"] = True
+                            status = None
+                            try:
+                                status, _ = R.command(camera, R.SET_FILE2, b"\x00\xff\x00" + lib_bytes)
+                            except c.GuardRefusal:
+                                step_out["library_sent"] = False
+                                raise
+                            except Exception as exc:
+                                step_out["write_error"] = f"{type(exc).__name__}: {exc}"
+                                session.say(f"The write got no answer ({step_out['write_error']})")
+                            step_out["write_status"] = status
+                            if "write_error" not in step_out:
+                                session.say(f"[{idx}/{total}] Write and load: status {R.text(status)}")
 
-                        R.remove(session, camera, step_out)
-                        batch_out["library_on_camera_after"] = step_out.get("library_on_camera_after")
-                        if step_out.get("library_on_camera_after") is True or (
-                            step_out.get("library_on_camera_after") is None and step_out.get("library_sent")
-                        ):
-                            any_left_behind = True
-                    finally:
-                        guard.disarm_step()
+                            R.remove(session, camera, step_out)
+                            batch_out["library_on_camera_after"] = step_out.get("library_on_camera_after")
+                            if step_out.get("library_on_camera_after") is True or (
+                                step_out.get("library_on_camera_after") is None and step_out.get("library_sent")
+                            ):
+                                any_left_behind = True
+                        finally:
+                            guard.disarm_step()
 
-                    if "write_error" in step_out:
-                        raise c.StopTest("the write got no answer; the result is not read")
+                        if "write_error" in step_out:
+                            raise c.StopTest("the write got no answer; the result is not read")
 
-                    there, result = R.read(camera, R.RESULT_PATH)
-                    step_out["result_found"] = there
-                    if not there:
-                        raise c.StopTest(
-                            f"no result file after {step_id}: the helper did not create it (status: {R.text(status)})"
-                        )
+                        used_path, result = _read_first_result(camera, result_paths)
+                        step_out["result_found"] = result is not None
+                        if result is None or used_path is None:
+                            raise c.StopTest(
+                                f"no result file after {step_id}: the helper did not create it (status: {R.text(status)})"
+                            )
+                        step_out["result_path"] = _norm_cam_path(used_path)
 
-                    res_fname = f"{idx:02d}_{step_id}_readcheck_result.txt" if total > 1 else "readcheck_result.txt"
-                    session.save_bytes(res_fname, result)
-                    if step_id in write_steps:
-                        facts = parse_write_result(step_id, summary, result)
-                    else:
-                        facts = parse_readonly_result(body_id, step_id, result, expected)
-                    step_out["result"] = facts
-                    batch_out["result"] = facts
+                        res_fname = f"{idx:02d}_{step_id}_readcheck_result.txt" if total > 1 else "readcheck_result.txt"
+                        session.save_bytes(res_fname, result)
+                        if step_id in write_steps:
+                            facts = parse_write_result(step_id, summary, result)
+                        else:
+                            facts = parse_readonly_result(body_id, step_id, result, expected)
+                        step_out["result"] = facts
+                        batch_out["result"] = facts
 
-                    pages = facts.pop("_pages", {})
-                    facts.pop("_cineprobe_data", None)
-                    for addr, (pname, blob) in sorted(pages.items()):
-                        prefix = f"{idx:02d}_" if total > 1 else ""
-                        session.save_bytes(f"{prefix}cp_{pname}_{addr:08x}.bin", blob)
+                        pages = facts.pop("_pages", {})
+                        facts.pop("_cineprobe_data", None)
+                        for addr, (pname, blob) in sorted(pages.items()):
+                            prefix = f"{idx:02d}_" if total > 1 else ""
+                            session.save_bytes(f"{prefix}cp_{pname}_{addr:08x}.bin", blob)
 
-                    step_entry = {
-                        "step_id": step_id,
-                        "step_index": idx,
-                        "facts": facts,
-                        "out": step_out,
-                        "sha256": facts.get("sha256"),
-                    }
-                    step_results.append(step_entry)
-                    completed_steps.append(step_id)
+                        step_entry = {
+                            "step_id": step_id,
+                            "step_index": idx,
+                            "facts": facts,
+                            "out": step_out,
+                            "sha256": facts.get("sha256"),
+                        }
+                        step_results.append(step_entry)
+                        completed_steps.append(step_id)
 
-                    if on_step_result is not None:
-                        keep_going = on_step_result(idx, total, step_id, facts, step_out)
-                        if keep_going is False:
-                            aborted_by_callback = True
-                            break
+                        if on_step_result is not None:
+                            keep_going = on_step_result(idx, total, step_id, facts, step_out)
+                            if keep_going is False:
+                                aborted_by_callback = True
+                                break
 
-                    if idx < total:
-                        _clear_result_file(camera, guard, f"step {step_id}")
+                        if idx < total:
+                            _clear_result_at(session, camera, guard, used_path, f"step {step_id}")
+                finally:
+                    if allow_mount:
+                        session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
+                        R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
 
             try:
-                R.service_session_multi(session, inner, _run_batch)
+                R.service_session_multi(
+                    session,
+                    inner,
+                    _run_batch,
+                    allow_mount=allow_mount,
+                    result_paths=result_paths,
+                )
             except c.StopTest as exc:
                 stopped_reason = str(exc)
                 raise
@@ -1347,9 +1640,21 @@ def last_saved_sha() -> str | None:
     for folder in sorted((p for p in root.iterdir() if p.is_dir() and p.name.startswith("CT6_")), reverse=True):
         try:
             with (folder / "manifest.json").open("r", encoding="utf8") as f:
-                return json.load(f)["results"]["ct6"]["result"]["sha256"]
+                ct6 = json.load(f)["results"]["ct6"]
         except (OSError, KeyError, TypeError, ValueError):
             continue
+        if not isinstance(ct6, dict):
+            continue
+        res = ct6.get("result")
+        if isinstance(res, dict) and res.get("sha256"):
+            return str(res["sha256"])
+        steps = ct6.get("steps")
+        if isinstance(steps, list):
+            for step in reversed(steps):
+                if isinstance(step, dict):
+                    sres = step.get("result")
+                    if isinstance(sres, dict) and sres.get("sha256"):
+                        return str(sres["sha256"])
     return None
 
 
@@ -1418,7 +1723,16 @@ def main(argv: list[str] | None = None) -> int:
                 print("PASS  " + line)
             print(f"all checks passed for {args.body} {args.which}; nothing was sent to any device")
         else:
-            print("\n".join(R.dry_run_lines(lib)))
+            print(
+                "\n".join(
+                    R.dry_run_lines(
+                        lib,
+                        body=body_run,
+                        allow_mount=_body_allow_mount(args.body),
+                        result_paths=_body_result_paths(args.body),
+                    )
+                )
+            )
         return 0
 
     if not args.go or args.firmware_shown != cfg["firmware"]:
@@ -1427,7 +1741,12 @@ def main(argv: list[str] | None = None) -> int:
             "(the version shown on the camera's menu). Nothing was sent."
         )
 
-    R.refusals(lib)
+    _check_batch_guard_refusals(
+        lib,
+        R.LIB_SHA256,
+        allow_mount=_body_allow_mount(args.body),
+        result_paths=_body_result_paths(args.body),
+    )
     selftest(lib)
 
     is_express = bool(args.express or args.which[0] in ("Q", "F")) and not args.remove_only and not args.require_result
@@ -1455,7 +1774,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         R.REQUIRE_RESULT_SHA = None
         R.CLEAR_SHA = args.clear_result or last_saved_sha()
-    body_fn = R.body_remove_only if args.remove_only else R.body_run
+    body_fn = body_remove_only if args.remove_only else body_run
     stage_name = "remove_only" if args.remove_only else f"{cfg['prefix']}_{args.which}"
     with c.Session(stage_name, test="CT6", root=private_root()) as session:
         session.results.update(
@@ -1473,7 +1792,14 @@ def main(argv: list[str] | None = None) -> int:
                 expect_serial_sha256=args.expect_serial_sha256,
                 expect_msc_usb_id=args.expect_msc_usb_id,
             )
-            R.service_session(session, inner, lambda cam: body_fn(session, cam, lib), lib)
+            R.service_session(
+                session,
+                inner,
+                lambda cam: body_fn(session, cam, lib),
+                lib,
+                allow_mount=_body_allow_mount(args.body),
+                result_paths=_body_result_paths(args.body),
+            )
             facts = session.results.get("ct6", {}).get("result")
             if facts and not args.remove_only:
                 pages = facts.pop("_pages", {})

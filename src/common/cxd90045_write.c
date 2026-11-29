@@ -8,9 +8,9 @@
  * Compiled with -DMP_H='"expected_mp_<design>.h"' for L5/L6 (ogsq), L16/L17 (outsz2560),
  * or L19/L20 (ogfile2560).
  *
- * Writes ONLY into volatile main-processor RAM (av-cam.bin via /dev/mem cached RW mmap,
+ * Writes ONLY into volatile main-processor RAM (av-cam.bin via per-page /dev/mem RW mmap,
  * verified against kernel view via pread64; and libmpr.so via /proc/self/mem pwrite64).
- * Refuses to touch anything unless /proc/cmdline has AVCAM_RESERVE, every guard matches,
+ * Refuses to touch anything unless /proc/cmdline has AVCAM_RESERVE, LIROHDR & every guard match,
  * every site holds stock or target bytes, and kernel view equals mmap view. On any write
  * or readback failure, restores every byte touched in this run.
  */
@@ -41,9 +41,11 @@ typedef unsigned long long u64;
 #define MP_VERB "put back"
 #endif
 
-#define RESULT_PATH "/tmp_wbshd/readcheck_result.txt"
+#define RESULT_PATH_PRIMARY "/tmp_network/readcheck_result.txt"
+#define RESULT_PATH_FALLBACK "/tmp/jiritsu/readcheck_result.txt"
 #define TOTAL_CAP (256U * 1024U)
 #define MAPS_CAP (256U * 1024U)
+#define EEXIST_NEG (-17)
 
 /* ------------------------------------------------------------------ Linux ARM32 EABI syscalls */
 #define NR_read 3
@@ -97,6 +99,21 @@ __attribute__((noinline)) static int mp_lm_put(i32 pm, u32 va, const u8 *bytes, 
     return sc6(NR_pwrite64, pm, (i32)bytes, (i32)len, 0, (i32)va, 0) == (i32)len;
 }
 
+__attribute__((visibility("hidden"))) void *memcpy(void *d, const void *s, unsigned n)
+{
+    u8 *o = (u8 *)d;
+    const u8 *i = (const u8 *)s;
+    while (n--) *o++ = *i++;
+    return d;
+}
+
+__attribute__((visibility("hidden"))) void *memset(void *d, int v, unsigned n)
+{
+    u8 *o = (u8 *)d;
+    while (n--) *o++ = (u8)v;
+    return d;
+}
+
 /* ------------------------------------------------------------------ output helpers */
 static i32 out_fd = -1;
 static u32 out_total;
@@ -104,6 +121,7 @@ static char maps[MAPS_CAP];
 static u32 maps_len;
 static char cmdline[2048];
 static u8 mp_do_av[MP_MAX], mp_do_lm[MP_MAX];
+static u8 kv_buf[4096];
 
 static u32 slen(const char *s) { u32 n = 0; while (s[n]) n++; return n; }
 static int mp_eq(const u8 *a, const u8 *b, u32 n) { for (u32 i = 0; i < n; i++) if (a[i] != b[i]) return 0; return 1; }
@@ -234,25 +252,61 @@ static int mp_lm_is(u32 va, const struct mp_site *e, const u8 *bytes)
     return 1;
 }
 
-static void mp_av_put(volatile u8 *av, const struct mp_site *e, const u8 *bytes)
+/* Per-page /dev/mem read with pread64 kernel-view verification. */
+static int av_read_both(i32 fd, u32 off, u32 len, u8 *out)
 {
-    for (u32 k = 0; k < e->len; k++) av[e->off - MP_AV_FIRST + k] = bytes[k];
+    if (len == 0 || len > sizeof kv_buf) return 0;
+    u32 phys = AVCAM_PHYS + off;
+    u32 pg = phys & ~0xfffU;
+    u32 lead = phys - pg;
+    u32 maplen = (lead + len + 0xfffU) & ~0xfffU;
+    i32 m = sys_mmap_rw(fd, maplen, pg);
+    if (m == -1) return 0;
+    const volatile u8 *p = (const volatile u8 *)m + lead;
+    for (u32 k = 0; k < len; k++) out[k] = p[k];
+    sys_munmap((void *)m, maplen);
+    if (!mp_kview(fd, phys, kv_buf, len) || !mp_eq(out, kv_buf, len)) return 0;
+    return 1;
 }
 
-static int mp_av_is(const volatile u8 *av, i32 fd, const struct mp_site *e, const u8 *bytes)
+/* Per-page /dev/mem write followed by mmap + pread64 readback verification. */
+static int av_write_both(i32 fd, u32 off, u32 len, const u8 *bytes)
 {
-    u8 kv[16];
-    for (u32 k = 0; k < e->len; k++) if (av[e->off - MP_AV_FIRST + k] != bytes[k]) return 0;
-    return mp_kview(fd, AVCAM_PHYS + e->off, kv, e->len) && mp_eq(kv, bytes, e->len);
+    if (len == 0 || len > sizeof kv_buf) return 0;
+    u32 phys = AVCAM_PHYS + off;
+    u32 pg = phys & ~0xfffU;
+    u32 lead = phys - pg;
+    u32 maplen = (lead + len + 0xfffU) & ~0xfffU;
+    i32 m = sys_mmap_rw(fd, maplen, pg);
+    if (m == -1) return 0;
+    volatile u8 *p = (volatile u8 *)m + lead;
+    for (u32 k = 0; k < len; k++) p[k] = bytes[k];
+    for (u32 k = 0; k < len; k++) {
+        if (p[k] != bytes[k]) {
+            sys_munmap((void *)m, maplen);
+            return 0;
+        }
+    }
+    sys_munmap((void *)m, maplen);
+    if (!mp_kview(fd, phys, kv_buf, len) || !mp_eq(kv_buf, bytes, len)) return 0;
+    return 1;
 }
 
 static void run(void)
 {
-    i32 rfd = sys_open(RESULT_PATH, F_NEW, 0600);
-    if (rfd < 0) return;
+    const char *used_path = RESULT_PATH_PRIMARY;
+    i32 rfd = sys_open(RESULT_PATH_PRIMARY, F_NEW, 0600);
+    if (rfd == EEXIST_NEG) return;
+    if (rfd < 0) {
+        used_path = RESULT_PATH_FALLBACK;
+        rfd = sys_open(RESULT_PATH_FALLBACK, F_NEW, 0600);
+        if (rfd < 0) return;
+    }
     out_fd = rfd;
 
-    puts_("readcheck 1 level "); putnum(STEP_NUM); puts_("\neuid "); putnum(sys_geteuid()); puts_("\n");
+    puts_("readcheck 1 level "); putnum(STEP_NUM);
+    puts_("\neuid "); putnum(sys_geteuid());
+    puts_("\nresult_path "); puts_(used_path); puts_("\n");
     puts_("== level "); putnum(STEP_NUM); puts_(": " MP_VERB " the main-processor sites of " MP_DESIGN "\n");
 
     maps_len = read_all("/proc/self/maps", maps, sizeof maps);
@@ -264,26 +318,26 @@ static void run(void)
 
     i32 fd = sys_open("/dev/mem", F_RDWR, 0);
     if (fd < 0) { puts_("!! /dev/mem open failed "); putnum(fd); puts_("; nothing is written\n"); goto finish; }
-    i32 m = sys_mmap_rw(fd, MP_AV_BYTES, AVCAM_PHYS + MP_AV_FIRST);
-    if (m == -1) { puts_("!! mmap of av-cam.bin tables failed; nothing is written\n"); sys_close(fd); goto finish; }
     i32 pm = sys_open("/proc/self/mem", F_RDWR, 0);
-    if (pm < 0) { puts_("!! /proc/self/mem open failed "); putnum(pm); puts_("; nothing is written\n"); sys_munmap((void *)m, MP_AV_BYTES); sys_close(fd); goto finish; }
+    if (pm < 0) { puts_("!! /proc/self/mem open failed "); putnum(pm); puts_("; nothing is written\n"); sys_close(fd); goto finish; }
 
-    volatile u8 *av = (volatile u8 *)m;
     u32 n_av = sizeof mp_av / sizeof mp_av[0];
     u32 n_lm = sizeof mp_lm / sizeof mp_lm[0];
     u32 n_todo = 0;
     int ok = 1;
 
+    u8 hdr[16];
+    if (!av_read_both(fd, 0U, sizeof hdr, hdr) || !mp_eq(hdr, LIROHDR_BYTES, sizeof hdr)) {
+        puts_("!! av lirohdr mismatch at "); mp_putx(AVCAM_PHYS); puts_("; nothing is written\n");
+        ok = 0;
+    }
+
     for (u32 i = 0; i < n_av && ok; i++) {
         const struct mp_site *e = &mp_av[i];
-        u8 got[16], kv[16];
+        u8 got[16];
         mp_do_av[i] = 0;
-        if (e->len > 16 || e->off < MP_AV_FIRST || e->off + e->len > MP_AV_FIRST + MP_AV_BYTES) {
-            ok = mp_refuse("av", e, "lies outside the mapped range"); break;
-        }
-        for (u32 k = 0; k < e->len; k++) got[k] = av[e->off - MP_AV_FIRST + k];
-        if (!mp_kview(fd, AVCAM_PHYS + e->off, kv, e->len) || !mp_eq(kv, got, e->len)) {
+        if (e->len > 16U) { ok = mp_refuse("av", e, "invalid length"); break; }
+        if (!av_read_both(fd, e->off, e->len, got)) {
             ok = mp_refuse("av", e, "kernel view differs from mapping"); break;
         }
         if (!e->kind) {
@@ -303,7 +357,7 @@ static void run(void)
         u32 va = mapped_at("/libmpr.so", e->off);
         u32 va_end = mapped_at("/libmpr.so", e->off + e->len - 1);
         lm_vas[i] = va;
-        if (e->len > 16 || !va || !va_end || va_end != va + e->len - 1) {
+        if (e->len > 16U || !va || !va_end || va_end != va + e->len - 1) {
             ok = mp_refuse("lm", e, "not mapped cleanly in /proc/self/maps"); break;
         }
         const volatile u8 *p = (const volatile u8 *)va;
@@ -329,9 +383,11 @@ static void run(void)
         const struct mp_site *e = &mp_av[i];
         if (mp_do_av[i] != 1) continue;
         mp_do_av[i] = 2;
-        mp_av_put(av, e, MP_TO(e));
-        if (mp_av_is(av, fd, e, MP_TO(e))) { mp_where("av", e); puts_(": written and read back\n"); }
-        else { puts_("!! "); mp_where("av", e); puts_(": write not seen in both views\n"); failed = 1; }
+        if (av_write_both(fd, e->off, e->len, MP_TO(e))) {
+            mp_where("av", e); puts_(": written and read back\n");
+        } else {
+            puts_("!! "); mp_where("av", e); puts_(": write not seen in both views\n"); failed = 1;
+        }
     }
     for (u32 i = 0; i < n_lm && !failed; i++) {
         const struct mp_site *e = &mp_lm[i];
@@ -346,26 +402,27 @@ static void run(void)
         goto cleanup;
     }
 
-    for (u32 i = 0; i < n_lm; i++) {
+    for (i32 i = (i32)n_lm - 1; i >= 0; i--) {
         const struct mp_site *e = &mp_lm[i];
         if (mp_do_lm[i] != 2) continue;
         mp_lm_put(pm, lm_vas[i], MP_FROM(e), e->len);
         if (mp_lm_is(lm_vas[i], e, MP_FROM(e))) { puts_("undo "); mp_where("lm", e); puts_(": put back\n"); }
         else { puts_("!! undo "); mp_where("lm", e); puts_(": NOT put back\n"); undo_bad = 1; }
     }
-    for (u32 i = 0; i < n_av; i++) {
+    for (i32 i = (i32)n_av - 1; i >= 0; i--) {
         const struct mp_site *e = &mp_av[i];
         if (mp_do_av[i] != 2) continue;
-        mp_av_put(av, e, MP_FROM(e));
-        if (mp_av_is(av, fd, e, MP_FROM(e))) { puts_("undo "); mp_where("av", e); puts_(": put back\n"); }
-        else { puts_("!! undo "); mp_where("av", e); puts_(": NOT put back\n"); undo_bad = 1; }
+        if (av_write_both(fd, e->off, e->len, MP_FROM(e))) {
+            puts_("undo "); mp_where("av", e); puts_(": put back\n");
+        } else {
+            puts_("!! undo "); mp_where("av", e); puts_(": NOT put back\n"); undo_bad = 1;
+        }
     }
     puts_(undo_bad ? "!! UNDO INCOMPLETE: memory may be partly changed; cold boot the camera\n"
                    : "NOT DONE: a step failed; every site touched was put back\n");
 
 cleanup:
     sys_close(pm);
-    sys_munmap((void *)m, MP_AV_BYTES);
     sys_close(fd);
 finish:
     puts_("== done, bytes written before this line: "); putnum((i32)out_total); puts_("\n");

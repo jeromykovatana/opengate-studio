@@ -1343,7 +1343,23 @@ def _run_write_flow_impl(
                 exit_code=1,
             )
 
-        if body_id in ("a7c_203", "zve10_203"):
+        if body_id == "a7c_203":
+            say(
+                "DFE-matched 3:2 open gate (L5) active (NTSC 24p/23.98p & PAL 25p; squeezed 6000x4000 inside 3840x2160 container — de-squeeze 1.185x vertically in post)."
+            )
+            opt_notes: list[str] = []
+            if "dfe_diag_guard" in active_packs:
+                opt_notes.append("dfe_diag_guard (S1: norestart + dfelog)")
+            if "movie_nr_off" in active_packs:
+                opt_notes.append("movie_nr_off (M1: Movie Y/C NR disabled)")
+            if "scinetone_gamma" in active_packs:
+                opt_notes.append("scinetone_gamma (C1: PP Cine1 slot uses S-Cinetone gamma)")
+            if "raster_2560" in active_packs:
+                opt_notes.append("experimental raster_2560 (L16/L19: 3840x2560 raster + squeezed fallback; 30p/S&Q untested)")
+            else:
+                opt_notes.append("optional packs available: dfe_diag_guard (S1), movie_nr_off (M1), scinetone_gamma (C1), experimental raster_2560 (L16/L19)")
+            say("Active/available a7C options: " + "; ".join(opt_notes) + ".")
+        elif body_id == "zve10_203":
             if "raster_2560" in active_packs:
                 say("Record in XAVC S 4K 24p (23.98p) 100M while applied (experimental 3840x2560 3:2 raster + squeezed fallback; 30p/S&Q untested).")
             else:

@@ -10,6 +10,8 @@ WRITE_C="$STUDIO_ROOT/src/common/cxd90045_write.c"
 
 if [[ -n "${ZIG_PY:-}" ]]; then
   PY="$ZIG_PY"
+elif [[ -n "${ZIG_PYTHON:-}" ]]; then
+  PY="$ZIG_PYTHON"
 elif [[ -x "$STUDIO_ROOT/.venv/bin/python" ]]; then
   PY="$STUDIO_ROOT/.venv/bin/python"
 else
@@ -18,32 +20,42 @@ fi
 
 mkdir -p "$KIT_DIR"
 if [[ "${SKIP_GEN:-0}" != "1" ]]; then
-  "$PY" -B "$SRC_DIR/gen_zve10_packs.py"
+  PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$SRC_DIR/gen_zve10_packs.py"
 fi
 
-CC=(
-  "$PY" -m ziglang cc
-  -target arm-linux-gnueabi -mcpu=cortex_a9 -marm -mfloat-abi=soft
-  -std=gnu11 -O1 -Wall -Wextra -Werror
+# Note: keep .comment (no -fno-ident) so clean-room / reproducible build checks retain the clang 18.1.6 marker.
+CC_BASE=(
+  "$PY" -B -m ziglang cc
+  -target arm-linux-gnueabi -mcpu=cortex_a5-neon-vfp2-vfp3-vfp4 -marm -mno-unaligned-access
+  -std=gnu11 -Wall -Wextra -Werror
   -fPIC -fvisibility=hidden -shared -nostdlib -ffreestanding
   -fno-stack-protector -fno-builtin -fno-unwind-tables -fno-asynchronous-unwind-tables
-  -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -g0 -s -Wl,-z,max-page-size=4096
+  -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -Wl,--build-id=none -g0 -s -Wl,-z,max-page-size=4096
 )
 
-"${CC[@]}" -I "$SRC_DIR" -DDUMP=0 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DDUMP=0 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
   "$READ_C" -o "$KIT_DIR/libJit_zve10_check.so"
-"${CC[@]}" -I "$SRC_DIR" -DDUMP=1 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
+"${CC_BASE[@]}" -Os -I "$SRC_DIR" -DDUMP=1 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
   "$READ_C" -o "$KIT_DIR/libJit_zve10_dump.so"
 
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogsq_zve10_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L5.so"
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogsq_zve10_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L6.so"
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 '-DMP_H="expected_mp_outsz2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L16.so"
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 '-DMP_H="expected_mp_outsz2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L17.so"
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L19.so"
-"${CC[@]}" -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L20.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogsq_zve10_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L5.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogsq_zve10_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L6.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 '-DMP_H="expected_mp_outsz2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L16.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 '-DMP_H="expected_mp_outsz2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L17.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L19.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L20.so"
+
+# Assert every .so fits within one Jiritsu upload packet (<= 65,520 bytes)
+for so in "$KIT_DIR"/libJit_zve10_*.so; do
+  sz=$(wc -c < "$so" | tr -d ' ')
+  if [[ "$sz" -gt 65520 ]]; then
+    echo "ERROR: $so size $sz exceeds 65520-byte packet cap" >&2
+    exit 1
+  fi
+done
 
 if [[ "${SKIP_EMIT_MANIFEST:-0}" != "1" ]]; then
-  "$PY" - "$KIT_DIR" <<'PYEOF'
+  PYTHONDONTWRITEBYTECODE=1 "$PY" -B - "$KIT_DIR" <<'PYEOF'
 import hashlib, json, sys
 from pathlib import Path
 
@@ -51,6 +63,7 @@ kit = Path(sys.argv[1])
 def meta(fname, level, summary):
     p = kit / fname
     raw = p.read_bytes()
+    assert len(raw) <= 65520, f"{fname} size {len(raw)} > 65520"
     return {
         "file": fname,
         "sha256": hashlib.sha256(raw).hexdigest(),
@@ -74,8 +87,8 @@ man = {
         "size": dev.stat().st_size,
     },
     "readonly": {
-        "check": meta("libJit_zve10_check.so", 101, "Coherent read-only preflight check (zve10read_v1: 45 av + 40 lm sites)"),
-        "dump": meta("libJit_zve10_dump.so", 102, "Coherent read-only diagnostic dump + DDR pages (zve10read_v1)"),
+        "check": meta("libJit_zve10_check.so", 101, "Coherent read-only preflight check (zve10read_v2: 45 av + 40 lm sites)"),
+        "dump": meta("libJit_zve10_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog pages (zve10read_v2)"),
     },
     "packs": {
         "core_open_gate": {

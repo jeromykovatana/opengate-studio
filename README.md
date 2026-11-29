@@ -6,7 +6,7 @@
 
 <h1>OpenGate Studio</h1>
 
-<p><strong>Unlock 3:2 Open Gate (3840×2560) in volatile camera RAM for Sony FX3, a7S III, and ZV-E1 — with fail-closed preflight binding, native 3:2 MP4 container patches, and Sony <code>rtmd</code> gyro track preservation.</strong></p>
+<p><strong>Enable 3:2 Open Gate (3840×2560) in volatile camera RAM for Sony FX3, a7S III, and ZV-E1 — with fail-closed preflight binding, native 3:2 MP4 container headers, and Sony <code>rtmd</code> gyro track preservation.</strong></p>
 
 <p>
   <a href="https://github.com/jeromykovatana/opengate-studio/releases"><img src="https://img.shields.io/github/v/release/jeromykovatana/opengate-studio?include_prereleases&label=release&color=0ea5e9" alt="Latest Release"></a>
@@ -43,7 +43,7 @@
 
 ## Why OpenGate Studio?
 
-Sony's 12.1MP full-frame sensor (`IMX510` + `CXD90057` BIONZ XR) physically reads out 3:2 rows, yet stock firmware crops the frame vertically to 16:9 (`3840×2160`) before encoding. **OpenGate Studio** (`v0.3.1-alpha` 1-Click Express release) unlocks the full **3:2 (`3840×2560`)** sensor height—alongside native 3:2 MP4 headers that preserve Sony's `rtmd` gyro track, plus experimental HDMI/high-bitrate/All-Intra packs—via a 1-click macOS SwiftUI app, an Android USB-OTG field companion APK, and a clean-room Python CLI.
+Sony's 12.1MP full-frame sensor (`IMX510` + `CXD90057` BIONZ XR) physically reads out 3:2 rows, yet stock firmware crops the frame vertically to 16:9 (`3840×2160`) before encoding. **OpenGate Studio** (`v0.3.1-alpha` 1-Click Express release) enables the full **3:2 (`3840×2560`)** sensor height—alongside native 3:2 MP4 headers that preserve Sony's `rtmd` gyro track, plus experimental HDMI/high-bitrate/All-Intra packs—via a 1-click macOS SwiftUI app, an Android USB-OTG field companion APK, and a clean-room Python CLI.
 
 <div align="center">
   <img src="assets/open-gate-framing.png" alt="3:2 Open Gate 3840x2560 vs Stock 16:9 3840x2160 Sensor Geometry" width="100%">
@@ -77,7 +77,7 @@ All 93 `.so` helper binaries across 5 bodies in `kits/` are compiled reproducibl
 | **Sony ZV-E1** | `ZV-E1` | **`2.02`** | `zve1_202` | `32000_08.2025101101` | 27 `.so` | Bytes + Emu ✅ · `23.98p` + SteadyShot HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
 | **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 25 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
 | **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 25 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
-| **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 8 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
+| **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 14 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 | **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 8 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 
 ### Granular Evidence Summary (Generated from [`docs/support_matrix.json`](docs/support_matrix.json))
@@ -122,7 +122,7 @@ _Legend: ✅ Verified · 🟡 Partial (upstream/architectural evidence; full Stu
 
 Pick **Safe Daily 3:2 (Recommended)** for the smallest volatile RAM footprint, or toggle optional **Experimental** packs below. Each pack is checked for zero cross-pack guard collisions:
 
-| Pack | Tier | What It Unlocks | Steps | Availability |
+| Pack | Tier | Capability | Steps | Availability |
 |---|---|---|---|---|
 | `core_open_gate` | **Required** | Full-height `3840×2560` 3:2 dual NTSC (`0x8c0`) + PAL (`0x820`) `MULTI_REC` readout & output size (`23.98p` HW core; `25p`/`29.97p`, plus `dmmwb` raw buffer resize on ZV-E1) | `L13` *(ZV)* · `L5` · `L16` | ZV-E1, a7S III, FX3 |
 | `mp4_3x2` | **Recommended** | Native `3840×2560` MP4 `tkhd`/`stsd`/`VPRF` height, codec level preservation, NRT XML `16:9` suppression, and playback table (`149 av-cam + 12 libmpr`; falls back to `L19`/`L20`) | `V19` / `V20` | ZV-E1, a7S III, FX3 |
@@ -140,7 +140,7 @@ Pick **Safe Daily 3:2 (Recommended)** for the smallest volatile RAM footprint, o
 
 Requires **macOS 14+** (tested through macOS 27) and **Python 3.9+** (Apple Silicon `arm64` prebuilt bundle on [Releases](https://github.com/jeromykovatana/opengate-studio/releases); Xcode CLT / `swift` optional if rebuilding from source). **No Homebrew `libusb` or Windows Zadig driver needed.**
 
-1. **Download & Open:** Download `Sony-OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip` from **[GitHub Releases](https://github.com/jeromykovatana/opengate-studio/releases)**, or clone and run `./setup_and_open_mac.command`.
+1. **Download & Open:** Download `OpenGate-Studio-v0.3.1-alpha-macos-arm64.zip` from **[GitHub Releases](https://github.com/jeromykovatana/opengate-studio/releases)**, or clone and run `./setup_and_open_mac.command`.
 2. **One-Time Camera Menu Prep:** Set `USB Connection = Mass Storage`, `Power Save Start Time = Off` & `Power Save by Monitor = Off` (so sleep never resets volatile RAM back to `16:9`), and Movie mode to `24p` (`23.98p`), `25p` (PAL), or `30p` (`29.97p`).
 3. **1-Click Express Apply (~10s, 0 Cable Replugs):**
    - Pull the battery `>= 10s`, power **ON** in **Stills** mode, and plug in USB-C (`OpenGate Studio.app` live auto-detects your camera via `IOKit`).
@@ -233,7 +233,7 @@ flowchart LR
 <details>
 <summary><strong>Can this brick my camera or void my warranty?</strong></summary>
 
-Every patch targets **volatile camera RAM only** (`persistent_writes: false`) via `/tmp/jiritsu/`. Nothing is written to `nflasha*` eMMC flash partitions, bootloaders, or persistent `BK4` settings. Pulling the battery for 10+ seconds wipes RAM and restores 100% factory state. Still, running volatile RAM modifications over Sony USB service mode is experimental and provided **AS-IS under GPL-3.0** without warranty—always run the read-only preflight check first and keep the battery charged.
+Every patch targets **volatile camera RAM only** (`persistent_writes: false`) via `/tmp/jiritsu/`. Nothing is written to `nflasha*` eMMC flash partitions, bootloaders, or persistent `BK4` settings, and no firmware files are modified or flashed. Pulling the battery for 10+ seconds clears volatile RAM and restores factory state. **However, entering USB service mode is not authorized by Sony, is performed solely at your own risk, and may affect Sony's manufacturer warranty coverage.** This software is provided **AS-IS under GPL-3.0-or-later without warranty or liability of any kind**—always run the read-only preflight check first, keep the battery charged, and validate on non-critical shoots before production use.
 
 </details>
 
@@ -269,7 +269,7 @@ No. Leave a normal formatted SD or CFexpress card in **Slot 1** only so the came
 <summary><strong>What about Sony a7 IV, Windows, or Linux?</strong></summary>
 
 - **Sony a7 IV (`6.02`):** Use [ArcaneLantern/a7iv-open-gate-test](https://github.com/ArcaneLantern/a7iv-open-gate-test) for `3840×2560` and `5760×3840` RAM patches; `cli/bionz_clip_check.py` already inspects a7 IV open-gate clips.
-- **Windows & Linux:** The pure-Python CLI (`cli/studio_cli.py`, `cli/studio_step_run.py`, `cli/studio_live_apply.py`) and vendored `transport/` work across Python 3 platforms (Windows requires `libusb-win32` via Zadig). The SwiftUI app targets macOS 14+.
+- **Windows & Linux:** The pure-Python CLI (`cli/studio_cli.py`, `cli/studio_step_run.py`, `cli/studio_live_apply.py`) and vendored `transport/` work across Python 3 platforms (Windows requires Zadig drivers: `libusb-win32` or `WinUSB` for Mass Storage `054C:0D95`, and **`WinUSB`** for Service Mode `054C:0336`). The SwiftUI app targets macOS 14+.
 
 </details>
 
@@ -283,7 +283,7 @@ No. Leave a normal formatted SD or CFexpress card in **Slot 1** only so the came
 </details>
 
 <details>
-<summary><strong>Does this unlock paid Sony licenses like Custom Grid Lines, C2PA, or paid DCI 4K/120p?</strong></summary>
+<summary><strong>Does this touch paid Sony licenses like Custom Grid Lines, C2PA, or paid DCI 4K/120p?</strong></summary>
 
 **Never.** Paid Sony license/DRM checks (`CUSTOM_GRID`, `C2PA`, `DIGITAL_SIGNATURE`, paid regional `DCI4K_24P`/`4K120P`) are strictly excluded by policy.
 
@@ -303,13 +303,18 @@ No. Leave a normal formatted SD or CFexpress card in **Slot 1** only so the came
 
 ---
 
-## Credits & License
+## Credits, License & Legal
 
 - **Original Open-Gate Research & Volatile RAM Loader:** [ArcaneLantern](https://github.com/ArcaneLantern) (`a7iv-open-gate-test`, `a7siii-open-gate-test`, `fx3-open-gate-test`, `zve1-open-gate-test`)
 - **Sony USB Service Protocol Tooling:** [ma1co/Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored MIT components in `transport/third_party/sony-pmca-re`)
-- **License:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [LICENSE](LICENSE).
+- **License & Notices:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<sub>*OpenGate Studio is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Sony Group Corporation. Sony, Alpha, BIONZ XR, FX3, a7S III, ZV-E1, and XAVC are trademarks of their respective owners.*</sub>
+## Legal, Trademarks & Non-Affiliation
+
+- **Independent Project:** OpenGate Studio is an independent open-source project and is **not affiliated with, endorsed by, sponsored by, or authorized by Sony Group Corporation**.
+- **Nominative Fair Use:** `Sony`, `Alpha`, `Cinema Line`, `ILCE`, `ILME`, `FX3`, `FX3A`, `a7S`, `a7C`, `a7 IV`, `ZV-E1`, `ZV-E10`, `BIONZ XR`, `XAVC`, and `Catalyst Browse` are trademarks or registered trademarks of Sony Group Corporation, used solely to identify compatible hardware.
+- **No Firmware Redistribution / Volatile RAM Only:** Zero Sony firmware binaries, `.DAT` updaters, `.bin`/`.elf` dumps, or decryption keys are included in or distributed by this project.
+- **No Warranty & Assumption of Risk:** Provided **AS-IS** without warranty of any kind. Users assume all hardware, warranty, and production risks.
 
 <div align="center">
   <br>

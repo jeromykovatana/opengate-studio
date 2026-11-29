@@ -1,0 +1,889 @@
+#!/usr/bin/env python3
+"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v2."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = REPO_ROOT.parent
+CLI_DIR = REPO_ROOT / "cli"
+CT1_DIR = REPO_ROOT / "transport" / "camera_tests" / "CT1_usb_first_contact"
+CT6_DIR = REPO_ROOT / "transport" / "camera_tests" / "CT6_memory_read_check"
+
+for _p in (CLI_DIR, CT1_DIR, CT6_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+import ct1_common as c  # noqa: E402
+import ct6_level1_run as R  # noqa: E402
+import studio_cli  # noqa: E402
+import studio_step_run as ssr  # noqa: E402
+
+STUDIO_CLI = CLI_DIR / "studio_cli.py"
+KIT_DIR = REPO_ROOT / "kits" / "a7c_203"
+FW_DIR = Path(os.environ.get("SONY_A7C_FW_DIR", str(WORKSPACE_ROOT / "firmwares" / "a7c" / "ghidra_targets")))
+
+LIB_MAX = 65520
+EXPECTED_HELPERS = (
+    "libJit_a7c_check.so",
+    "libJit_a7c_dump.so",
+    "libJit_a7c_S1.so",
+    "libJit_a7c_S2.so",
+    "libJit_a7c_L5.so",
+    "libJit_a7c_L6.so",
+    "libJit_a7c_M1.so",
+    "libJit_a7c_M2.so",
+    "libJit_a7c_C1.so",
+    "libJit_a7c_C2.so",
+    "libJit_a7c_L16.so",
+    "libJit_a7c_L17.so",
+    "libJit_a7c_L19.so",
+    "libJit_a7c_L20.so",
+)
+
+MPR_BASE = 0x40000000
+SEN_BASE = 0x41000000
+JIT_BASE = 0x42000000
+LOW_DDR_MAP = 0x5F000000
+DDR_PHYS = 0x035C6000
+DDR_MAP = 0x60000000
+AV_LOW_PHYS = 0x03500000
+
+T14_OFF = 0xCCA514
+T14_STRIDE = 0x78
+T14_HMAX_OFF = 8
+
+
+def _run_cli(*args: str) -> tuple[int, dict[str, Any]]:
+    proc = subprocess.run(
+        [sys.executable, "-B", str(STUDIO_CLI), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf8",
+    )
+    data = json.loads(proc.stdout) if proc.stdout.strip() else {}
+    return proc.returncode, data
+
+
+def _parse_elf32_arm(blob: bytes) -> dict[str, Any]:
+    if len(blob) < 52 or blob[:4] != b"\x7fELF":
+        raise AssertionError("Not an ELF binary")
+    ei_class, ei_data = blob[4], blob[5]
+    if ei_class != 1 or ei_data != 1:
+        raise AssertionError(f"Expected ELF32 LSB, got class={ei_class} data={ei_data}")
+    e_type, e_machine = struct.unpack_from("<HH", blob, 16)
+    if e_type != 3 or e_machine != 40:
+        raise AssertionError(f"Expected ET_DYN(3)/EM_ARM(40), got type={e_type} machine={e_machine}")
+
+    e_phoff, e_shoff = struct.unpack_from("<II", blob, 28)
+    e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHHHH", blob, 42)
+
+    exec_segments: list[tuple[int, int, int, int]] = []
+    pt_loads: list[tuple[int, int, int, int]] = []
+    dyn_entries: dict[int, int] = {}
+    for idx in range(e_phnum):
+        off = e_phoff + idx * e_phentsize
+        p_type, p_off, p_va, _p_pa, p_filesz, p_memsz, p_flags, _p_align = struct.unpack_from("<8I", blob, off)
+        if p_type == 1:  # PT_LOAD
+            pt_loads.append((p_off, p_va, p_filesz, p_memsz))
+            if p_flags & 1:  # PF_X
+                exec_segments.append((p_off, p_va, p_filesz, p_memsz))
+        elif p_type == 2:  # PT_DYNAMIC
+            for j in range(0, p_filesz, 8):
+                tag, val = struct.unpack_from("<ii", blob, p_off + j)
+                if tag == 0:
+                    break
+                dyn_entries[tag] = val
+
+    sections: list[tuple[int, int, int, int, int, int, int, int, int, int]] = []
+    for idx in range(e_shnum):
+        off = e_shoff + idx * e_shentsize
+        sections.append(struct.unpack_from("<10I", blob, off))
+
+    shstr = b""
+    if 0 <= e_shstrndx < len(sections):
+        sh = sections[e_shstrndx]
+        shstr = blob[sh[4] : sh[4] + sh[5]]
+
+    undef_syms: list[str] = []
+    exec_sections: list[tuple[str, int, int, int]] = []
+    for sh in sections:
+        sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, _info, _align, sh_entsize = sh
+        end_null = shstr.find(b"\x00", sh_name)
+        name = shstr[sh_name : end_null if end_null != -1 else len(shstr)].decode("utf8", "replace")
+        if sh_flags & 4:  # SHF_EXECINSTR
+            exec_sections.append((name, sh_offset, sh_addr, sh_size))
+        if sh_type == 11:  # SHT_DYNSYM
+            str_sh = sections[sh_link]
+            strtab = blob[str_sh[4] : str_sh[4] + str_sh[5]]
+            entsize = sh_entsize or 16
+            for sym_idx in range(sh_size // entsize):
+                st_name, _st_val, _st_sz, _st_info, _st_other, st_shndx = struct.unpack_from(
+                    "<IIIBBH", blob, sh_offset + sym_idx * entsize
+                )
+                if sym_idx == 0 and st_name == 0:
+                    continue
+                s_end = strtab.find(b"\x00", st_name)
+                sym_name = strtab[st_name : s_end if s_end != -1 else len(strtab)].decode("utf8", "replace")
+                if st_shndx == 0:
+                    undef_syms.append(sym_name)
+
+    return {
+        "pt_loads": pt_loads,
+        "exec_segments": exec_segments,
+        "exec_sections": exec_sections,
+        "dyn_entries": dyn_entries,
+        "undef_syms": undef_syms,
+    }
+
+
+def _init_a7c_runtime_bss(avcam: bytearray, tv_mode: str) -> None:
+    """Initialize runtime-populated T14 and camera-core .bss tables for offline Unicorn emulation."""
+    if tv_mode == "ntsc":
+        h28, h27 = 525, 1
+    elif tv_mode == "pal":
+        h28, h27 = 1, 525
+    elif tv_mode == "invalid_neither":
+        h28, h27 = 1, 1
+    elif tv_mode == "invalid_both":
+        h28, h27 = 525, 525
+    else:
+        raise ValueError(f"Unknown tv_mode: {tv_mode!r}")
+
+    struct.pack_into("<I", avcam, T14_OFF + 28 * T14_STRIDE + T14_HMAX_OFF, h28)
+    struct.pack_into("<I", avcam, T14_OFF + 27 * T14_STRIDE + T14_HMAX_OFF, h27)
+
+    # Simulate live liro ft_backup mutation at 0x00d8..0x041c observed in hardware klog (635c60d8-635c641c).
+    avcam[0xD8:0x41C] = bytes(((i * 37 + 0x5A) & 0xFF) for i in range(0x41C - 0xD8))
+
+    # Stock PAL runtime state
+    struct.pack_into("<I", avcam, 0xCCB20C, 3376)
+    struct.pack_into("<II", avcam, 0xCCB224, 823, 1718)
+    avcam[0xCCC050] = 0x26
+    struct.pack_into("<H", avcam, 0xEFCCBC, 6308)
+    struct.pack_into("<H", avcam, 0xEFCCC6, 6308)
+
+    # Stock NTSC runtime state
+    struct.pack_into("<I", avcam, 0xCCB284, 3376)
+    struct.pack_into("<II", avcam, 0xCCB29C, 836, 1718)
+    avcam[0xCCC080] = 0x26
+    struct.pack_into("<H", avcam, 0xEFCCD0, 6302)
+    struct.pack_into("<H", avcam, 0xEFCCDA, 6302)
+
+
+class TestA7cV2BinaryGate(unittest.TestCase):
+    def test_manifest_elf32_and_zero_fp_simd_disassembly(self) -> None:
+        from capstone import CS_ARCH_ARM, CS_MODE_ARM, Cs
+        import capstone.arm_const as ac
+
+        man = json.loads((KIT_DIR / "manifest.json").read_text(encoding="utf8"))
+        self.assertIs(man["persistent_writes"], False)
+        self.assertEqual(man["body_id"], "a7c_203")
+        self.assertEqual(man["firmware"], "2.03")
+
+        disk_sos = sorted(p.name for p in KIT_DIR.glob("*.so"))
+        self.assertEqual(disk_sos, sorted(EXPECTED_HELPERS))
+
+        entries: list[tuple[str, dict[str, Any]]] = list(man["readonly"].items()) + list(man["steps"].items())
+        self.assertEqual(sorted(v["file"] for _, v in entries), sorted(EXPECTED_HELPERS))
+
+        cs = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+        cs.detail = True
+        cs.skipdata = True
+        fp_groups = {
+            getattr(ac, name)
+            for name in (
+                "ARM_GRP_VFP2",
+                "ARM_GRP_VFP3",
+                "ARM_GRP_VFP4",
+                "ARM_GRP_NEON",
+                "ARM_GRP_DPVFP",
+                "ARM_GRP_FPVMLX",
+                "ARM_GRP_FPARMV8",
+            )
+            if hasattr(ac, name)
+        }
+        fp_prefixes = ("v", "fld", "fst", "fcp", "fmd", "fmr")
+
+        for step_id, entry in entries:
+            so_path = KIT_DIR / entry["file"]
+            blob = so_path.read_bytes()
+            self.assertLessEqual(len(blob), LIB_MAX, f"{step_id}: {entry['file']} exceeds {LIB_MAX} bytes")
+            self.assertEqual(len(blob), entry["size"], f"{step_id}: size mismatch")
+            self.assertEqual(hashlib.sha256(blob).hexdigest(), entry["sha256"], f"{step_id}: sha256 mismatch")
+
+            elf = _parse_elf32_arm(blob)
+            self.assertEqual(elf["undef_syms"], [], f"{step_id}: unexpected undefined symbols {elf['undef_syms']}")
+            self.assertGreater(len(elf["exec_segments"]), 0, f"{step_id}: missing executable PT_LOAD segment")
+
+            for p_off, p_va, p_filesz, _p_memsz in elf["exec_segments"]:
+                insns = list(cs.disasm(blob[p_off : p_off + p_filesz], p_va))
+                self.assertGreater(len(insns), 0, f"{step_id}: no instructions decoded in executable PT_LOAD")
+                for ins in insns:
+                    if ins.mnemonic == ".byte":
+                        continue
+                    bad_grp = set(ins.groups) & fp_groups
+                    self.assertFalse(
+                        bad_grp or ins.mnemonic.startswith(fp_prefixes),
+                        f"{step_id}: forbidden FP/SIMD insn {ins.mnemonic} {ins.op_str} @ {ins.address:#x}",
+                    )
+
+
+class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not (FW_DIR / "av-cam.bin").is_file() or not (FW_DIR / "libmpr.so").is_file():
+            raise unittest.SkipTest(f"Offline a7C firmware binaries not present at {FW_DIR}")
+        cls.raw_avcam = (FW_DIR / "av-cam.bin").read_bytes()
+        cls.stock_libmpr = (FW_DIR / "libmpr.so").read_bytes()
+        cls.stock_sencore = (FW_DIR / "libsencore.so").read_bytes()
+        cls.stock_jiritsu = (FW_DIR / "libJiritsu.so").read_bytes()
+
+    def _new_state(self, tv_mode: str = "ntsc") -> tuple[bytearray, bytes, bytearray]:
+        avcam = bytearray(self.raw_avcam)
+        _init_a7c_runtime_bss(avcam, tv_mode)
+        return avcam, bytes(avcam), bytearray(self.stock_libmpr)
+
+    def _run_helper_strict_no_vfp(
+        self,
+        so_name: str,
+        avcam: bytearray,
+        libmpr: bytearray,
+        *,
+        result_fallback: bool = False,
+        fail_av_pread_on_write_n: int | None = None,
+        fail_lm_pwrite_n: int | None = None,
+    ) -> str:
+        from unicorn import UC_ARCH_ARM, UC_HOOK_INTR, UC_MODE_ARM, Uc
+        from unicorn.arm_const import (
+            UC_ARM_REG_LR,
+            UC_ARM_REG_R0,
+            UC_ARM_REG_R1,
+            UC_ARM_REG_R2,
+            UC_ARM_REG_R4,
+            UC_ARM_REG_R5,
+            UC_ARM_REG_R7,
+            UC_ARM_REG_SP,
+        )
+
+        blob = (KIT_DIR / so_name).read_bytes()
+        elf = _parse_elf32_arm(blob)
+        dyn = elf["dyn_entries"]
+
+        # Strict No-VFP ARM32 CPU: do NOT enable C1_C0_2 or FPEXC VFP bits.
+        uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        base = 0x10000000
+        max_end = max(p_va + p_memsz for _po, p_va, _pf, p_memsz in elf["pt_loads"])
+        uc.mem_map(base, ((max_end + 0xFFF) & ~0xFFF) + 0x10000)
+        for p_off, p_va, p_filesz, _p_memsz in elf["pt_loads"]:
+            uc.mem_write(base + p_va, blob[p_off : p_off + p_filesz])
+
+        mpr_sz = (len(libmpr) + 0xFFF) & ~0xFFF
+        uc.mem_map(MPR_BASE, mpr_sz)
+        uc.mem_write(MPR_BASE, bytes(libmpr))
+        uc.mem_map(LOW_DDR_MAP, 0x100000)
+        ddr_sz = (len(avcam) + 0x10000 + 0xFFF) & ~0xFFF
+        uc.mem_map(DDR_MAP, ddr_sz)
+        uc.mem_write(DDR_MAP, bytes(avcam))
+
+        if 17 in dyn:  # DT_REL
+            rel_off = base + dyn[17]
+            for j in range(0, dyn[18], 8):  # DT_RELSZ
+                r_off, r_info = struct.unpack("<II", uc.mem_read(rel_off + j, 8))
+                cur, = struct.unpack("<I", uc.mem_read(base + r_off, 4))
+                if (r_info & 0xFF) == 23:  # R_ARM_RELATIVE
+                    uc.mem_write(base + r_off, struct.pack("<I", base + cur))
+
+        init_fn, = struct.unpack("<I", uc.mem_read(base + dyn[25], 4))  # DT_INIT_ARRAY
+        uc.mem_map(0x20000000, 0x20000)
+        uc.reg_write(UC_ARM_REG_SP, 0x2001F000)
+        uc.reg_write(UC_ARM_REG_LR, 0xDEAD0000)
+
+        out = bytearray()
+        maps_txt = (
+            f"{MPR_BASE:08x}-{MPR_BASE + len(self.stock_libmpr):08x} r-xp 00000000 00:00 0 /usr/lib/libmpr.so\n"
+            f"{SEN_BASE:08x}-{SEN_BASE + len(self.stock_sencore):08x} r-xp 00000000 00:00 0 /usr/lib/libsencore.so\n"
+            f"{JIT_BASE:08x}-{JIT_BASE + len(self.stock_jiritsu):08x} r-xp 00000000 00:00 0 /usr/lib/libJiritsu.so\n"
+        ).encode()
+        file_blobs = {
+            "/proc/cmdline": b"console=ttyAMA0 mem=976M@0x02E68000 memrsv=0x1A5E000@0x02E68000\n",
+            "/proc/self/maps": maps_txt,
+            "/usr/lib/libmpr.so": self.stock_libmpr,
+            "/usr/lib/libsencore.so": self.stock_sencore,
+            "/usr/lib/libJiritsu.so": self.stock_jiritsu,
+            "/proc/version": b"Linux version 4.14.0\n",
+            "/proc/iomem": b"",
+            "/proc/mounts": b"",
+            "/proc/modules": b"",
+            "/proc/meminfo": b"",
+            "/proc/self/status": b"",
+        }
+        fds: dict[int, list[Any]] = {}
+        next_fd = [10]
+        rw_mmap_count = [0]
+        lm_pwrite_count = [0]
+        injected_av_fail_done = [False]
+
+        def read_cstr(addr: int) -> str:
+            raw = bytearray()
+            while True:
+                ch = uc.mem_read(addr + len(raw), 1)[0]
+                if ch == 0:
+                    break
+                raw.append(ch)
+            return raw.decode("latin1", "replace")
+
+        def on_intr(emu: Uc, _intno: int, _ud: object) -> None:
+            nr = emu.reg_read(UC_ARM_REG_R7)
+            if nr == 322:  # openat(AT_FDCWD, path, flags, mode)
+                path = read_cstr(emu.reg_read(UC_ARM_REG_R1))
+                fd = next_fd[0]
+                next_fd[0] += 1
+                if path in file_blobs:
+                    fds[fd] = ["MEM", file_blobs[path], 0]
+                elif path == "/dev/mem":
+                    fds[fd] = ["DEVMEM"]
+                elif path == "/proc/self/mem":
+                    fds[fd] = ["PROCMEM"]
+                elif path == "/tmp_network/readcheck_result.txt":
+                    if result_fallback:
+                        emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFE)  # -ENOENT
+                        return
+                    fds[fd] = ["RESULT"]
+                elif path == "/tmp/jiritsu/readcheck_result.txt":
+                    if not result_fallback:
+                        emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFE)  # -ENOENT
+                        return
+                    fds[fd] = ["RESULT"]
+                elif path.startswith(("/sys/", "/log")):
+                    fds[fd] = ["MEM", b"", 0]
+                else:
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFE)
+                    return
+                emu.reg_write(UC_ARM_REG_R0, fd)
+            elif nr == 3:  # read
+                fd = emu.reg_read(UC_ARM_REG_R0)
+                buf = emu.reg_read(UC_ARM_REG_R1)
+                cnt = emu.reg_read(UC_ARM_REG_R2)
+                ent = fds.get(fd)
+                if ent and ent[0] == "MEM":
+                    data, pos = ent[1], ent[2]
+                    chunk = data[pos : pos + cnt]
+                    emu.mem_write(buf, chunk)
+                    ent[2] = pos + len(chunk)
+                    emu.reg_write(UC_ARM_REG_R0, len(chunk))
+                else:
+                    emu.reg_write(UC_ARM_REG_R0, 0)
+            elif nr == 4:  # write
+                fd = emu.reg_read(UC_ARM_REG_R0)
+                buf = emu.reg_read(UC_ARM_REG_R1)
+                cnt = emu.reg_read(UC_ARM_REG_R2)
+                ent = fds.get(fd)
+                if ent and ent[0] == "RESULT":
+                    out.extend(bytes(emu.mem_read(buf, cnt)))
+                emu.reg_write(UC_ARM_REG_R0, cnt)
+            elif nr == 6:  # close
+                emu.reg_write(UC_ARM_REG_R0, 0)
+            elif nr == 180:  # pread64(fd, buf, count, pad, off_lo, off_hi)
+                buf = emu.reg_read(UC_ARM_REG_R1)
+                cnt = emu.reg_read(UC_ARM_REG_R2)
+                phys = emu.reg_read(UC_ARM_REG_R4)
+                off_av = phys - DDR_PHYS
+                if (
+                    fail_av_pread_on_write_n is not None
+                    and not injected_av_fail_done[0]
+                    and rw_mmap_count[0] == fail_av_pread_on_write_n
+                ):
+                    injected_av_fail_done[0] = True
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+                    return
+                if 0 <= off_av <= len(avcam) - cnt:
+                    emu.mem_write(buf, bytes(emu.mem_read(DDR_MAP + off_av, cnt)))
+                    emu.reg_write(UC_ARM_REG_R0, cnt)
+                else:
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+            elif nr == 181:  # pwrite64(fd, buf, count, pad, off_lo, off_hi)
+                lm_pwrite_count[0] += 1
+                if fail_lm_pwrite_n is not None and lm_pwrite_count[0] == fail_lm_pwrite_n:
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+                    return
+                buf = emu.reg_read(UC_ARM_REG_R1)
+                cnt = emu.reg_read(UC_ARM_REG_R2)
+                va = emu.reg_read(UC_ARM_REG_R4)
+                if MPR_BASE <= va < MPR_BASE + len(libmpr):
+                    emu.mem_write(va, bytes(emu.mem_read(buf, cnt)))
+                    emu.reg_write(UC_ARM_REG_R0, cnt)
+                else:
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+            elif nr == 192:  # mmap2
+                prot = emu.reg_read(UC_ARM_REG_R2)
+                pgoff = emu.reg_read(UC_ARM_REG_R5)
+                phys = pgoff << 12
+                if (prot & 2) and (b"checks passed:" in out):  # PROT_WRITE during write phase
+                    rw_mmap_count[0] += 1
+                if DDR_PHYS <= phys < DDR_PHYS + len(avcam):
+                    emu.reg_write(UC_ARM_REG_R0, DDR_MAP + (phys - DDR_PHYS))
+                elif AV_LOW_PHYS <= phys < DDR_PHYS:
+                    emu.reg_write(UC_ARM_REG_R0, LOW_DDR_MAP + (phys - AV_LOW_PHYS))
+                else:
+                    emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+            else:
+                emu.reg_write(UC_ARM_REG_R0, 0)
+
+        uc.hook_add(UC_HOOK_INTR, on_intr)
+        uc.emu_start(init_fn, 0xDEAD0000)
+        libmpr[:] = bytes(uc.mem_read(MPR_BASE, len(libmpr)))
+        avcam[:] = bytes(uc.mem_read(DDR_MAP, len(avcam)))
+        return out.decode("latin1", "replace")
+
+    def test_no_vfp_harness_traps_vfp_instruction(self) -> None:
+        from unicorn import UC_ARCH_ARM, UC_ERR_INSN_INVALID, UC_MODE_ARM, Uc, UcError
+
+        uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        uc.mem_map(0x1000, 0x1000)
+        uc.mem_write(0x1000, b"\x10\x0a\x00\xee\x00\x00\xa0\xe3")  # vmov s0, r0; mov r0, #0
+        with self.assertRaises(UcError) as ctx:
+            uc.emu_start(0x1000, 0x1008)
+        self.assertEqual(ctx.exception.errno, UC_ERR_INSN_INVALID)
+
+    def test_result_path_primary_and_jiritsu_fallback(self) -> None:
+        avcam, stock_avcam, libmpr = self._new_state("ntsc")
+        out_primary = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, result_fallback=False)
+        self.assertIn("result_path /tmp_network/readcheck_result.txt", out_primary)
+        self.assertIn("VERDICT READY (stock preflight)", out_primary)
+        facts_p = ssr.parse_readonly_result("a7c_203", "check", out_primary.encode("utf8"))
+        self.assertTrue(facts_p["s3"]["ready"], facts_p["s3"])
+        self.assertEqual(facts_p["s3"]["state"], "stock")
+
+        out_fallback = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, result_fallback=True)
+        self.assertIn("result_path /tmp/jiritsu/readcheck_result.txt", out_fallback)
+        self.assertIn("VERDICT READY (stock preflight)", out_fallback)
+        facts_f = ssr.parse_readonly_result("a7c_203", "check", out_fallback.encode("utf8"))
+        self.assertTrue(facts_f["s3"]["ready"], facts_f["s3"])
+
+        # L5 & L6 also work via fallback path when /tmp_network returns -ENOENT
+        out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr, result_fallback=True)
+        self.assertIn("result_path /tmp/jiritsu/readcheck_result.txt", out_l5)
+        self.assertIn("DONE: every site holds the target bytes", out_l5)
+        out_l6 = self._run_helper_strict_no_vfp("libJit_a7c_L6.so", avcam, libmpr, result_fallback=True)
+        self.assertIn("result_path /tmp/jiritsu/readcheck_result.txt", out_l6)
+        self.assertIn("DONE: every site holds the target bytes", out_l6)
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+    def test_dump_ntsc_and_pal(self) -> None:
+        for tv_mode, label in (("ntsc", "NTSC (59.94)"), ("pal", "PAL (50)")):
+            avcam, stock_avcam, libmpr = self._new_state(tv_mode)
+            out_dump = self._run_helper_strict_no_vfp("libJit_a7c_dump.so", avcam, libmpr)
+            self.assertIn("a7cread a7cread_v2 dump for ILCE-7C 2.03; read-only", out_dump)
+            self.assertIn(label, out_dump)
+            self.assertIn("ddrpage sensor_geom ", out_dump)
+            self.assertIn("ddrpage dfe_ports ", out_dump)
+            self.assertIn("ddrpage t14_timing ", out_dump)
+            self.assertIn("VERDICT READY (stock preflight)", out_dump)
+            facts = ssr.parse_readonly_result("a7c_203", "dump", out_dump.encode("utf8"))
+            self.assertTrue(facts["s3"]["ready"], facts["s3"])
+            self.assertEqual(bytes(avcam), stock_avcam)
+
+    def test_l5_refuses_when_t14_is_neither_or_both_525(self) -> None:
+        for tv_mode in ("invalid_neither", "invalid_both"):
+            avcam, stock_avcam, libmpr = self._new_state(tv_mode)
+            out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
+            self.assertIn("!! tv system not recognised", out_l5, out_l5)
+            self.assertIn("nothing is written", out_l5, out_l5)
+            parsed = ssr.parse_write_result("L5", "ogdfe_a7c_v3", out_l5.encode("utf8"))
+            self.assertFalse(parsed["s3"]["ok"])
+            self.assertEqual(bytes(avcam), stock_avcam)
+            self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+    def test_l5_l6_ntsc_and_pal_roundtrip_and_isolation(self) -> None:
+        # NTSC (59.94)
+        avcam, stock_avcam, libmpr = self._new_state("ntsc")
+        out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
+        self.assertIn("-> NTSC (59.94)", out_l5)
+        self.assertIn("DONE: every site holds the target bytes", out_l5)
+        # Verify key Test 16 NTSC sites (stock block regs, y0=329, ny=1752) + LnkSGC window-end + PAL untouched
+        self.assertEqual(avcam[0x101E576], 0x30)  # IMX410 reg 0x0012 stock
+        self.assertEqual(avcam[0x101E6F6], 0x04)  # reg 0x002c stock
+        self.assertEqual(avcam[0x101E70E], 0x11)  # reg 0x002e stock
+        self.assertEqual(avcam[0x101F536], 0x49)  # reg 0x0728 (y0=329)
+        self.assertEqual(avcam[0x101F566], 0xD8)  # reg 0x072a (ny=1752)
+        for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
+            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3647)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB29C)[0], 814)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB2A0)[0], 1764)
+        self.assertEqual(avcam[0xCCC080], 0x25)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C56)[0], 813)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB224)[0], 823)  # PAL timing untouched
+        self.assertEqual(avcam[0x376CE6:0x376CE8], bytes.fromhex("10e0"))  # pure-.text norestart branch
+        self.assertEqual(avcam[0xE21982], 0x00)  # CamShadow BKID 0x30072 left completely untouched
+        self.assertEqual(avcam[0xB18242], 0x0F)  # DFELOG_VA
+
+        out_chk = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr)
+        self.assertIn("VERDICT READY (open gate applied)", out_chk)
+        self.assertTrue(ssr.parse_readonly_result("a7c_203", "check", out_chk.encode("utf8"))["s3"]["ready"])
+
+        out_l6 = self._run_helper_strict_no_vfp("libJit_a7c_L6.so", avcam, libmpr)
+        self.assertIn("DONE: every site holds the target bytes", out_l6)
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+        # PAL (50)
+        avcam_p, stock_avcam_p, libmpr_p = self._new_state("pal")
+        out_l5_p = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam_p, libmpr_p)
+        self.assertIn("-> PAL (50)", out_l5_p)
+        self.assertIn("DONE: every site holds the target bytes", out_l5_p)
+        for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
+            self.assertEqual(struct.unpack_from("<H", avcam_p, off)[0], 3647)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB224)[0], 801)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB228)[0], 1764)
+        self.assertEqual(avcam_p[0xCCC050], 0x25)
+        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4576)[0], 800)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB29C)[0], 836)  # NTSC timing untouched
+
+        out_chk_p = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam_p, libmpr_p)
+        self.assertIn("VERDICT READY (open gate applied)", out_chk_p)
+        out_l6_p = self._run_helper_strict_no_vfp("libJit_a7c_L6.so", avcam_p, libmpr_p)
+        self.assertIn("DONE: every site holds the target bytes", out_l6_p)
+        self.assertEqual(bytes(avcam_p), stock_avcam_p)
+        self.assertEqual(bytes(libmpr_p), self.stock_libmpr)
+
+    def test_s1_m1_c1_l16_l19_individual_and_combined_stack_roundtrip(self) -> None:
+        # Individual S1/S2
+        avcam, stock_avcam, libmpr = self._new_state("ntsc")
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_S1.so", avcam, libmpr))
+        self.assertEqual(avcam[0x376CE6:0x376CE8], bytes.fromhex("10e0"))
+        self.assertEqual(avcam[0xE21982], 0x00)
+        self.assertEqual(avcam[0xB18242], 0x0F)
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_S2.so", avcam, libmpr))
+        self.assertEqual(bytes(avcam), stock_avcam)
+
+        # Individual M1/M2
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_M1.so", avcam, libmpr))
+        self.assertEqual(avcam[0x400CA6:0x400CA8], bytes.fromhex("03e0"))
+        self.assertEqual(avcam[0x4011D0:0x4011D2], bytes.fromhex("0be0"))
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_M2.so", avcam, libmpr))
+        self.assertEqual(bytes(avcam), stock_avcam)
+
+        # Individual C1/C2: 1025 x u16 strictly monotonic 0..65535 at 0x93a1cc & 0x93f1e2
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_C1.so", avcam, libmpr))
+        b0 = struct.unpack_from("<1025H", avcam, 0x93A1CC)
+        b1 = struct.unpack_from("<1025H", avcam, 0x93F1E2)
+        self.assertEqual(b0, b1)
+        self.assertEqual(b0[0], 0)
+        self.assertEqual(b0[-1], 65535)
+        self.assertTrue(all(b0[i] < b0[i + 1] for i in range(1024)), "S-Cinetone LUT is not strictly monotonic")
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_C2.so", avcam, libmpr))
+        self.assertEqual(bytes(avcam), stock_avcam)
+
+        # Individual L16/L17 and L19/L20
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L16.so", avcam, libmpr))
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L19.so", avcam, libmpr))
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L20.so", avcam, libmpr))
+        self.assertIn("DONE: every site holds the target bytes", self._run_helper_strict_no_vfp("libJit_a7c_L17.so", avcam, libmpr))
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+        # Combined full stack: L5 -> S1 -> M1 -> C1 -> L16 -> L19 -> check -> L20 -> L17 -> C2 -> M2 -> S2 -> L6 -> check
+        for idx, step_so in enumerate(
+            (
+                "libJit_a7c_L5.so",
+                "libJit_a7c_S1.so",
+                "libJit_a7c_M1.so",
+                "libJit_a7c_C1.so",
+                "libJit_a7c_L16.so",
+                "libJit_a7c_L19.so",
+            )
+        ):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
+            if idx == 1:  # S1 after L5 shares GUARD_VA/DFELOG_VA
+                self.assertIn("NOTHING TO DO", out, out)
+            else:
+                self.assertIn("DONE: every site holds the target bytes", out, out)
+
+        chk_all = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr)
+        self.assertIn("VERDICT READY (open gate applied)", chk_all, chk_all[-600:])
+        parsed_all = ssr.parse_readonly_result("a7c_203", "check", chk_all.encode("utf8"))
+        self.assertTrue(parsed_all["s3"]["ready"], parsed_all["s3"])
+        self.assertEqual(parsed_all["s3"]["state"], "applied")
+
+        for idx, step_so in enumerate(
+            (
+                "libJit_a7c_L20.so",
+                "libJit_a7c_L17.so",
+                "libJit_a7c_C2.so",
+                "libJit_a7c_M2.so",
+                "libJit_a7c_S2.so",
+                "libJit_a7c_L6.so",
+            )
+        ):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr)
+            self.assertIn("DONE: every site holds the target bytes", out, out)
+
+        chk_stock = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr)
+        self.assertIn("VERDICT READY (stock preflight)", chk_stock, chk_stock[-600:])
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+    def test_atomic_rollback_on_injected_mid_write_failure(self) -> None:
+        # 1. Fail pread64 verification on the 5th av-cam.bin site write of L5
+        avcam, stock_avcam, libmpr = self._new_state("ntsc")
+        out_l5_fail = self._run_helper_strict_no_vfp(
+            "libJit_a7c_L5.so",
+            avcam,
+            libmpr,
+            fail_av_pread_on_write_n=5,
+        )
+        self.assertIn("write not seen in both views", out_l5_fail)
+        self.assertIn("NOT DONE: a step failed; every site touched was put back", out_l5_fail)
+        self.assertFalse(ssr.parse_write_result("L5", "ogdfe_a7c_v3", out_l5_fail.encode("utf8"))["s3"]["ok"])
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+        # 2. Fail pwrite64 on the 3rd libmpr.so site write of L19 (after all 20 av sites succeeded)
+        avcam2, stock_avcam2, libmpr2 = self._new_state("ntsc")
+        out_l19_fail = self._run_helper_strict_no_vfp(
+            "libJit_a7c_L19.so",
+            avcam2,
+            libmpr2,
+            fail_lm_pwrite_n=3,
+        )
+        self.assertIn("/proc/self/mem write failed", out_l19_fail)
+        self.assertIn("NOT DONE: a step failed; every site touched was put back", out_l19_fail)
+        self.assertFalse(ssr.parse_write_result("L19", "ogfile2560_a7c_v1", out_l19_fail.encode("utf8"))["s3"]["ok"])
+        self.assertEqual(bytes(avcam2), stock_avcam2)
+        self.assertEqual(bytes(libmpr2), self.stock_libmpr)
+
+
+class TestA7cV2JiritsuMountAndGuards(unittest.TestCase):
+    def test_mock_cli_preflight_apply_all_packs_and_putback(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            sdir = Path(td) / "a7c_cli"
+            rc_pre, pre = _run_cli(
+                "preflight", "--body", "a7c_203", "--mock-camera", "--mock-state", "stock",
+                "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_pre, 0, pre)
+            self.assertTrue(pre["ready"], pre)
+
+            # Default apply selects core_open_gate only -> ["L5"]
+            rc_def, app_def = _run_cli(
+                "apply", "--body", "a7c_203", "--mock-camera", "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_def, 0, app_def)
+            self.assertEqual(app_def["steps_run"], ["L5"])
+            self.assertEqual(app_def["active_packs"], ["core_open_gate"])
+
+            rc_put_def, put_def = _run_cli(
+                "putback", "--body", "a7c_203", "--packs", "core_open_gate",
+                "--mock-camera", "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_put_def, 0, put_def)
+            self.assertEqual(put_def["steps_run"], ["L6"])
+
+            # Fresh preflight + full optional packs
+            rc_pre2, _ = _run_cli(
+                "preflight", "--body", "a7c_203", "--mock-camera", "--mock-state", "stock",
+                "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_pre2, 0)
+            rc_all, app_all = _run_cli(
+                "apply", "--body", "a7c_203",
+                "--packs", "dfe_diag_guard,movie_nr_off,scinetone_gamma,raster_2560",
+                "--mock-camera", "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_all, 0, app_all)
+            self.assertEqual(app_all["steps_run"], ["L5", "S1", "M1", "C1", "L16", "L19"])
+            self.assertEqual(
+                app_all["active_packs"],
+                ["core_open_gate", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "raster_2560"],
+            )
+
+            rc_put_all, put_all = _run_cli(
+                "putback", "--body", "a7c_203", "--mock-camera", "--session-dir", str(sdir), "--json",
+            )
+            self.assertEqual(rc_put_all, 0, put_all)
+            self.assertEqual(put_all["steps_run"], ["L20", "L17", "C2", "M2", "S2", "L6"])
+            self.assertEqual(put_all["state"], "stock")
+
+    def test_jiritsu_mount_ordering_fallback_and_finally_unmount_on_failure(self) -> None:
+        kit_dir, man = ssr.load_body_manifest("a7c_203")
+        pins, _ = ssr.step_pins(man)
+        steps = ["check", "L5", "S1", "M1", "C1", "L16", "L19", "check"]
+        libs = {sid: (kit_dir / pins[sid][0]).read_bytes() for sid in set(steps)}
+        sha_to_sid = {c.sha256(blob): sid for sid, blob in libs.items()}
+
+        def _make_recording_sim(**kwargs: Any) -> tuple[Any, list[tuple[str, Any]]]:
+            sim = ssr.make_sim_multi(libs, body_id="a7c_203", **kwargs)
+            events: list[tuple[str, Any]] = []
+            orig_handle = sim._handle
+
+            def _rec_handle(pfunc: int, body: bytes) -> tuple[int, bytes]:
+                code = struct.unpack_from("<H", body, 2)[0] if len(body) >= 4 else None
+                if code == R.JIRITSU_MOUNT:
+                    events.append(("JIRITSU_MOUNT", bytes(body[4:])))
+                elif code == R.SET_FILE_PATH:
+                    events.append(("SET_FILE_PATH", body[5:].decode("utf8", "replace")))
+                elif code == R.GET_FILE2:
+                    events.append(("GET_FILE2", None))
+                elif code == R.SET_FILE2:
+                    events.append(("SET_FILE2", len(body) - 7))
+                elif code == R.FILE_DELETE2:
+                    events.append(("FILE_DELETE2", None))
+                return orig_handle(pfunc, body)
+
+            sim._handle = _rec_handle
+            return sim, events
+
+        # 1. Batch succeed with fallback result path (/tmp/jiritsu/readcheck_result.txt)
+        sim_ok, ev_ok = _make_recording_sim(sim_result_path="/tmp/jiritsu/readcheck_result.txt")
+        with contextlib.redirect_stdout(io.StringIO()):
+            res_ok = ssr.run_batch_single_session(
+                "a7c_203",
+                steps,
+                "2.03",
+                writes_memory=True,
+                express=True,
+                sim_driver=sim_ok,
+                settle_seconds=0.0,
+            )
+        self.assertTrue(res_ok["ok"], res_ok)
+        self.assertEqual(sim_ok.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+        self.assertFalse(sim_ok.mounted)
+        self.assertEqual(ev_ok[0], ("JIRITSU_MOUNT", R.MOUNT_WORK_AREA))
+        self.assertEqual(ev_ok[1], ("SET_FILE_PATH", R.KNOWN_PATH.decode()))
+        self.assertEqual(ev_ok[-1], ("JIRITSU_MOUNT", R.UNMOUNT_WORK_AREA))
+        self.assertEqual(res_ok["step_results"][0]["out"]["result_path"], "/tmp/jiritsu/readcheck_result.txt")
+
+        # 2. Failure during step load must still send JIRITSU_MOUNT 00 01 in finally
+        sim_fail, ev_fail = _make_recording_sim(fault="load")
+        with contextlib.redirect_stdout(io.StringIO()):
+            res_fail = ssr.run_batch_single_session(
+                "a7c_203",
+                ["L5"],
+                "2.03",
+                writes_memory=True,
+                express=True,
+                sim_driver=sim_fail,
+                settle_seconds=0.0,
+            )
+        self.assertFalse(res_fail["ok"])
+        self.assertIn("no result file after L5", res_fail["stopped"] or "")
+        self.assertEqual(sim_fail.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+        self.assertFalse(sim_fail.mounted)
+        self.assertEqual(ev_fail[0], ("JIRITSU_MOUNT", R.MOUNT_WORK_AREA))
+        self.assertEqual(ev_fail[-1], ("JIRITSU_MOUNT", R.UNMOUNT_WORK_AREA))
+
+        # 3. Single-step body_run also mounts before DeviceInfo.xml and unmounts in finally even on DeviceInfo mismatch
+        lib_l5 = ssr.use("a7c_203", "L5")
+        s_bad, sim_bad, stopped_bad = R.simulate(
+            lib_l5,
+            ssr.body_run,
+            files={"/usr/share/pmbp/DeviceInfo.xml": b"<wrong/>"},
+            allow_mount=True,
+            result_paths=(R.RESULT_PATH_NET, R.RESULT_PATH_JIT),
+        )
+        self.assertTrue(stopped_bad)
+        self.assertEqual(R.sent(s_bad), ["JIRITSU_MOUNT", "SET_FILE_PATH", "GET_FILE2", "JIRITSU_MOUNT"])
+        self.assertEqual(sim_bad.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+        self.assertFalse(sim_bad.mounted)
+
+    def test_multistep_guard_mount_refusals_and_unmounted_error_code(self) -> None:
+        from pmca.usb.sony import SonySenserAuthDevice, SonySenserDevice
+
+        kit_dir, man = ssr.load_body_manifest("a7c_203")
+        pins, _ = ssr.step_pins(man)
+        lib_l5 = (kit_dir / pins["L5"][0]).read_bytes()
+        sha_l5 = pins["L5"][1]
+
+        sim = ssr.make_sim_multi({"L5": lib_l5}, body_id="a7c_203")
+        c.use_pmca()
+        sess = c.Session("a7c_guard_test", write=False, test="CT6")
+        driver = c.GuardedDriver(sim, sess, "senser")
+        auth = SonySenserAuthDevice(driver)
+        auth.start()
+        try:
+            auth.authenticate()
+            dev_guard = SonySenserDevice(driver)
+            guard = R.MultiStepGuard(
+                dev_guard,
+                sess,
+                lib_l5,
+                sha_l5,
+                allow_mount=True,
+                result_paths=(R.RESULT_PATH_NET, R.RESULT_PATH_JIT),
+            )
+            # 1. MultiStepGuard refuses area 1 (01 00), 0x4003 format, and invalid mount payloads
+            for bad_code, bad_payload in (
+                (R.JIRITSU_MOUNT, b"\x01\x00"),
+                (R.JIRITSU_MOUNT, b"\x00\x02"),
+                (R.JIRITSU_MOUNT, b""),
+                (0x4003, b"\x00\x00"),
+                (0x4003, b"\x00"),
+            ):
+                with self.assertRaises(c.GuardRefusal):
+                    guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, bad_code) + bad_payload)
+
+            # 2. Unmounted file access returns 0x10000004 (WORK_AREA_UNMOUNTED) before mount and after unmount
+            self.assertFalse(sim.mounted)
+            resp_sel, st_sel = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.SET_FILE_PATH) + b"\x00" + R.KNOWN_PATH)
+            self.assertEqual(resp_sel, 0)
+            self.assertEqual(struct.unpack("<I", st_sel)[0], R.ST_OK)
+            resp_get, st_get = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.GET_FILE2) + b"\x00\xff\x00")
+            self.assertEqual(resp_get, 0)
+            self.assertEqual(struct.unpack("<I", st_get[:4])[0], R.WORK_AREA_UNMOUNTED)
+            self.assertEqual(R.WORK_AREA_UNMOUNTED, 0x10000004)
+
+            # Mount allows file access, then unmount restores 0x10000004
+            resp_m, st_m = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.JIRITSU_MOUNT) + R.MOUNT_WORK_AREA)
+            self.assertEqual((resp_m, struct.unpack("<I", st_m)[0]), (0, R.ST_OK))
+            self.assertTrue(sim.mounted)
+            guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.SET_FILE_PATH) + b"\x00" + R.KNOWN_PATH)
+            _rg, st_ok = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.GET_FILE2) + b"\x00\xff\x00")
+            self.assertEqual(struct.unpack("<I", st_ok[:4])[0], R.ST_OK)
+
+            resp_u, st_u = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.JIRITSU_MOUNT) + R.UNMOUNT_WORK_AREA)
+            self.assertEqual((resp_u, struct.unpack("<I", st_u)[0]), (0, R.ST_OK))
+            self.assertFalse(sim.mounted)
+            guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.SET_FILE_PATH) + b"\x00" + R.KNOWN_PATH)
+            _ru, st_after = guard.send(c.PFUNC_ADJUST, struct.pack("<HH", 0x1001, R.GET_FILE2) + b"\x00\xff\x00")
+            self.assertEqual(struct.unpack("<I", st_after[:4])[0], R.WORK_AREA_UNMOUNTED)
+        finally:
+            auth.stop()
+
+    def test_last_saved_sha_reads_express_batch_steps(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            priv = Path(td)
+            batch = priv / "CT6_20261129T025250Z_a7c_express_batch"
+            batch.mkdir(parents=True)
+            manifest = {
+                "results": {
+                    "ct6": {
+                        "express": True,
+                        "steps": [
+                            {"step_id": "check", "result": {"sha256": "aaa111"}},
+                            {"step_id": "L5", "result": {"sha256": "bbb222"}},
+                            {"step_id": "check", "result": {"sha256": "ccc333"}},
+                        ],
+                    }
+                }
+            }
+            (batch / "manifest.json").write_text(json.dumps(manifest), encoding="utf8")
+            with mock.patch.object(ssr, "private_root", return_value=priv):
+                self.assertEqual(ssr.last_saved_sha(), "ccc333")
+
+
+if __name__ == "__main__":
+    unittest.main()

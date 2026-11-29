@@ -34,7 +34,18 @@ except ImportError:
     studio_gyro = None  # type: ignore[assignment]
 
 BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "a7c_203", "zve10_203")
-OPTIONAL_PACK_ORDER = ("mp4_3x2", "raster_2560", "hdmi32", "high_bitrate", "xavc_si", "screen_3x2", "fx3_playback")
+OPTIONAL_PACK_ORDER = (
+    "mp4_3x2",
+    "dfe_diag_guard",
+    "movie_nr_off",
+    "scinetone_gamma",
+    "raster_2560",
+    "hdmi32",
+    "high_bitrate",
+    "xavc_si",
+    "screen_3x2",
+    "fx3_playback",
+)
 DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / "opengate_studio_sessions"
 LIVE_PREFLIGHT_TTL_SECONDS = 900
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -414,7 +425,7 @@ def resolve_pack_plan(
             else:
                 steps_run.extend(packs["mp4_3x2"]["fallback_apply_steps"])
 
-        for p in ("raster_2560", "hdmi32", "high_bitrate", "xavc_si", "screen_3x2", "fx3_playback"):
+        for p in (x for x in OPTIONAL_PACK_ORDER if x != "mp4_3x2"):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["apply_steps"])
                 active_packs.append(p)
@@ -429,7 +440,7 @@ def resolve_pack_plan(
                 p for p in OPTIONAL_PACK_ORDER if p in packs
             ]
         steps_run = []
-        for p in ("fx3_playback", "screen_3x2", "xavc_si", "high_bitrate", "hdmi32", "raster_2560"):
+        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x != "mp4_3x2"]):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["putback_steps"])
 

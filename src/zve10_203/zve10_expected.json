@@ -2,7 +2,7 @@
   "model": "ZV-E10",
   "firmware": "2.03",
   "build": "zve10_203",
-  "label": "zve10read_v1",
+  "label": "zve10read_v2",
   "avcam_phys": "0x35c6000",
   "avcam_reserve": "@0x02E68000",
   "id_files": {
@@ -18,6 +18,7 @@
     "lm_hdr",
     "lm_comb0",
     "av_hdr",
+    "av_code0",
     "av_outsz0",
     "av_sensor0",
     "av_desc0"
@@ -67,28 +68,28 @@
   "designs": {
     "ogsq": {
       "design": "ogsq_zve10_v1",
-      "av_first": "0x8a6000",
-      "av_bytes": "0x1000",
+      "av_first": "0x0",
+      "av_bytes": "0x8a7000",
       "av_sites": 16,
-      "av_guards": 4,
+      "av_guards": 5,
       "lm_sites": 0,
       "lm_guards": 1
     },
     "outsz2560": {
       "design": "outsz2560_zve10_v1",
-      "av_first": "0x87d000",
-      "av_bytes": "0x79d000",
+      "av_first": "0x0",
+      "av_bytes": "0x101a000",
       "av_sites": 9,
-      "av_guards": 9,
+      "av_guards": 10,
       "lm_sites": 0,
       "lm_guards": 1
     },
     "ogfile2560": {
       "design": "ogfile2560_zve10_v1",
-      "av_first": "0x89d000",
-      "av_bytes": "0x2d000",
+      "av_first": "0x0",
+      "av_bytes": "0x8ca000",
       "av_sites": 20,
-      "av_guards": 21,
+      "av_guards": 22,
       "lm_sites": 40,
       "lm_guards": 41
     }

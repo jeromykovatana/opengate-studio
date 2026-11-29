@@ -1,9 +1,9 @@
 """CT1 stages 2 and 3: service mode, settings backup, two file reads. Reads only.
 
-Camera: USB Connection Mode = Mass Storage. The camera's USB device needs the
-libusb-win32 driver (Zadig), first in mass-storage mode, then again once it
-has switched to service mode. So a first live run normally ends with
-"install the driver for the service device and run again": that is expected.
+Camera: USB Connection Mode = Mass Storage. On Windows, install libusb-win32 (or WinUSB)
+with Zadig for Mass Storage (054C:0D95), and WinUSB for Service Mode (054C:0336,
+Sony USB Device). A first live run normally ends with "install the WinUSB driver
+for the service device and run again": that is expected.
 
   python -I -B ct1_stage2_service.py --dry-run     run against the simulated camera, list what is sent
   python -I -B ct1_stage2_service.py --list        show which Sony devices libusb can see; sends nothing
@@ -174,10 +174,70 @@ def _safe_usb_serial_sha256(dev_handle):
     return None
 
 
+def _try_open_libusb0_service_driver(session, handle):
+    """Windows: try opening 054C:0336 via pyusb's libusb0 backend when bound to libusb-win32."""
+    import usb.backend.libusb0 as libusb0_mod
+    import usb.core
+    from pmca.usb.driver.generic import libusb
+
+    backend0 = libusb0_mod.get_backend()
+    if backend0 is None:
+        return None
+    matches = []
+    for dev in usb.core.find(find_all=True, idVendor=c.SONY_VID, idProduct=handle.idProduct, backend=backend0) or ():
+        iface = next((i for cfg in dev for i in cfg), None)
+        if iface is not None and iface.bInterfaceClass == libusb.USB_CLASS_VENDOR_SPECIFIC:
+            matches.append(dev)
+    if len(matches) != 1:
+        return None
+    h0 = libusb.UsbDeviceHandle(matches[0], matches[0].idVendor, matches[0].idProduct)
+    try:
+        drv = libusb.VendorSpecificContext().openDevice(h0)
+    except Exception:
+        return None
+    session.log("senser_libusb0_fallback", pid="0x%04x" % handle.idProduct)
+    return drv
+
+
+def _pnp_shows_libusb0_service(pnp_rows, pid):
+    pid_tag = "PID_%04X" % pid
+    for row in (pnp_rows or ()):
+        iid = (row.get("instance_id") or "").upper()
+        svc = (row.get("service") or "").lower()
+        if pid_tag in iid and svc == "libusb0":
+            return True
+    return False
+
+
+def _open_service_driver(session, handle, pnp_rows=None):
+    """Open service device driver; handle Windows libusb1 + libusb-win32 (libusb0) cleanly."""
+    from pmca.usb.driver.generic import libusb
+
+    raw_dev = getattr(handle, "handle", None)
+    backend_mod = type(getattr(raw_dev, "backend", None)).__module__ if raw_dev is not None else ""
+    tried_libusb0 = False
+    if sys.platform == "win32" and "libusb1" in backend_mod and _pnp_shows_libusb0_service(pnp_rows, handle.idProduct):
+        tried_libusb0 = True
+        drv0 = _try_open_libusb0_service_driver(session, handle)
+        if drv0 is not None:
+            session.results["libusb_backend"] = "usb.backend.libusb0"
+            return drv0
+
+    try:
+        return libusb.VendorSpecificContext().openDevice(handle)
+    except NotImplementedError as exc:
+        if sys.platform == "win32" and not tried_libusb0:
+            drv0 = _try_open_libusb0_service_driver(session, handle)
+            if drv0 is not None:
+                session.results["libusb_backend"] = "usb.backend.libusb0"
+                return drv0
+        raise c.StopTest(c.WINDOWS_SENSER_DRIVER_HELP) from exc
+
+
 def connect(session):
     """Find the camera, switch it to service mode if needed, return the service device's driver."""
     c.use_pmca()
-    c.print_pnp(session, "start")
+    pnp_rows = c.print_pnp(session, "start")
     msc, senser = libusb_devices()
     try:
         session.results["libusb_backend"] = type((msc + senser)[0].handle.backend).__module__
@@ -208,18 +268,17 @@ def connect(session):
         phase_a(session, inner)
         session.say("Waiting for the camera to switch")
         handle = wait_for_service_device(session)
-        rows = c.print_pnp(session, "after the switch")
+        pnp_rows = c.print_pnp(session, "after the switch")
         if handle is None:
-            there = [r for r in rows if sys.platform == "win32" and "PID_0336" in (r.get("instance_id") or "").upper()]
+            there = [r for r in pnp_rows if sys.platform == "win32" and "PID_0336" in (r.get("instance_id") or "").upper()]
             if there:
                 session.results["service_device_seen_by_windows"] = c.mask_instance_id(there[0]["instance_id"])
                 raise c.StopTest("EXPECTED on a first run: the camera is in service mode (054C:0336) but that "
                                  "device has no libusb driver yet. Leave the camera connected and on, install "
-                                 "libusb-win32 for it with Zadig, then run this command again")
+                                 "WinUSB for 'Sony USB Device' (054C:0336) with Zadig, then run this command again")
             raise c.StopTest("the camera did not come back as a service device within 5 seconds")
         if serial_sha is None:
             serial_sha = _safe_usb_serial_sha256(handle)
-    from pmca.usb.driver.generic import libusb
     session.results["service_interface_class"] = 255         # it was listed by interface class 255
     session.results["camera_usb_identity"] = {
         "msc_usb_id": session.results.get("msc_usb_id"),
@@ -228,7 +287,7 @@ def connect(session):
         "msc_inquiry": session.results.get("msc_inquiry"),
     }
     session.say("Found a camera in service mode")
-    service_drv = libusb.VendorSpecificContext().openDevice(handle)
+    service_drv = _open_service_driver(session, handle, pnp_rows=pnp_rows)
     service_dev = getattr(getattr(service_drv, "backend", None), "dev", None)
     if service_dev is not None and hasattr(service_dev, "default_timeout"):
         service_dev.default_timeout = c.SERVICE_USB_TIMEOUT_MS

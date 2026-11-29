@@ -25,16 +25,19 @@ struct dump_range { char name[16]; unsigned int phys; unsigned int pages; };
 
 #include EXPECTED_H
 
-#define RESULT_PATH "/tmp_wbshd/readcheck_result.txt"
+#define RESULT_PATH_PRIMARY "/tmp_network/readcheck_result.txt"
+#define RESULT_PATH_FALLBACK "/tmp/jiritsu/readcheck_result.txt"
 #define FILE_CAP (64U * 1024U)
 #define MAPS_CAP (256U * 1024U)
 #define TOTAL_CAP (DUMP ? (512U * 1024U) : (256U * 1024U))
+#define CAMLOG_SOFT_CAP (TOTAL_CAP - 16384U)
 
 /* ------------------------------------------------------------------ Linux ARM32 EABI syscalls */
 #define NR_read 3
 #define NR_write 4
 #define NR_close 6
 #define NR_munmap 91
+#define NR_pread64 180
 #define NR_mmap2 192
 #define NR_geteuid32 201
 #define NR_getdents64 217
@@ -60,6 +63,7 @@ static i32 sc6(i32 n, i32 a, i32 b, i32 c, i32 d, i32 e, i32 f)
 #define F_RDONLY 0
 #define F_DIR 0x4000
 #define F_NEW (1 | 0x40 | 0x80)
+#define EEXIST_NEG (-17)
 
 static i32 sys_open(const char *p, i32 flags, i32 mode) { return sc6(NR_openat, AT_FDCWD, (i32)p, flags, mode, 0, 0); }
 static i32 sys_read(i32 fd, void *b, u32 n) { return sc6(NR_read, fd, (i32)b, (i32)n, 0, 0, 0); }
@@ -72,14 +76,35 @@ static i32 sys_mmap_ro(i32 fd, u32 len, u32 phys_off)
     i32 r = sc6(NR_mmap2, 0, (i32)len, 1 /* PROT_READ */, 1 /* MAP_SHARED */, fd, (i32)(phys_off >> 12));
     return ((u32)r >= 0xfffff001U) ? -1 : r;
 }
+__attribute__((noinline)) static int sys_pread_ok(i32 fd, u32 phys, u8 *out, u32 len)
+{
+    return sc6(NR_pread64, fd, (i32)out, (i32)len, 0, (i32)phys, 0) == (i32)len;
+}
 #if DUMP
 static i32 sys_getdents64(i32 fd, void *b, u32 n) { return sc6(NR_getdents64, fd, (i32)b, (i32)n, 0, 0, 0); }
 #endif
+
+__attribute__((visibility("hidden"))) void *memcpy(void *d, const void *s, unsigned n)
+{
+    u8 *o = (u8 *)d;
+    const u8 *i = (const u8 *)s;
+    while (n--) *o++ = *i++;
+    return d;
+}
+
+__attribute__((visibility("hidden"))) void *memset(void *d, int v, unsigned n)
+{
+    u8 *o = (u8 *)d;
+    while (n--) *o++ = (u8)v;
+    return d;
+}
 
 /* ------------------------------------------------------------------ output helpers */
 static i32 out_fd = -1;
 static u32 out_total;
 static u8 iobuf[4096];
+static u8 kvbuf[4096];
+static u8 mread_buf[4096];
 
 static u32 slen(const char *s) { u32 n = 0; while (s[n]) n++; return n; }
 static int same(const u8 *a, const u8 *b, u32 n) { for (u32 i = 0; i < n; i++) if (a[i] != b[i]) return 0; return 1; }
@@ -339,6 +364,30 @@ static void file_identity(void)
     }
 }
 
+/* Per-page /dev/mem mmap + pread64 cross-check for len <= 4096. */
+static int devmem_read_both(i32 fd, u32 phys, u32 len, u8 *out)
+{
+    if (len == 0 || len > sizeof kvbuf) return 0;
+    u32 pg = phys & ~0xfffU;
+    u32 lead = phys - pg;
+    u32 maplen = (lead + len + 0xfffU) & ~0xfffU;
+    i32 m = sys_mmap_ro(fd, maplen, pg);
+    if (m == -1) return 0;
+    const volatile u8 *p = (const volatile u8 *)m + lead;
+    for (u32 i = 0; i < len; i++) out[i] = p[i];
+    sys_munmap((void *)m, maplen);
+    if (!sys_pread_ok(fd, phys, kvbuf, len)) return 0;
+    if (!same(out, kvbuf, len)) return 0;
+    return 1;
+}
+
+#if DUMP
+static u32 le32(const u8 *p)
+{
+    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+#endif
+
 static void report_site(const char *tag, int is_av, const struct mp_ro_site *e, const u8 *v)
 {
     int st = same(v, e->stock, e->len), tg = same(v, e->target, e->len);
@@ -362,6 +411,63 @@ static void report_site(const char *tag, int is_av, const struct mp_ro_site *e, 
         else n_other++;
     }
 }
+
+#if DUMP
+static int hexd(u8 c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+static void dump_camlog_area(i32 fd, const char *name, u32 phys, u32 size)
+{
+    u8 hdr[0x24];
+    puts_("camlog area "); puts_(name); puts_(" phys "); putaddr(phys); puts_(" size "); putaddr(size);
+    if (!devmem_read_both(fd, phys, sizeof hdr, hdr)) {
+        puts_("  HEADER NOT READ\n");
+        return;
+    }
+    puts_(" header "); puthex(hdr, sizeof hdr);
+    if (le32(hdr) != 0x46554252U || le32(hdr + 4) != phys + 0x24U + PHYS_DELTA || le32(hdr + 8) != size - 0x24U) {
+        puts_("  NOT AS EXPECTED, not copied\n");
+        return;
+    }
+    puts_("  as expected, written up to "); putaddr(le32(hdr + 20) - le32(hdr + 4)); puts_("\n");
+    puts_("== "); puts_(name); puts_(" phys "); putaddr(phys + 0x24U); puts_(" len "); putaddr(size - 0x24U); puts_("\n");
+    u32 col = 0;
+    int dot = 0, cut = 0;
+    u32 data_phys = phys + 0x24U;
+    u32 data_len = size - 0x24U;
+    for (u32 o = 0; o < data_len && !cut; o += 4096U) {
+        u32 n = data_len - o < 4096U ? data_len - o : 4096U;
+        if (!devmem_read_both(fd, data_phys + o, n, mread_buf)) {
+            puts_("\n!! read failed\n");
+            break;
+        }
+        for (u32 k = 0; k + 17U <= n; k++) {
+            int mac = 1;
+            for (u32 j = 0; j < 17U && mac; j++) {
+                mac = (j % 3U == 2U) ? (mread_buf[k + j] == ':') : hexd(mread_buf[k + j]);
+            }
+            if (mac) {
+                for (u32 j = 0; j < 17U; j++) if (j % 3U != 2U) mread_buf[k + j] = 'x';
+            }
+        }
+        for (u32 k = 0; k < n; k++) {
+            u8 c = mread_buf[k];
+            if (c == '\n') { puts_("\n"); col = 0; dot = 0; continue; }
+            if (c == 0) continue;
+            int printable = (c >= 0x20U && c < 0x7fU);
+            if (!printable && dot) continue;
+            dot = !printable;
+            char t = printable ? (char)c : '.';
+            put(&t, 1);
+            if (++col >= 200U) { puts_("\n"); col = 0; }
+            if (out_total >= CAMLOG_SOFT_CAP) { cut = 1; break; }
+        }
+    }
+    puts_(cut ? "\n== cut (result size limit)\n" : "\n== end\n");
+}
+#endif
 
 static void mp_part(void)
 {
@@ -397,30 +503,45 @@ static void mp_part(void)
     i32 fd = sys_open("/dev/mem", F_RDONLY, 0);
     if (fd < 0) { puts_("!! /dev/mem open failed "); putnum(fd); puts_("\n"); n_other++; return; }
 
+    /* Verify LIROHDR[16] explicitly via per-page mmap + pread64 before touching tables. */
+    u8 hdr[16];
+    if (!devmem_read_both(fd, AVCAM_PHYS, sizeof hdr, hdr)) {
+        puts_("!! lirohdr read failed at "); putaddr(AVCAM_PHYS); puts_("\n");
+        n_other++;
+        sys_close(fd);
+        return;
+    }
+    puts_("lirohdr phys "); putaddr(AVCAM_PHYS); puts_(" bytes "); puthex(hdr, sizeof hdr);
+    if (same(hdr, LIROHDR_BYTES, sizeof hdr)) {
+        puts_("  SAME as the " FW_VER " update\n");
+    } else {
+        puts_("  DIFFERS from the " FW_VER " update\n");
+        n_other++;
+    }
+
     for (u32 i = 0; i < sizeof av_guards / sizeof av_guards[0]; i++) {
         const struct page_guard *g = &av_guards[i];
-        u32 pg = (AVCAM_PHYS + g->off) & ~0xfffU;
-        u32 lead = (AVCAM_PHYS + g->off) - pg;
-        u32 maplen = (lead + g->len + 0xfffU) & ~0xfffU;
-        i32 m = sys_mmap_ro(fd, maplen, pg);
-        if (m == -1) { puts_("!! guard mmap failed\n"); n_other++; continue; }
+        if (!devmem_read_both(fd, AVCAM_PHYS + g->off, g->len, mread_buf)) {
+            puts_("!! guard read failed "); puts_(g->name); puts_("\n"); n_other++; continue;
+        }
         struct sha s; u8 dg[32];
-        sha_init(&s); sha_add(&s, (const u8 *)m + lead, g->len); sha_end(&s, dg);
-        sys_munmap((void *)m, maplen);
+        sha_init(&s); sha_add(&s, mread_buf, g->len); sha_end(&s, dg);
         int ok = same(dg, g->sha256, 32);
         puts_("guard "); puts_(g->name); puts_(" "); putaddr(g->off); puts_(" len "); putnum((i32)g->len);
         puts_(ok ? "  SAME\n" : "  DIFFERS\n");
         if (!ok) n_other++;
     }
 
-    u32 lo = AV_LO & ~0xfffU, len = ((AV_HI + 0xfffU) & ~0xfffU) - lo;
-    i32 m = sys_mmap_ro(fd, len, AVCAM_PHYS + lo);
-    if (m == -1) { puts_("!! mmap of av-cam.bin's tables failed\n"); sys_close(fd); n_other++; return; }
-    const u8 *av = (const u8 *)m - lo;
+    u8 sb[16];
     for (u32 i = 0; i < sizeof av_sites / sizeof av_sites[0]; i++) {
-        report_site("av", 1, &av_sites[i], av + av_sites[i].off);
+        const struct mp_ro_site *e = &av_sites[i];
+        if (e->len > sizeof sb || !devmem_read_both(fd, AVCAM_PHYS + e->off, e->len, sb)) {
+            puts_("av "); puts_(e->name); puts_(" "); putaddr(e->off); puts_(" len "); putnum(e->len); puts_("  OTHER\n");
+            n_other++;
+            continue;
+        }
+        report_site("av", 1, e, sb);
     }
-    sys_munmap((void *)m, len);
 
 #if DUMP
     puts_("== reserved DDR pages\n");
@@ -432,6 +553,21 @@ static void mp_part(void)
             if (mp == -1) { puts_("!! ddr mmap failed at "); putaddr(pa); puts_("\n"); break; }
             puts_("ddrpage "); puts_(r->name); puts_(" "); putaddr(pa); puts_(" "); puthex((const u8 *)mp, 4096U); puts_("\n");
             sys_munmap((void *)mp, 4096U);
+            if (out_total >= CAMLOG_SOFT_CAP) break;
+        }
+        if (out_total >= CAMLOG_SOFT_CAP) break;
+    }
+
+    puts_("== camlog\n");
+    u8 chdr[12];
+    if (!devmem_read_both(fd, ULOG_SUB_PHYS, sizeof chdr, chdr)) {
+        puts_("camlog subsystem phys "); putaddr(ULOG_SUB_PHYS); puts_("  NOT READ\n");
+    } else {
+        puts_("camlog subsystem phys "); putaddr(ULOG_SUB_PHYS); puts_(" header "); puthex(chdr, sizeof chdr);
+        puts_(le32(chdr + 4) == 3U && le32(chdr + 8) == ULOG_SUB_TOTAL ? "  as expected\n" : "  NOT AS EXPECTED\n");
+        dump_camlog_area(fd, "camlog_last", CAMLOG_LAST_PHYS, CAMLOG_LAST_SIZE);
+        if (out_total < CAMLOG_SOFT_CAP) {
+            dump_camlog_area(fd, "camlog_first", CAMLOG_FIRST_PHYS, CAMLOG_FIRST_SIZE);
         }
     }
 #endif
@@ -440,10 +576,17 @@ static void mp_part(void)
 
 static void run(void)
 {
-    i32 fd = sys_open(RESULT_PATH, F_NEW, 0600);
-    if (fd < 0) return;
+    const char *used_path = RESULT_PATH_PRIMARY;
+    i32 fd = sys_open(RESULT_PATH_PRIMARY, F_NEW, 0600);
+    if (fd == EEXIST_NEG) return;
+    if (fd < 0) {
+        used_path = RESULT_PATH_FALLBACK;
+        fd = sys_open(RESULT_PATH_FALLBACK, F_NEW, 0600);
+        if (fd < 0) return;
+    }
     out_fd = fd;
     puts_(READER_NAME " " MODEL_LABEL); puts_(DUMP ? " dump" : " check"); puts_(" for " MODEL_NAME " " FW_VER "; read-only\n");
+    puts_("result_path "); puts_(used_path); puts_("\n");
     puts_("euid "); putnum(sys_geteuid()); puts_("\n");
     static const char files[][24] = {
         "/proc/version", "/proc/cmdline", "/proc/iomem", "/proc/mounts",

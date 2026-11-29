@@ -1951,12 +1951,21 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
 
         kit_dir = REPO_ROOT / "kits" / body_id
         av_path = next(p for p in fw_dir.iterdir() if p.name.endswith(".bin") and p.name.startswith("av"))
-        stock_avcam = av_path.read_bytes()
+        avcam = bytearray(av_path.read_bytes())
+        if body_id == "a7c_203":
+            # Populate runtime-initialized NTSC T14 and camera-core .bss tables before snapshotting stock.
+            struct.pack_into("<I", avcam, 0xCCA514 + 28 * 0x78 + 8, 525)
+            struct.pack_into("<I", avcam, 0xCCA514 + 27 * 0x78 + 8, 1)
+            struct.pack_into("<I", avcam, 0xCCB284, 3376)
+            struct.pack_into("<II", avcam, 0xCCB29C, 836, 1718)
+            avcam[0xCCC080] = 0x26
+            struct.pack_into("<H", avcam, 0xEFCCD0, 6302)
+            struct.pack_into("<H", avcam, 0xEFCCDA, 6302)
+        stock_avcam = bytes(avcam)
         stock_libmpr = (fw_dir / "libmpr.so").read_bytes()
         stock_sen = (fw_dir / "libsencore.so").read_bytes()
         stock_jit = (fw_dir / "libJiritsu.so").read_bytes()
 
-        avcam = bytearray(stock_avcam)
         libmpr = bytearray(stock_libmpr)
 
         MPR_BASE = 0x40000000
@@ -1972,9 +1981,10 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
             e_phoff, = struct.unpack_from("<I", blob, 28)
             e_phentsize, e_phnum = struct.unpack_from("<HH", blob, 42)
             uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
-            uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A9)
-            uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20))
-            uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
+            if body_id != "a7c_203":
+                uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A9)
+                uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20))
+                uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
             base = 0x10000000
             max_end = 0
             dyn: dict[int, int] = {}
@@ -2061,7 +2071,7 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
                         fds[fd] = ["DEVMEM"]
                     elif path == "/proc/self/mem":
                         fds[fd] = ["PROCMEM"]
-                    elif path == "/tmp_wbshd/readcheck_result.txt":
+                    elif path in ("/tmp_wbshd/readcheck_result.txt", "/tmp_network/readcheck_result.txt"):
                         fds[fd] = ["RESULT"]
                     elif path.startswith(("/sys/", "/log")):
                         fds[fd] = ["MEM", b"", 0]

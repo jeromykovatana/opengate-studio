@@ -17,10 +17,17 @@ FW_DIR = Path(os.environ.get("SONY_FW_DIR", str(WORKSPACE_ROOT / "firmwares/zve1
 MODEL = "ZV-E10"
 FIRMWARE = "2.03"
 BUILD = "zve10_203"
-LABEL = "zve10read_v1"
+LABEL = "zve10read_v2"
 
 AVCAM_PHYS = 0x035C6000
 AVCAM_RESERVE = "@0x02E68000"
+
+ULOG_SUB_PHYS = 0x03173054
+ULOG_SUB_TOTAL = 0xB68B8
+CAMLOG_LAST_PHYS = 0x031B30E4
+CAMLOG_LAST_SIZE = 0x2024
+CAMLOG_FIRST_PHYS = 0x031D512C
+CAMLOG_FIRST_SIZE = 0xA044
 
 DUMP_RANGES = (
     ("boottime", 0x03585000, 4),
@@ -79,6 +86,7 @@ def build_ogsq_zve10(av: bytes):
         assert av[off - 0xC0:off - 0xC0 + len(new)] == new, f"ZV-E10 full3:2 ref mismatch @ {hex(off - 0xc0)}"
         sites.append((off, 1, old, new))
     guards = [
+        (0x0, av[0x0:0x10]),
         (0x8A6594, av[0x8A6594:0x8A65A4]),
         (0x8A6658, av[0x8A6658:0x8A665C]),
         (0x8A6660, av[0x8A6660:0x8A6668]),
@@ -92,7 +100,7 @@ def build_outsz_zve10(av: bytes):
     offs = [0x87DCFC, 0x87DD04, 0x87DDA4, 0x87DDAC, 0x87E340, 0x87E34C, 0xFED3D8, 0xFED3E0, 0x1019C3C]
     old = bytes.fromhex("70080000")
     new = bytes.fromhex("000a0000")
-    sites, guards = [], []
+    sites, guards = [], [(0x0, av[0x0:0x10])]
     for off in offs:
         assert av[off - 4:off] == bytes.fromhex("000f0000"), f"ZV-E10 outsz guard mismatch @ {hex(off - 4)}"
         assert av[off:off + 4] == old, f"ZV-E10 outsz stock mismatch @ {hex(off)}"
@@ -103,7 +111,7 @@ def build_outsz_zve10(av: bytes):
 
 def build_ogfile_zve10(av: bytes, lm: bytes):
     """Build ogfile2560_zve10_v1: A3-clip + A1-desc + A2-profile in av-cam.bin, L1-comb in libmpr.so."""
-    av_sites, av_guards = [], []
+    av_sites, av_guards = [], [(0x0, av[0x0:0x10])]
     for off in (0x89DAE2, 0x89DAF2):
         assert av[off - 2:off] == bytes.fromhex("000f")
         assert av[off:off + 2] == bytes.fromhex("7008")
@@ -155,7 +163,7 @@ def build_ogfile_zve10(av: bytes, lm: bytes):
     return av_sites, av_guards, lm_sites, lm_guards
 
 
-def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, av_entries, lm_entries, av_len: int, lm_len: int):
+def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, av_hdr: bytes, av_entries, lm_entries, av_len: int, lm_len: int):
     av_sorted = sorted(av_entries)
     lm_sorted = sorted(lm_entries)
     assert all(av_sorted[i][0] + len(av_sorted[i][2]) <= av_sorted[i + 1][0] for i in range(len(av_sorted) - 1)), "av overlap"
@@ -177,6 +185,7 @@ def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, a
         f"#define MP_AV_FIRST {av_first:#x}U",
         f"#define MP_AV_BYTES {av_bytes:#x}U",
         f"#define MP_MAX {max(96, (longest + 31) & ~31)}",
+        f"static const u8 LIROHDR_BYTES[16] = {c_bytes(av_hdr)};",
         "struct mp_site { u32 off; u8 len; u8 kind; u8 stock[16]; u8 changed[16]; };",
         "static const struct mp_site mp_av[] = {",
     ]
@@ -204,6 +213,7 @@ def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, a
 def main() -> None:
     av = (FW_DIR / "av-cam.bin").resolve().read_bytes()
     lm = (FW_DIR / "libmpr.so").resolve().read_bytes()
+    assert av[:16] == bytes.fromhex("0a0000ea4f52494c0400000044605c63"), "ZV-E10 LIROHDR mismatch"
     av_sha, lm_sha = sha256_bytes(av), sha256_bytes(lm)
 
     og_sites, og_guards = build_ogsq_zve10(av)
@@ -212,21 +222,21 @@ def main() -> None:
 
     meta_og = emit_mp_header(
         HERE / "expected_mp_ogsq_zve10_v1.h",
-        "ogsq_zve10_v1", av_sha, lm_sha,
+        "ogsq_zve10_v1", av_sha, lm_sha, av[:16],
         og_sites + [(a, 0, g, b"") for a, g in og_guards],
         [(0, 0, lm[:16], b"")],
         len(av), len(lm),
     )
     meta_oz = emit_mp_header(
         HERE / "expected_mp_outsz2560_zve10_v1.h",
-        "outsz2560_zve10_v1", av_sha, lm_sha,
+        "outsz2560_zve10_v1", av_sha, lm_sha, av[:16],
         oz_sites + [(a, 0, g, b"") for a, g in oz_guards],
         [(0, 0, lm[:16], b"")],
         len(av), len(lm),
     )
     meta_fl = emit_mp_header(
         HERE / "expected_mp_ogfile2560_zve10_v1.h",
-        "ogfile2560_zve10_v1", av_sha, lm_sha,
+        "ogfile2560_zve10_v1", av_sha, lm_sha, av[:16],
         fl_av_sites + [(a, 0, g, b"") for a, g in fl_av_guards],
         fl_lm_sites + [(a, 0, g, b"") for a, g in fl_lm_guards],
         len(av), len(lm),
@@ -241,7 +251,8 @@ def main() -> None:
     all_lm_sites = sorted([(off, f"comb_{i}", 3, old, new) for i, (off, _, old, new) in enumerate(fl_lm_sites)])
 
     av_guard_pages = (
-        ("av_hdr", 0x0, 0x1000),
+        ("av_hdr", 0x0, 0xD8),
+        ("av_code0", 0x1000, 0x1000),
         ("av_outsz0", 0x87D000, 0x600),
         ("av_sensor0", 0x8A6000, 0x500),
         ("av_desc0", 0x8C8000, 0x300),
@@ -250,6 +261,11 @@ def main() -> None:
         ("lm_hdr", 0x0, 0x1000),
         ("lm_comb0", 0xC42000, 0x1000),
     )
+    for gname, goff, glen in av_guard_pages:
+        gend = goff + glen
+        for off, _, _, old, _ in all_av_sites:
+            assert off + len(old) <= goff or off >= gend, f"guard {gname} overlaps site {hex(off)}"
+
     av_lo = min(s[0] for s in all_av_sites) & ~0xFFF
     av_hi = (max(s[0] + len(s[3]) for s in all_av_sites) + 0xFFF) & ~0xFFF
 
@@ -262,9 +278,17 @@ def main() -> None:
         f'#define MODEL_LABEL "{LABEL}"',
         f"#define AVCAM_PHYS {AVCAM_PHYS:#x}U",
         f'#define AVCAM_RESERVE "{AVCAM_RESERVE}"',
+        "#define PHYS_DELTA 0x60000000U",
+        f"#define ULOG_SUB_PHYS {ULOG_SUB_PHYS:#x}U",
+        f"#define ULOG_SUB_TOTAL {ULOG_SUB_TOTAL:#x}U",
+        f"#define CAMLOG_LAST_PHYS {CAMLOG_LAST_PHYS:#x}U",
+        f"#define CAMLOG_LAST_SIZE {CAMLOG_LAST_SIZE:#x}U",
+        f"#define CAMLOG_FIRST_PHYS {CAMLOG_FIRST_PHYS:#x}U",
+        f"#define CAMLOG_FIRST_SIZE {CAMLOG_FIRST_SIZE:#x}U",
         f"#define AV_LO {av_lo:#x}U",
         f"#define AV_HI {av_hi:#x}U",
         f"#define OGSQ_AV_SITES {len(og_sites)}U",
+        f"static const u8 LIROHDR_BYTES[16] = {c_bytes(av[:16])};",
         "static const struct id_file id_files[] = {",
     ]
     id_hashes = {}

@@ -425,6 +425,12 @@ VENDOR_REQUESTS = {
     (1, 0xC800, 0x2855): "STOP_SENSER",
 }
 
+WINDOWS_SENSER_DRIVER_HELP = (
+    "Windows USB driver mismatch on 054C:0336 (Sony USB Device): pyusb's libusb1 backend "
+    "cannot use libusb-win32 (libusb0) on the service device. Open Zadig, select 'Sony USB Device' "
+    "(054C:0336), install the WinUSB driver, and run again."
+)
+
 
 class GuardedDriver:
     """Stands in for a PMCA GenericUsbDriver. Bulk endpoint 0 only, two vendor requests only.
@@ -446,7 +452,12 @@ class GuardedDriver:
     def read(self, length, ep=0, timeout=None):
         if ep != 0:
             raise GuardRefusal("read on endpoint index %d (the terminal channel) is not used in CT1" % ep)
-        data = self._inner.read(length, ep, timeout)
+        try:
+            data = self._inner.read(length, ep, timeout)
+        except NotImplementedError as exc:
+            if self._label == "senser":
+                raise StopTest(WINDOWS_SENSER_DRIVER_HELP) from exc
+            raise
         self._session.log("usb_in", dev=self._label, asked=length, bytes=len(data), head=bytes(data[:12]).hex())
         return data
 
@@ -454,7 +465,12 @@ class GuardedDriver:
         if ep != 0:
             raise GuardRefusal("write on endpoint index %d (the terminal channel) is not used in CT1" % ep)
         self._session.log("usb_out", dev=self._label, bytes=len(data), head=bytes(data[:12]).hex())
-        self._inner.write(data, ep)
+        try:
+            self._inner.write(data, ep)
+        except NotImplementedError as exc:
+            if self._label == "senser":
+                raise StopTest(WINDOWS_SENSER_DRIVER_HELP) from exc
+            raise
 
     def vendorRequestOut(self, request, value, index, data=b""):
         name = VENDOR_REQUESTS.get((request, value, index))
@@ -463,7 +479,13 @@ class GuardedDriver:
                                % (request, value, index, len(data)))
         self._session.log("usb_vendor_out", dev=self._label, name=name, request=request,
                           value="0x%04x" % value, index="0x%04x" % index)
-        self._inner.vendorRequestOut(request, value, index, data)
+        try:
+            self._inner.vendorRequestOut(request, value, index, data)
+        except NotImplementedError as exc:
+            if name == "STOP_SENSER":
+                self._session.log("senser_stop_unsupported", dev=self._label, error=str(exc))
+                return
+            raise StopTest(WINDOWS_SENSER_DRIVER_HELP) from exc
 
 
 # --------------------------------------------------------------------------

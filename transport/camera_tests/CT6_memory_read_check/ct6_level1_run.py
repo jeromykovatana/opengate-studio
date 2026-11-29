@@ -431,10 +431,16 @@ KNOWN_PATH = b"../../usr/share/pmbp/DeviceInfo.xml"
 KNOWN_FILE = "0700_part_image/dev/nflasha15/share/pmbp/DeviceInfo.xml"
 LIB_PATH = b"/tmp/jiritsu/libJit.so"               # must come out as exactly this string, or the camera does not load it
 RESULT_PATH = b"../../tmp_wbshd/readcheck_result.txt"
+RESULT_PATH_NET = b"../../tmp_network/readcheck_result.txt"
+RESULT_PATH_JIT = b"readcheck_result.txt"
 BUSY_PATH = b"../../tmp/jbusy"
 PATHS = (KNOWN_PATH, LIB_PATH, RESULT_PATH, BUSY_PATH)
 
 SET_FILE_PATH, GET_FILE2, SET_FILE2, FILE_DELETE2 = 0x400F, 0x4011, 0x4010, 0x4012     # as registered in libsencore.so's routing table
+JIRITSU_MOUNT = 0x4002
+MOUNT_WORK_AREA = b"\x00\x00"
+UNMOUNT_WORK_AREA = b"\x00\x01"
+WORK_AREA_UNMOUNTED = 0x10000004
 ST_OK, ST_NO_FILE, ST_LOAD_FAILED, ST_BUSY, ST_REMOVE_FAILED = 0, 0x10000006, 0x10000000, 0x10000011, 0x1000000B
 STATUS_TEXT = {ST_OK: "ok", ST_NO_FILE: "no such file", ST_LOAD_FAILED: "written, but the camera could not load it",
                ST_BUSY: "refused: /tmp/jbusy exists", ST_REMOVE_FAILED: "remove failed", 0x1000000F: "refused: service partition full",
@@ -449,20 +455,52 @@ def library():
     return data
 
 
-def readonly_rules():
-    """Packet rules permitting only path selection, file read, and file delete (no SET_FILE2 writes)."""
-    return {
-        (c.PFUNC_ADJUST, 0x1001, SET_FILE_PATH): ("SET_FILE_PATH", lambda p: p[:1] == b"\x00" and p[1:] in PATHS),
+def base_rules(*, allow_mount: bool = False, result_paths: tuple[bytes, ...] = (RESULT_PATH,)):
+    """Packet rules permitting path selection, file read, file delete, and optionally Jiritsu work-area MOUNT."""
+    allowed_paths = (KNOWN_PATH, LIB_PATH, BUSY_PATH) + tuple(result_paths)
+    out = {
+        (c.PFUNC_ADJUST, 0x1001, SET_FILE_PATH): (
+            "SET_FILE_PATH",
+            lambda p, paths=allowed_paths: p[:1] == b"\x00" and p[1:] in paths,
+        ),
         (c.PFUNC_ADJUST, 0x1001, GET_FILE2): ("GET_FILE2", lambda p: p == b"\x00\xff\x00"),
         (c.PFUNC_ADJUST, 0x1001, FILE_DELETE2): ("FILE_DELETE2", lambda p: p == b"\x00\xff"),
     }
+    if allow_mount:
+        out[(c.PFUNC_ADJUST, 0x1001, JIRITSU_MOUNT)] = (
+            "JIRITSU_MOUNT",
+            lambda p: p in (MOUNT_WORK_AREA, UNMOUNT_WORK_AREA),
+        )
+    return out
 
 
-def rules(lib):
+def readonly_rules(*, allow_mount: bool = False, result_paths: tuple[bytes, ...] = (RESULT_PATH,)):
+    """Packet rules permitting only path selection, file read, and file delete (no SET_FILE2 writes)."""
+    return base_rules(allow_mount=allow_mount, result_paths=result_paths)
+
+
+def rules_for(
+    lib,
+    lib_sha256=None,
+    *,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+):
+    """Packet rules permitting base operations plus exactly one pinned SET_FILE2 upload."""
+    want_sha = (lib_sha256 or LIB_SHA256).lower()
     return {
-        **readonly_rules(),
-        (c.PFUNC_ADJUST, 0x1001, SET_FILE2): ("SET_FILE2", lambda p: p == b"\x00\xff\x00" + lib and c.sha256(p[3:]) == LIB_SHA256),
+        **base_rules(allow_mount=allow_mount, result_paths=result_paths),
+        (c.PFUNC_ADJUST, 0x1001, SET_FILE2): (
+            "SET_FILE2",
+            lambda p, expected_lib=lib, expected_sha=want_sha: (
+                p == b"\x00\xff\x00" + expected_lib and c.sha256(p[3:]) == expected_sha
+            ),
+        ),
     }
+
+
+def rules(lib, *, allow_mount: bool = False, result_paths: tuple[bytes, ...] = (RESULT_PATH,)):
+    return rules_for(lib, LIB_SHA256, allow_mount=allow_mount, result_paths=result_paths)
 
 
 GUARDS = []                                        # the guard of the current session is the last one
@@ -474,11 +512,12 @@ KNOWN_LIBS = {}
 class Guard(c.ServiceGuard):
     """CT1's guard plus the two rules a write needs: only onto the library path, and only once."""
 
-    def __init__(self, device, session, rule_list, lib):
+    def __init__(self, device, session, rule_list, lib, *, result_paths: tuple[bytes, ...] = (RESULT_PATH,)):
         super().__init__(device, session, rule_list)
         self._big = len(lib) + 7
         self.writes = 0
         self.allow_result_delete = False
+        self._result_paths = tuple(result_paths)
         GUARDS.append(self)
 
     def _send(self, pFunc, data, _oData):
@@ -494,7 +533,7 @@ class Guard(c.ServiceGuard):
 
     def send(self, pFunc, data, oData=None):
         name = c.classify_service_packet(pFunc, data, self.rules)      # raises before any write
-        if name == "FILE_DELETE2" and self._path_set == RESULT_PATH and self.allow_result_delete:
+        if name == "FILE_DELETE2" and self._path_set in self._result_paths and self.allow_result_delete:
             self.allow_result_delete = False                           # one delete of the result file, after its content was checked (--clear-result)
             return super().send(pFunc, data, oData)
         if name in ("SET_FILE2", "FILE_DELETE2") and self._path_set != LIB_PATH:
@@ -509,8 +548,23 @@ class Guard(c.ServiceGuard):
 class MultiStepGuard(c.ServiceGuard):
     """ServiceGuard for single-session multi-step express runs, re-armed per step to one pinned (lib, sha256)."""
 
-    def __init__(self, device, session, lib=None, lib_sha256=None):
-        super().__init__(device, session, readonly_rules())
+    def __init__(
+        self,
+        device,
+        session,
+        lib=None,
+        lib_sha256=None,
+        *,
+        allow_mount: bool = False,
+        result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+    ):
+        self._allow_mount = bool(allow_mount)
+        self._result_paths = tuple(result_paths)
+        super().__init__(
+            device,
+            session,
+            base_rules(allow_mount=self._allow_mount, result_paths=self._result_paths),
+        )
         self._big = 0
         self._armed_sha256 = None
         self._step_writes = 0
@@ -526,22 +580,19 @@ class MultiStepGuard(c.ServiceGuard):
         self._armed_sha256 = sha
         self._big = len(lib) + 7
         self._step_writes = 0
-        self.rules = {
-            **readonly_rules(),
-            (c.PFUNC_ADJUST, 0x1001, SET_FILE2): (
-                "SET_FILE2",
-                lambda p, expected_lib=lib, expected_sha=sha: (
-                    p == b"\x00\xff\x00" + expected_lib and c.sha256(p[3:]) == expected_sha
-                ),
-            ),
-        }
+        self.rules = rules_for(
+            lib,
+            sha,
+            allow_mount=self._allow_mount,
+            result_paths=self._result_paths,
+        )
 
     def disarm_step(self):
         """Disable all SET_FILE2 writes between steps."""
         self._armed_sha256 = None
         self._big = 0
         self._step_writes = 0
-        self.rules = readonly_rules()
+        self.rules = base_rules(allow_mount=self._allow_mount, result_paths=self._result_paths)
 
     def _send(self, pFunc, data, _oData):
         if len(data) > 0x1000 and (self._big <= 0 or len(data) != self._big):
@@ -556,7 +607,7 @@ class MultiStepGuard(c.ServiceGuard):
 
     def send(self, pFunc, data, oData=None):
         name = c.classify_service_packet(pFunc, data, self.rules)
-        if name == "FILE_DELETE2" and self._path_set == RESULT_PATH and self.allow_result_delete:
+        if name == "FILE_DELETE2" and self._path_set in self._result_paths and self.allow_result_delete:
             self.allow_result_delete = False
             return super().send(pFunc, data, oData)
         if name in ("SET_FILE2", "FILE_DELETE2") and self._path_set != LIB_PATH:
@@ -571,7 +622,15 @@ class MultiStepGuard(c.ServiceGuard):
         return super().send(pFunc, data, oData)
 
 
-def service_session(session, inner, body, lib):
+def service_session(
+    session,
+    inner,
+    body,
+    lib,
+    *,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+):
     """As CT1's service_session, with this test's guard. The stop request is always sent."""
     from pmca.usb.sony import SonySenserAuthDevice, SonySenserCamera, SonySenserDevice
     driver = c.GuardedDriver(inner, session, "senser")
@@ -582,14 +641,27 @@ def service_session(session, inner, body, lib):
     try:
         auth.authenticate()
         device = SonySenserDevice(driver)
-        Guard(device, session, rules(lib), lib)
+        Guard(
+            device,
+            session,
+            rules_for(lib, LIB_SHA256, allow_mount=allow_mount, result_paths=result_paths),
+            lib,
+            result_paths=result_paths,
+        )
         body(SonySenserCamera(device))
     finally:
         auth.stop()
         session.say("Stop request sent")
 
 
-def service_session_multi(session, inner, body):
+def service_session_multi(
+    session,
+    inner,
+    body,
+    *,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+):
     """Authenticate once, attach MultiStepGuard, run body(camera, guard), and send auth.stop() once."""
     from pmca.usb.sony import SonySenserAuthDevice, SonySenserCamera, SonySenserDevice
     driver = c.GuardedDriver(inner, session, "senser")
@@ -600,11 +672,28 @@ def service_session_multi(session, inner, body):
     try:
         auth.authenticate()
         device = SonySenserDevice(driver)
-        guard = MultiStepGuard(device, session)
+        guard = MultiStepGuard(device, session, allow_mount=allow_mount, result_paths=result_paths)
         body(SonySenserCamera(device), guard)
     finally:
         auth.stop()
         session.say("Stop request sent")
+
+
+def jiritsu_mount(session, camera, payload, label):
+    """Send Jiritsu MOUNT (0x4002) with MOUNT_WORK_AREA or UNMOUNT_WORK_AREA and record the answer."""
+    record = session.results[label] = {"payload": payload.hex()}
+    try:
+        answer = camera._sendAdjustControlPacket(0x1001, JIRITSU_MOUNT, payload)
+    except c.GuardRefusal:
+        raise
+    except Exception as exc:
+        record["error"] = "%s: %s" % (type(exc).__name__, exc)
+        session.say("  %s: no clean answer (%s)" % (label, record["error"]))
+        return record
+    record["reply"] = answer[:16].hex()
+    record["status"] = struct.unpack_from("<I", answer)[0] if len(answer) >= 4 else None
+    session.say("  %s answered %s" % (label, record["reply"] or "with no data"))
+    return record
 
 
 # ------------------------------------------------------------ the steps
@@ -1614,16 +1703,34 @@ def make_sim(lib, files=None, fault=None):
     return Sim()
 
 
-def simulate(lib, body, files=None, fault=None):
+def simulate(
+    lib,
+    body,
+    files=None,
+    fault=None,
+    *,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+):
     import contextlib
     import io
     c.use_pmca()
     session = c.Session("simulated", write=False, test="CT6")
-    sim = make_sim(lib, files, fault)
+    try:
+        sim = make_sim(lib, files, fault, allow_mount=allow_mount, result_paths=result_paths)
+    except TypeError:
+        sim = make_sim(lib, files, fault)
     stopped = None
     with contextlib.redirect_stdout(io.StringIO()):
         try:
-            service_session(session, sim, lambda cam: body(session, cam, lib), lib)
+            service_session(
+                session,
+                sim,
+                lambda cam: body(session, cam, lib),
+                lib,
+                allow_mount=allow_mount,
+                result_paths=result_paths,
+            )
         except c.StopTest as exc:
             stopped = str(exc)
     return session, sim, stopped
@@ -1633,8 +1740,19 @@ def sent(session):
     return [e["name"] for e in session.events if e["kind"] == "service_out"]
 
 
-def dry_run_lines(lib):
-    session, sim, stopped = simulate(lib, body_run)
+def dry_run_lines(
+    lib,
+    *,
+    body=None,
+    allow_mount: bool = False,
+    result_paths: tuple[bytes, ...] = (RESULT_PATH,),
+):
+    session, sim, stopped = simulate(
+        lib,
+        body or body_run,
+        allow_mount=allow_mount,
+        result_paths=result_paths,
+    )
     if sim.unexpected or stopped:
         raise AssertionError("simulated run did not go through: %r %r" % (sim.unexpected, stopped))
     lines = ["To the service device 054C:0336, after the switch and authentication of CT1:"]
