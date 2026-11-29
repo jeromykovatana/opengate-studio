@@ -368,20 +368,28 @@ public struct ModularPackDescriptor: Identifiable {
             )
         case "screen_3x2":
             let screenTitle: String
+            let screenSubtitle: String
             switch bodyId {
             case "fx3_702", "fx3a_200":
                 screenTitle = "3:2 Rear LCD & Native De-Squeeze"
+                screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             case "a6700_200":
                 screenTitle = "3:2 Rear LCD Fill & Focus Frames"
+                screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             case "a7s3_501":
                 screenTitle = "3:2 LCD / EVF & C3 Aspect Cycle"
+                screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
+            case "a7c_203":
+                screenTitle = "3:2 LCD & EVF Live View"
+                screenSubtitle = "Renders 3:2 live view and matching AF boxes on rear LCD (640x428) and EVF (1024x684) while leaving HDMI untouched."
             default:
                 screenTitle = "3:2 LCD Framing & C2 Cycle"
+                screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             }
             return ModularPackDescriptor(
                 id: packId,
                 title: screenTitle,
-                subtitle: "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze.",
+                subtitle: screenSubtitle,
                 icon: "rectangle.aspectratio",
                 tier: .recommended
             )

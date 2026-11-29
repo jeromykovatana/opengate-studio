@@ -2080,11 +2080,11 @@ class Cxd90045CliTests(unittest.TestCase):
                     "--session-dir", str(sdir), "--json",
                 )
                 self.assertEqual(rc_app, 0, app)
-                want_def_apply = ["L5", "V19"] if body_id == "a7c_203" else ["L5"]
+                want_def_apply = ["L5", "V19", "S16"] if body_id == "a7c_203" else ["L5"]
                 self.assertEqual(app["steps_run"], want_def_apply)
 
-                def_packs = "core_open_gate,anamorphic_3x2" if body_id == "a7c_203" else "core_open_gate"
-                want_def_put = ["V20", "L6"] if body_id == "a7c_203" else ["L6"]
+                def_packs = "core_open_gate,anamorphic_3x2,screen_3x2" if body_id == "a7c_203" else "core_open_gate"
+                want_def_put = ["S17", "V20", "L6"] if body_id == "a7c_203" else ["L6"]
                 rc_put, put = run_cli(
                     "putback", "--body", body_id, "--packs", def_packs, "--mock-camera",
                     "--session-dir", str(sdir), "--json",

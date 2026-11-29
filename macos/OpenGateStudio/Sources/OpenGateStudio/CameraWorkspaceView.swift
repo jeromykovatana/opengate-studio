@@ -358,7 +358,12 @@ public struct CameraWorkspaceView: View {
         switch appState.activePackPreset {
         case .safeDaily:
             if appState.selectedBodyId == "a7c_203" {
-                return appState.selectedPacks.contains("anamorphic_3x2")
+                let hasAnamorphic = appState.selectedPacks.contains("anamorphic_3x2")
+                let hasScreen = appState.selectedPacks.contains("screen_3x2")
+                if hasAnamorphic && hasScreen {
+                    return "6000x4000 3:2 · Auto-desqueeze MP4, Gyro & 3:2 LCD/EVF"
+                }
+                return hasAnamorphic
                     ? "6000x4000 3:2 readout · Auto-desqueeze MP4 & Gyro"
                     : "6000x4000 3:2 readout in XAVC S 4K 24p"
             }

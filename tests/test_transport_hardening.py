@@ -668,6 +668,141 @@ class TestMacosResetUnmountAndAutoMount(unittest.TestCase):
             for name, val in prev_attrs.items():
                 setattr(R, name, val)
 
+    def test_bionz_xr_lazy_jiritsu_mount_fallback_and_failure_paths(self) -> None:
+        import studio_step_run as ssr  # noqa: E402
+
+        # 1. Verify mount modes across all bodies
+        for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200"):
+            self.assertEqual(ssr._body_mount_mode(bid), "fallback")
+            self.assertTrue(ssr._body_allow_mount(bid))
+            self.assertFalse(ssr._body_proactive_mount(bid))
+        for bid in ("a7c_203", "zve10_203"):
+            self.assertEqual(ssr._body_mount_mode(bid), "always")
+            self.assertTrue(ssr._body_allow_mount(bid))
+            self.assertTrue(ssr._body_proactive_mount(bid))
+
+        kit_dir, man = ssr.load_body_manifest("zve1_202")
+        check_entry = man["readonly"]["check"]
+        lib_bytes = (kit_dir / check_entry["file"]).read_bytes()
+        lib_sha = check_entry["sha256"]
+        result_paths = ssr._body_result_paths("zve1_202", ["check"])
+
+        # 2. Pre-mounted ZV-E1 batch run sends zero JIRITSU_MOUNT packets
+        sim_pre = ssr.make_sim_multi({"check": lib_bytes}, body_id="zve1_202")
+        with contextlib.redirect_stdout(io.StringIO()):
+            res_pre = ssr.run_batch_single_session(
+                "zve1_202",
+                ["check"],
+                "2.02",
+                writes_memory=False,
+                express=True,
+                sim_driver=sim_pre,
+                settle_seconds=0.0,
+            )
+        self.assertTrue(res_pre["ok"])
+        self.assertEqual(sim_pre.mount_calls, [])
+        self.assertEqual(sim_pre.loads, 1)
+
+        # 3. Unmounted ZV-E1 batch run auto-mounts on 0x10000004, completes, and unmounts in finally
+        sim_unmounted = ssr.make_sim_multi({"check": lib_bytes}, body_id="zve1_202", start_unmounted=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            res_unmounted = ssr.run_batch_single_session(
+                "zve1_202",
+                ["check"],
+                "2.02",
+                writes_memory=False,
+                express=True,
+                sim_driver=sim_unmounted,
+                settle_seconds=0.0,
+            )
+        self.assertTrue(res_unmounted["ok"])
+        self.assertEqual(sim_unmounted.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+        self.assertFalse(sim_unmounted.mounted)
+        self.assertEqual(sim_unmounted.loads, 1)
+        self.assertNotIn(R.LIB_PATH.decode(), sim_unmounted.fs)
+
+        # 4. Unmounted ZV-E1 where JIRITSU_MOUNT itself fails (0x10000004 / 0x1000000D) stops cleanly with no bogus unmount
+        for fail_code, expected_text in (
+            (0x10000004, "service partition /tmp/jiritsu did not mount"),
+            (0x1000000D, "service partition mountpoint create failed"),
+        ):
+            sim_fail = ssr.make_sim_multi(
+                {"check": lib_bytes},
+                body_id="zve1_202",
+                start_unmounted=True,
+                mount_fail_status=fail_code,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                res_fail = ssr.run_batch_single_session(
+                    "zve1_202",
+                    ["check"],
+                    "2.02",
+                    writes_memory=False,
+                    express=True,
+                    sim_driver=sim_fail,
+                    settle_seconds=0.0,
+                )
+            self.assertFalse(res_fail["ok"])
+            msg = str(res_fail.get("stopped") or "")
+            self.assertIn("Jiritsu MOUNT failed", msg)
+            self.assertIn(expected_text, msg)
+            self.assertEqual(sim_fail.loads, 0)
+            self.assertEqual(sim_fail.mount_calls, [R.MOUNT_WORK_AREA])
+
+        # 5. Unmounted ZV-E1 single-step body_remove_only auto-mounts, removes leftover libJit.so, and unmounts
+        prev_ssr = {
+            name: getattr(ssr, name)
+            for name in (
+                "CURRENT_BODY", "CURRENT_WHICH", "CURRENT_KIT_DIR",
+                "CURRENT_MANIFEST", "CURRENT_EXPECTED", "CURRENT_WRITE_STEPS",
+            )
+        }
+        prev_r = {
+            name: getattr(R, name)
+            for name in (
+                "LEVEL", "DESIGN", "LIB", "LIB_SHA256", "KNOWN_LIBS",
+                "check_result", "known_answer", "run_helper", "make_sim",
+            )
+        }
+        prev_c = {
+            name: getattr(c, name)
+            for name in ("EXPECTED_FIRMWARE", "PRIVATE_ROOT")
+        }
+        try:
+            ssr.use("zve1_202", "check")
+            c.use_pmca()
+            sess_rm = c.Session("zve1_lazy_remove_only", write=False, test="CT6")
+            sim_rm = ssr.make_sim(
+                lib_bytes,
+                files={R.LIB_PATH.decode(): lib_bytes},
+                allow_mount=True,
+                start_unmounted=True,
+                result_paths=result_paths,
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                R.service_session(
+                    sess_rm,
+                    sim_rm,
+                    lambda cam: ssr.body_remove_only(sess_rm, cam, lib_bytes),
+                    lib_bytes,
+                    allow_mount=True,
+                    result_paths=result_paths,
+                )
+            self.assertEqual(sim_rm.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+            self.assertFalse(sim_rm.mounted)
+            self.assertNotIn(R.LIB_PATH.decode(), sim_rm.fs)
+            self.assertTrue(any(e.get("kind") == "auto_mount_on_0x10000004" for e in sess_rm.events))
+        finally:
+            for name, val in prev_ssr.items():
+                setattr(ssr, name, val)
+            for name, val in prev_r.items():
+                setattr(R, name, val)
+            for name, val in prev_c.items():
+                setattr(c, name, val)
+
+        # 6. Guard refusals for zve1_202 still reject memory-card mount, invalid payloads, and format
+        ssr._check_batch_guard_refusals(lib_bytes, lib_sha, allow_mount=True, result_paths=result_paths)
+
 
 if __name__ == "__main__":
     unittest.main()

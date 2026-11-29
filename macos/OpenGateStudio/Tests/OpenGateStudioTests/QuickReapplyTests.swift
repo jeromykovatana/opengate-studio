@@ -464,6 +464,7 @@ struct QuickReapplyTests {
             state: "stock",
             verdict: "VERDICT READY (stock preflight)"
         )
+        #expect(QuickReapplyPlanner.safeDailyPacks(for: "a7c_203") == ["anamorphic_3x2", "screen_3x2"])
         #expect(
             QuickReapplyPlanner.plan(
                 pinsVerified: a7cPinsOk,
@@ -471,7 +472,7 @@ struct QuickReapplyTests {
                 offlineMockCamera: false,
                 latestSession: liveA7cStock,
                 resultSource: .liveInApp
-            ) == .readyForSafeDailyApply(packs: ["anamorphic_3x2"])
+            ) == .readyForSafeDailyApply(packs: ["anamorphic_3x2", "screen_3x2"])
         )
         #expect(
             QuickReapplyPlanner.plan(

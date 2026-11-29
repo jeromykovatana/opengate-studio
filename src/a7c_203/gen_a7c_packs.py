@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v3 in OpenGate Studio."""
+"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v4 in OpenGate Studio."""
 from __future__ import annotations
 
 import hashlib
@@ -39,6 +39,7 @@ GRP_OGFILE = 4
 GRP_NR = 5
 GRP_SCINE = 6
 GRP_MP4_3X2 = 7
+GRP_LCD32 = 8
 
 DUMP_RANGES = (
     ("boottime", 0x03585000, 4),
@@ -48,6 +49,7 @@ DUMP_RANGES = (
     ("dfe_ports", AVCAM_PHYS + 0x8C4000, 3),
     ("t14_timing", AVCAM_PHYS + 0xCCB000, 2),
     ("readout_tbl", AVCAM_PHYS + 0xEFC000, 1),
+    ("vdf_panel_state", 0x04587000, 1),
     ("refresh_guard0", 0x043E7000, 1),
     ("refresh_guard1", 0x040DE000, 1),
     ("refresh_guard2", 0x043FE000, 2),
@@ -439,6 +441,44 @@ def build_mp4_3x2_a7c(lm: bytes):
     return lm_sites, lm_guards
 
 
+def build_lcd32_a7c(av: bytes):
+    """Build lcd32_a7c_v1 (S16/S17): 3:2 rear LCD (640x428), EVF (1024x684) & AF box mapping in Movie mode."""
+    spec_sites = [
+        (0x164982, "fff771fa", "20f0bdfb"),
+        (0x1649AC, "fff75cfa", "20f0a8fb"),
+        (0x17EC76, "ddf75dfa", "06f03dfa"),
+        (0x17ECDA, "ddf72bfa", "06f00bfa"),
+        (0x1850F0, "0b6808462de9f04fadf5ae6d9b6881b0", "00207047022808bf0120d7f71bb800bf"),
+        (0x185100, "0c4615469847dff820647e4403788046", "f0b585b004460e46174603689b689847"),
+        (0x185110, "502b00f0678552d80d2b00f08a8124d8", "0546281d0fc88de80f004ff4701c40f2"),
+        (0x185120, "072b00f030810ed8022b00f0a68003d8", "802ec0f2681e604508bf714504bf4ff4"),
+        (0x185130, "012b41f02c829be0042b00f0a480052b", "d010c0f2ac11624508bf734504bf4ff4"),
+        (0x185140, "41f025820de10a2b00f0378106d8082b", "d012c0f2ac1305f1040c8ce80f002046"),
+        (0x185150, "00f02581092b41f01a8224e10b2b00f0", "31463a46def788fe9de80f0005f1040c"),
+        (0x185160, "36810c2b41f01382", "8ce80f0005b0f0bd"),
+    ]
+    spec_guards = [
+        (0x000000, "0a0000ea4f52494c0400000044605c63"),
+        (0x164972, "20460021d3f8d0329847384601212246"),
+        (0x16499C, "20460021d3f8d8329847384602212246"),
+        (0x17EC66, "082201462846b8f39eef17e002a93046"),
+        (0x17ECCA, "082201462846b8f36cef24e0304602a9"),
+        (0x1850E0, "35fc00b905980ab010bd00bf41009100"),
+        (0x185168, "51e1212b00f0158411d8112b00f0ba83"),
+    ]
+    sites: list[tuple[int, int, int, bytes, bytes]] = []
+    guards: list[tuple[int, bytes]] = []
+    for off, old_hx, new_hx in spec_sites:
+        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
+        assert av[off:off + len(old)] == old, f"lcd32 stock mismatch @ {hex(off)}"
+        sites.append((off, 1, 0, old, new))
+    for off, g_hx in spec_guards:
+        g = bytes.fromhex(g_hx)
+        assert av[off:off + len(g)] == g, f"lcd32 guard mismatch @ {hex(off)}"
+        guards.append((off, g))
+    return sites, guards
+
+
 def emit_mp_header(
     out_path: Path,
     design_name: str,
@@ -531,6 +571,7 @@ def main() -> None:
     oz_sites, oz_guards = build_outsz_a7c(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_a7c(av, lm)
     v19_lm_sites, v19_lm_guards = build_mp4_3x2_a7c(lm)
+    lcd_sites, lcd_guards = build_lcd32_a7c(av)
 
     meta_dg = emit_mp_header(
         HERE / "expected_mp_dfediag_a7c_v1.h",
@@ -583,6 +624,13 @@ def main() -> None:
         v19_lm_sites + [(a, 0, 0, g, b"") for a, g in v19_lm_guards],
         len(av), len(lm),
     )
+    meta_lcd = emit_mp_header(
+        HERE / "expected_mp_lcd32_a7c_v1.h",
+        "lcd32_a7c_v1", av_sha, lm_sha,
+        lcd_sites + [(a, 0, 0, g, b"") for a, g in lcd_guards],
+        [(0, 0, 0, lm[:16], b"")],
+        len(av), len(lm),
+    )
 
     # Structural invariant: NO write site or bulk region may overlap any of the 170 BK4 CamShadow buffers.
     cam_shadow_ptrs = sorted(struct.unpack_from("<I", av, 0x1034EE4 + i * 4)[0] for i in range(0xAA))
@@ -596,7 +644,7 @@ def main() -> None:
         )
         for i in range(len(cam_shadow_ptrs))
     ]
-    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites)):
+    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("lcd", lcd_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites)):
         for off, _kind, _tv, old, _new in site_list:
             va = 0x635C6000 + off
             for lo, hi in cam_shadow_ranges:
@@ -615,6 +663,8 @@ def main() -> None:
         else:
             ro_av_sites.append((off, f"og_{og_idx}", GRP_OG_CORE, tv, old, new))
             og_idx += 1
+    for i, (off, _, tv, old, new) in enumerate(lcd_sites):
+        ro_av_sites.append((off, f"lcd32_{i}", GRP_LCD32, tv, old, new))
     for i, (off, _, tv, old, new) in enumerate(oz_sites):
         ro_av_sites.append((off, f"outsz_{i}", GRP_OUTSZ, tv, old, new))
     for i, (off, _, tv, old, new) in enumerate(fl_av_sites):
@@ -690,6 +740,7 @@ def main() -> None:
         f"#define GRP_NR {GRP_NR}U",
         f"#define GRP_SCINE {GRP_SCINE}U",
         f"#define GRP_MP4_3X2 {GRP_MP4_3X2}U",
+        f"#define GRP_LCD32 {GRP_LCD32}U",
         f"#define ULOG_SUB_PHYS {ULOG_SUB_PHYS:#x}U",
         f"#define ULOG_SUB_TOTAL {ULOG_SUB_TOTAL:#x}U",
         f"#define CAMLOG_LAST_PHYS {CAMLOG_LAST_PHYS:#x}U",
@@ -763,6 +814,7 @@ def main() -> None:
             "dfe_diag_guard": meta_dg,
             "core_open_gate": meta_og,
             "anamorphic_3x2": meta_v19,
+            "screen_3x2": meta_lcd,
             "movie_nr_off": meta_nr,
             "scinetone_gamma": meta_sc,
             "outsz2560": meta_oz,
@@ -771,8 +823,8 @@ def main() -> None:
     }
     (HERE / "a7c_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
     print(
-        f"a7C Kit v3 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={len(all_lm_sites)}, "
-        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, "
+        f"a7C Kit v4 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={len(all_lm_sites)}, "
+        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32={meta_lcd['av_sites']}, "
         f"dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
     )
 

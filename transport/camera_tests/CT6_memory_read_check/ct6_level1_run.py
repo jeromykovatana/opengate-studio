@@ -444,7 +444,9 @@ WORK_AREA_UNMOUNTED = 0x10000004
 ST_OK, ST_NO_FILE, ST_LOAD_FAILED, ST_BUSY, ST_REMOVE_FAILED = 0, 0x10000006, 0x10000000, 0x10000011, 0x1000000B
 STATUS_TEXT = {ST_OK: "ok", ST_NO_FILE: "no such file", ST_LOAD_FAILED: "written, but the camera could not load it",
                ST_BUSY: "refused: /tmp/jbusy exists", ST_REMOVE_FAILED: "remove failed", 0x1000000F: "refused: service partition full",
-               0x10000004: "service partition did not mount", 0x10000008: "open for writing failed", 0x10000009: "short write",
+               0x10000004: "service partition did not mount", 0x10000005: "service partition unmount failed",
+               0x10000008: "open for writing failed", 0x10000009: "short write",
+               0x1000000D: "service partition mountpoint create failed", 0x1000000E: "service partition mountpoint remove failed",
                0x10000015: "no transfer buffer", 0x1000001C: "folder create failed", 0x10000201: "request refused as malformed"}
 
 
@@ -777,10 +779,10 @@ def known_answer(session, camera):
         if guard is not None and (c.PFUNC_ADJUST, 0x1001, JIRITSU_MOUNT) in (guard.rules or {}):
             session.log("auto_mount_on_0x10000004", path=KNOWN_PATH.decode())
             session.say("DeviceInfo.xml returned 0x10000004; mounting service work area (Jiritsu MOUNT) and retrying")
-            guard.auto_mounted = True
             mount_rec = jiritsu_mount(session, camera, MOUNT_WORK_AREA, "mount")
             if mount_rec.get("error") or mount_rec.get("status") not in (None, ST_OK):
                 raise c.StopTest("Jiritsu MOUNT failed: %s" % (mount_rec.get("error") or text(mount_rec.get("status"))))
+            guard.auto_mounted = True
             select(camera, KNOWN_PATH)
             status, data = command(camera, GET_FILE2, b"\x00\xff\x00")
     if status == ST_OK:

@@ -14,17 +14,17 @@
   "readonly": {
     "check": {
       "file": "libJit_a7c_check.so",
-      "sha256": "65b5650c356542b24be3ea518e0351bf5ec4d06ee1e035bee828775ae13b22aa",
-      "size": 60128,
+      "sha256": "347339b01d895a471a928fd06e06970f5e8297afe868a375b8dd3c37d0b35046",
+      "size": 60908,
       "level": 101,
-      "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + NR + S-Cinetone + 2560)"
+      "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"
     },
     "dump": {
       "file": "libJit_a7c_dump.so",
-      "sha256": "01018eb5533938957dcdb0ef6d656eaf3b7f8be428b6e97f6b690e15226fb855",
-      "size": 42560,
+      "sha256": "dfd2189fe9b110d3813f48d3e0f1478f6ba58eb5f1c2b43bcdc3e5d8b3453413",
+      "size": 43304,
       "level": 102,
-      "summary": "Coherent read-only diagnostic dump + DDR/camlog pages (a7cread_v2)"
+      "summary": "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"
     }
   },
   "packs": {
@@ -50,6 +50,18 @@
         "V20"
       ],
       "summary": "Writes 3:2 aspect into MP4 container (tkhd 3240x2160), VPRF SAR (27:32), comb_24/comb_25 profiles, and XML <VideoLayout aspectRatio=\"3:2\"/> while preserving Sony rtmd gyro"
+    },
+    "screen_3x2": {
+      "label": "3:2 LCD & EVF Live View (S16/S17)",
+      "required": false,
+      "default_enabled": true,
+      "apply_steps": [
+        "S16"
+      ],
+      "putback_steps": [
+        "S17"
+      ],
+      "summary": "Renders 3:2 live view and matching AF boxes on rear LCD (640x428) and EVF (1024x684) in Movie mode while leaving HDMI (1920x1080 / 3840x2160) untouched"
     },
     "dfe_diag_guard": {
       "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -130,6 +142,20 @@
       "size": 18124,
       "level": 620,
       "summary": "Put back anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1)"
+    },
+    "S16": {
+      "file": "libJit_a7c_S16.so",
+      "sha256": "11604dbf6d53bfe1b9606c6d7e63ac1352983d2dd91b468b06775477d222580b",
+      "size": 14476,
+      "level": 316,
+      "summary": "Apply 3:2 rear LCD (640x428) + EVF (1024x684) live-view & AF box fix (lcd32_a7c_v1: 12 av sites)"
+    },
+    "S17": {
+      "file": "libJit_a7c_S17.so",
+      "sha256": "2834c584b9edbbe181c0073c7c9465bcb3ff4b42525e5c61888b7d6dadda7813",
+      "size": 14492,
+      "level": 317,
+      "summary": "Put back rear LCD/EVF Movie 16:9 live-view geometry (lcd32_a7c_v1)"
     },
     "S1": {
       "file": "libJit_a7c_S1.so",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v3 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
+# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v4 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -53,6 +53,8 @@ CC_BASE=(
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_a7c_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L20.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V19.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V20.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 '-DMP_H="expected_mp_lcd32_a7c_v1.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S16.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 '-DMP_H="expected_mp_lcd32_a7c_v1.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S17.so"
 
 # Assert every .so fits within one Jiritsu upload packet (<= 65,520 bytes)
 for so in "$KIT_DIR"/libJit_a7c_*.so; do
@@ -96,8 +98,8 @@ man = {
         "size": dev.stat().st_size,
     },
     "readonly": {
-        "check": meta("libJit_a7c_check.so", 101, "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + NR + S-Cinetone + 2560)"),
-        "dump": meta("libJit_a7c_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog pages (a7cread_v2)"),
+        "check": meta("libJit_a7c_check.so", 101, "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"),
+        "dump": meta("libJit_a7c_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"),
     },
     "packs": {
         "core_open_gate": {
@@ -114,6 +116,14 @@ man = {
             "apply_steps": ["V19"],
             "putback_steps": ["V20"],
             "summary": "Writes 3:2 aspect into MP4 container (tkhd 3240x2160), VPRF SAR (27:32), comb_24/comb_25 profiles, and XML <VideoLayout aspectRatio=\"3:2\"/> while preserving Sony rtmd gyro",
+        },
+        "screen_3x2": {
+            "label": "3:2 LCD & EVF Live View (S16/S17)",
+            "required": False,
+            "default_enabled": True,
+            "apply_steps": ["S16"],
+            "putback_steps": ["S17"],
+            "summary": "Renders 3:2 live view and matching AF boxes on rear LCD (640x428) and EVF (1024x684) in Movie mode while leaving HDMI (1920x1080 / 3840x2160) untouched",
         },
         "dfe_diag_guard": {
             "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -153,6 +163,8 @@ man = {
         "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE +624 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v5)"),
         "V19": meta("libJit_a7c_V19.so", 619, "Apply anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1: 50 lm sites)"),
         "V20": meta("libJit_a7c_V20.so", 620, "Put back anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1)"),
+        "S16": meta("libJit_a7c_S16.so", 316, "Apply 3:2 rear LCD (640x428) + EVF (1024x684) live-view & AF box fix (lcd32_a7c_v1: 12 av sites)"),
+        "S17": meta("libJit_a7c_S17.so", 317, "Put back rear LCD/EVF Movie 16:9 live-view geometry (lcd32_a7c_v1)"),
         "S1": meta("libJit_a7c_S1.so", 301, "Apply DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "S2": meta("libJit_a7c_S2.so", 302, "Put back DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "C1": meta("libJit_a7c_C1.so", 401, "Apply analytic S-Cinetone LUT to Cine1 Bank 0/1 (scinetone_gamma_a7c_v1)"),

@@ -1215,6 +1215,9 @@ struct OpenGateStudioTests {
         #expect(a7c.packs["anamorphic_3x2"]?.defaultEnabled == true)
         #expect(a7c.packs["anamorphic_3x2"]?.applySteps == ["V19"])
         #expect(a7c.packs["anamorphic_3x2"]?.putbackSteps == ["V20"])
+        #expect(a7c.packs["screen_3x2"]?.defaultEnabled == true)
+        #expect(a7c.packs["screen_3x2"]?.applySteps == ["S16"])
+        #expect(a7c.packs["screen_3x2"]?.putbackSteps == ["S17"])
         #expect(a7c.packs["dfe_diag_guard"]?.applySteps == ["S1"])
         #expect(a7c.packs["dfe_diag_guard"]?.putbackSteps == ["S2"])
         #expect(a7c.packs["movie_nr_off"]?.applySteps == ["M1"])
@@ -1290,6 +1293,37 @@ struct OpenGateStudioTests {
         #expect(putbackV19.ok == true)
         #expect(putbackV19.stepsRun.map(\.step) == ["C2", "M2", "V20", "L6"])
         #expect(putbackV19.state == "stock")
+
+        let (stockForKitV4, _) = try await bridge.preflight(
+            bodyId: "a7c_203",
+            mockCamera: true,
+            mockState: .stock,
+            sessionDir: sessionDir
+        )
+        #expect(stockForKitV4.ok == true)
+        #expect(stockForKitV4.ready == true)
+
+        let kitV4Packs = ["anamorphic_3x2", "screen_3x2", "movie_nr_off", "scinetone_gamma"]
+        let (appliedV4, _) = try await bridge.apply(
+            bodyId: "a7c_203",
+            packs: kitV4Packs,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(appliedV4.ok == true)
+        #expect(appliedV4.stepsRun.map(\.step) == ["L5", "V19", "M1", "C1", "S16"])
+        #expect(appliedV4.activePacks.contains("anamorphic_3x2"))
+        #expect(appliedV4.activePacks.contains("screen_3x2"))
+
+        let (putbackV4, _) = try await bridge.putback(
+            bodyId: "a7c_203",
+            packs: kitV4Packs,
+            mockCamera: true,
+            sessionDir: sessionDir
+        )
+        #expect(putbackV4.ok == true)
+        #expect(putbackV4.stepsRun.map(\.step) == ["S17", "C2", "M2", "V20", "L6"])
+        #expect(putbackV4.state == "stock")
 
         let (handle, task) = bridge.startLiveInAppRun(
             action: .dump,

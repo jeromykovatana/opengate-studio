@@ -263,7 +263,7 @@ static u32 maps_len;
 static char cmdline[2048];
 static u32 n_other;
 static u32 n_lm_stock, n_lm_target;
-static u32 grp_total[8], grp_stock[8], grp_target[8];
+static u32 grp_total[16], grp_stock[16], grp_target[16];
 
 static void copy_file(const char *path, u32 cap)
 {
@@ -446,22 +446,22 @@ static u32 le32(const u8 *p)
 
 static void record_site_status(int is_av, u8 group, int st, int tg)
 {
-    if (group < 8) grp_total[group]++;
+    if (group < 16) grp_total[group]++;
     if (is_av) {
         if (st) {
-            if (group < 8) grp_stock[group]++;
+            if (group < 16) grp_stock[group]++;
         } else if (tg) {
-            if (group < 8) grp_target[group]++;
+            if (group < 16) grp_target[group]++;
         } else {
             n_other++;
         }
     } else {
         if (st) {
             n_lm_stock++;
-            if (group < 8) grp_stock[group]++;
+            if (group < 16) grp_stock[group]++;
         } else if (tg) {
             n_lm_target++;
-            if (group < 8) grp_target[group]++;
+            if (group < 16) grp_target[group]++;
         } else {
             n_other++;
         }
@@ -711,7 +711,7 @@ static void run(void)
 
     int is_stock = (n_other == 0 && active_tv != 0);
     int is_applied = (n_other == 0 && active_tv != 0);
-    for (u32 g = 1; g <= GRP_MP4_3X2; g++) {
+    for (u32 g = 1; g <= GRP_LCD32; g++) {
         if (grp_stock[g] != grp_total[g]) is_stock = 0;
         if (g == GRP_OG_CORE || g == GRP_DIAG) {
             if (grp_target[g] != grp_total[g]) is_applied = 0;

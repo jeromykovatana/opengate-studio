@@ -374,9 +374,23 @@ public final class StudioBridge: @unchecked Sendable {
             process.standardOutput = stdoutPipe
             process.standardError = stderrPipe
 
+            let terminationLock = NSLock()
+            var terminationCont: CheckedContinuation<Int32, Never>?
+            var exitedStatus: Int32?
+            process.terminationHandler = { finishedProcess in
+                let status = finishedProcess.terminationStatus
+                terminationLock.lock()
+                exitedStatus = status
+                let cont = terminationCont
+                terminationCont = nil
+                terminationLock.unlock()
+                cont?.resume(returning: status)
+            }
+
             do {
                 try process.run()
             } catch {
+                process.terminationHandler = nil
                 if let stdinPipe {
                     try? stdinPipe.fileHandleForWriting.close()
                 }
@@ -407,16 +421,6 @@ public final class StudioBridge: @unchecked Sendable {
                 pipeGroup.leave()
             }
 
-            let exitTask = Task.detached(priority: .userInitiated) { () -> Int32 in
-                await withCheckedContinuation { (cont: CheckedContinuation<Int32, Never>) in
-                    DispatchQueue.global(qos: .userInitiated).async {
-                        process.waitUntilExit()
-                        pipeGroup.wait()
-                        cont.resume(returning: process.terminationStatus)
-                    }
-                }
-            }
-
             let tailer = LiveStreamTailer(eventsFile: eventsFile, logFile: logFile)
 
             while process.isRunning {
@@ -431,7 +435,21 @@ public final class StudioBridge: @unchecked Sendable {
                 }
             }
 
-            let exitCode = await exitTask.value
+            let exitCode: Int32 = await withCheckedContinuation { cont in
+                terminationLock.lock()
+                if let status = exitedStatus {
+                    terminationLock.unlock()
+                    cont.resume(returning: status)
+                } else {
+                    terminationCont = cont
+                    terminationLock.unlock()
+                }
+            }
+            await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                pipeGroup.notify(queue: DispatchQueue.global(qos: .utility)) {
+                    cont.resume()
+                }
+            }
             tailer.drain(final: true, onEvent: onEvent, onLogChunk: onLogChunk)
 
             let rawStderr = String(data: stderrBox.get(), encoding: .utf8) ?? ""

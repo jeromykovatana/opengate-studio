@@ -35,7 +35,7 @@ public enum QuickReapplyPlanner {
     public static func safeDailyPacks(for bodyId: String?) -> [String] {
         switch bodyId {
         case "a7c_203":
-            return ["anamorphic_3x2"]
+            return ["anamorphic_3x2", "screen_3x2"]
         case "zve10_203":
             return []
         default:

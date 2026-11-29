@@ -41,6 +41,7 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "2.02",
         "expected_json": "zv_expected.json",
         "report_name": "zv_report.txt",
+        "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "On the ZV-E1 the power switch undoes only part of it (the encoder side stays): keep the camera on between steps."
@@ -54,6 +55,7 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "5.01",
         "expected_json": "s3_expected.json",
         "report_name": "s3_report.txt",
+        "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "On the a7S III (5.01), toggling the power switch resets coprocessor RAM while retaining encoder patches: always pull the battery >= 10s to restore stock, and keep the camera on between steps."
@@ -67,6 +69,7 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "7.02",
         "expected_json": "fx3_expected.json",
         "report_name": "fx3_report.txt",
+        "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "On the FX3 / a7S III coprocessor software the power switch may clear only part of it: keep the camera on between steps, and pull the battery >= 10s to restore stock."
@@ -80,6 +83,7 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "2.00",
         "expected_json": "fx3a_expected.json",
         "report_name": "fx3a_report.txt",
+        "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
@@ -93,6 +97,7 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "2.00",
         "expected_json": "a6700_expected.json",
         "report_name": "a6700_report.txt",
+        "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
             "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
@@ -268,6 +273,9 @@ EARLIER_LIBS: dict[str, str] = {
     "f516a255b642b91cb0028f5607d034e61528d3efd10904515f4b7452b5ed9396": "earlier a7c_203 v4 dump (libJit_a7c_dump.so)",
     "ce8dd7d735b2a4e05ecae19d61eeb5c2cc84cc1832ffc8634c9d7c24097a64d8": "earlier a7c_203 v4 L5 (libJit_a7c_L5.so)",
     "defabb539469df44a2abfa7b0961c03d05bbb1fc34bc73a5cd189b889719bf8d": "earlier a7c_203 v4 L6 (libJit_a7c_L6.so)",
+    # Superseded Kit v3 a7c_203 read-only builds (before Kit v4 screen_3x2 S16/S17)
+    "65b5650c356542b24be3ea518e0351bf5ec4d06ee1e035bee828775ae13b22aa": "earlier a7c_203 Kit v3 check (libJit_a7c_check.so)",
+    "01018eb5533938957dcdb0ef6d656eaf3b7f8be428b6e97f6b690e15226fb855": "earlier a7c_203 Kit v3 dump (libJit_a7c_dump.so)",
     # Superseded v1 zve10_203 studio builds (before Jiritsu MOUNT + /tmp_network + ft_backup av_hdr fix)
     "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001": "earlier zve10_203 v1 check (libJit_zve10_check.so)",
     "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce": "earlier zve10_203 v1 dump (libJit_zve10_dump.so)",
@@ -957,12 +965,12 @@ def known_answer_for(session: Any, camera: Any, kit_dir: Path, manifest: dict[st
         if guard is not None and (c.PFUNC_ADJUST, 0x1001, R.JIRITSU_MOUNT) in (guard.rules or {}):
             session.log("auto_mount_on_0x10000004", path=R.KNOWN_PATH.decode())
             session.say("DeviceInfo.xml returned 0x10000004; mounting service work area (Jiritsu MOUNT) and retrying")
-            guard.auto_mounted = True
             mount_rec = R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
             if mount_rec.get("error") or mount_rec.get("status") not in (None, R.ST_OK):
                 raise c.StopTest(
                     f"Jiritsu MOUNT failed: {mount_rec.get('error') or R.text(mount_rec.get('status'))}"
                 )
+            guard.auto_mounted = True
             R.select(camera, R.KNOWN_PATH)
             status, data = R.command(camera, R.GET_FILE2, b"\x00\xff\x00")
     if status == R.ST_OK:
@@ -1050,8 +1058,22 @@ def run_helper(data: bytes) -> tuple[bytes, str]:
     return text.encode("utf8"), "canned"
 
 
+def _body_mount_mode(body_id: str) -> str:
+    """Return Jiritsu work-area mount mode for a body: 'always', 'fallback', or 'never'."""
+    val = BODY_CONFIG[body_id].get("jiritsu_mount", False)
+    if val is True or val == "always":
+        return "always"
+    if val == "fallback":
+        return "fallback"
+    return "never"
+
+
 def _body_allow_mount(body_id: str) -> bool:
-    return bool(BODY_CONFIG[body_id].get("jiritsu_mount", False))
+    return _body_mount_mode(body_id) in ("always", "fallback")
+
+
+def _body_proactive_mount(body_id: str) -> bool:
+    return _body_mount_mode(body_id) == "always"
 
 
 _WILDCARD_RESULT_PATHS_BY_BODY: dict[str, dict[str, tuple[bytes, ...]]] = {
@@ -1111,6 +1133,8 @@ class _BaseSimCamera(ct1_sim.SimDriver):
         files: dict[str, bytes] | None = None,
         fault: str | None = None,
         allow_mount: bool = False,
+        start_unmounted: bool | None = None,
+        mount_fail_status: int | None = None,
         sim_result_path: str = "/tmp_wbshd/readcheck_result.txt",
     ) -> None:
         super().__init__("senser", rules=rules)
@@ -1120,8 +1144,10 @@ class _BaseSimCamera(ct1_sim.SimDriver):
         self.how: str | None = None
         self.dead = False
         self.allow_mount = bool(allow_mount)
-        self.mounted = not self.allow_mount
+        self.start_unmounted = self.allow_mount if start_unmounted is None else bool(start_unmounted)
+        self.mounted = not self.start_unmounted
         self.mount_calls: list[bytes] = []
+        self._mount_fail_status = mount_fail_status
         self._fault = fault
         self._sim_result_path = sim_result_path
 
@@ -1148,6 +1174,8 @@ class _BaseSimCamera(ct1_sim.SimDriver):
             payload = bytes(body[4:])
             self.mount_calls.append(payload)
             if payload == R.MOUNT_WORK_AREA:
+                if self._mount_fail_status is not None:
+                    return 0, st(self._mount_fail_status)
                 self.mounted = True
                 return 0, st(R.ST_OK)
             if payload == R.UNMOUNT_WORK_AREA:
@@ -1161,7 +1189,7 @@ class _BaseSimCamera(ct1_sim.SimDriver):
         path, self._path = self._path, None
         if path is None:
             return 0, st(0x10000201)
-        if self.allow_mount and not self.mounted:
+        if not self.mounted:
             return 0, st(R.WORK_AREA_UNMOUNTED)
         if name == "GET_FILE2":
             return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
@@ -1196,11 +1224,13 @@ def make_sim(
     fault: str | None = None,
     *,
     allow_mount: bool | None = None,
+    start_unmounted: bool | None = None,
     result_paths: tuple[bytes, ...] | None = None,
 ) -> Any:
     with (CURRENT_KIT_DIR / "DeviceInfo.xml").open("rb") as f:
         dev_info = f.read()
     eff_mount = _body_allow_mount(CURRENT_BODY) if allow_mount is None else bool(allow_mount)
+    eff_start_unmounted = _body_proactive_mount(CURRENT_BODY) if start_unmounted is None else bool(start_unmounted)
     eff_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH) if result_paths is None else tuple(result_paths)
 
     class SimCamera(_BaseSimCamera):
@@ -1211,6 +1241,7 @@ def make_sim(
                 files=files,
                 fault=fault,
                 allow_mount=eff_mount,
+                start_unmounted=eff_start_unmounted,
                 sim_result_path=_sim_result_path(eff_paths),
             )
 
@@ -1307,9 +1338,9 @@ def _clear_result_at(
 
 
 def body_run(session: Any, camera: Any, lib: bytes) -> None:
-    allow_mount = _body_allow_mount(CURRENT_BODY)
+    proactive_mount = _body_proactive_mount(CURRENT_BODY)
     result_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH)
-    if allow_mount:
+    if proactive_mount:
         session.say("Mounting the service work area (Jiritsu MOUNT)")
         R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
     try:
@@ -1411,20 +1442,26 @@ def body_run(session: Any, camera: Any, lib: bytes) -> None:
             )
         )
     finally:
-        if allow_mount:
+        if proactive_mount:
+            guard = R._active_guard(camera)
+            if guard is not None:
+                guard.auto_mounted = False
             session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
             R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
 
 
 def body_remove_only(session: Any, camera: Any, lib: bytes) -> None:
-    allow_mount = _body_allow_mount(CURRENT_BODY)
-    if allow_mount:
+    proactive_mount = _body_proactive_mount(CURRENT_BODY)
+    if proactive_mount:
         session.say("Mounting the service work area (Jiritsu MOUNT)")
         R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
     try:
         R.body_remove_only(session, camera, lib)
     finally:
-        if allow_mount:
+        if proactive_mount:
+            guard = R._active_guard(camera)
+            if guard is not None:
+                guard.auto_mounted = False
             session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
             R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
 
@@ -1438,6 +1475,7 @@ def selftest(lib: bytes) -> list[str]:
         done.append(what)
 
     allow_mount = _body_allow_mount(CURRENT_BODY)
+    proactive_mount = _body_proactive_mount(CURRENT_BODY)
     result_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH)
     sim_res_path = _sim_result_path(result_paths)
     sim_kw = {"allow_mount": allow_mount, "result_paths": result_paths}
@@ -1449,7 +1487,7 @@ def selftest(lib: bytes) -> list[str]:
         not stopped and not sim.unexpected and R.sent(s).count(w_cmd) == 1 and R.sent(s).count(d_cmd) == 1,
         "normal run: one write, one delete, nothing off the list",
     )
-    if allow_mount:
+    if proactive_mount:
         check(
             R.sent(s)[0] == "JIRITSU_MOUNT"
             and R.sent(s)[-1] == "JIRITSU_MOUNT"
@@ -1459,7 +1497,7 @@ def selftest(lib: bytes) -> list[str]:
         )
     else:
         check(
-            R.sent(s).index(d_cmd) < len(R.sent(s)) - 2 and R.sent(s)[-1] == "GET_FILE2",
+            R.sent(s).index(d_cmd) < len(R.sent(s)) - 2 and R.sent(s)[-1] == "GET_FILE2" and sim.mount_calls == [],
             "normal run: the delete comes before the result is read",
         )
     check(
@@ -1515,7 +1553,7 @@ def selftest(lib: bytes) -> list[str]:
     s, sim, stopped = R.simulate(lib, body_run, files={"/tmp/jbusy": b""}, **sim_kw)
     check(stopped and w_cmd not in R.sent(s), "/tmp/jbusy present: stops, nothing written")
     s, sim, stopped = R.simulate(lib, body_run, files={"/usr/share/pmbp/DeviceInfo.xml": b"<other camera/>"}, **sim_kw)
-    if allow_mount:
+    if proactive_mount:
         check(
             bool(stopped)
             and R.sent(s) == ["JIRITSU_MOUNT", "SET_FILE_PATH", "GET_FILE2", "JIRITSU_MOUNT"]
@@ -1524,6 +1562,36 @@ def selftest(lib: bytes) -> list[str]:
         )
     else:
         check(stopped and len(R.sent(s)) == 2, "wrong DeviceInfo.xml: stops after known-answer read")
+    if allow_mount and not proactive_mount:
+        import contextlib as _ctx_fb
+        import io as _io_fb
+
+        c.use_pmca()
+        sess_fb = c.Session("selftest_lazy_mount_fallback", write=False, test="CT6")
+        sim_fb = make_sim(lib, allow_mount=True, start_unmounted=True, result_paths=result_paths)
+        stopped_fb = None
+        with _ctx_fb.redirect_stdout(_io_fb.StringIO()):
+            try:
+                R.service_session(
+                    sess_fb,
+                    sim_fb,
+                    lambda cam: body_run(sess_fb, cam, lib),
+                    lib,
+                    allow_mount=True,
+                    result_paths=result_paths,
+                )
+            except c.StopTest as exc:
+                stopped_fb = str(exc)
+        check(
+            not stopped_fb
+            and not sim_fb.unexpected
+            and sim_fb.mount_calls == [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA]
+            and not sim_fb.mounted
+            and any(e.get("kind") == "auto_mount_on_0x10000004" for e in sess_fb.events)
+            and R.LIB_PATH.decode() not in sim_fb.fs
+            and sim_fb.loads == 1,
+            "lazy fallback mount: 0x10000004 auto-mounts work area, completes, and unmounts in finally",
+        )
     s, sim, stopped = R.simulate(lib, body_run, fault="load", **sim_kw)
     check(stopped and R.sent(s).count(d_cmd) == 1 and R.LIB_PATH.decode() not in sim.fs, "load failure: library still deleted")
 
@@ -1633,6 +1701,8 @@ def make_sim_multi(
     fault: str | None = None,
     result_fn: Any = None,
     sim_result_path: str | None = None,
+    start_unmounted: bool | None = None,
+    mount_fail_status: int | None = None,
 ) -> Any:
     """Create a SimDriver that accepts any step library in libs_by_step for multi-step batch testing."""
     kit_dir, man = load_body_manifest(body_id)
@@ -1643,6 +1713,7 @@ def make_sim_multi(
     sha_to_step = {c.sha256(blob): sid for sid, blob in libs_by_step.items()}
     allowed_blobs = set(libs_by_step.values())
     allow_mount = _body_allow_mount(body_id)
+    eff_start_unmounted = _body_proactive_mount(body_id) if start_unmounted is None else bool(start_unmounted)
     result_paths = _body_result_paths(body_id, list(libs_by_step.keys()))
     eff_sim_res = sim_result_path or _sim_result_path(result_paths)
 
@@ -1702,6 +1773,8 @@ def make_sim_multi(
                 files=files,
                 fault=fault,
                 allow_mount=allow_mount,
+                start_unmounted=eff_start_unmounted,
+                mount_fail_status=mount_fail_status,
                 sim_result_path=eff_sim_res,
             )
             self.loaded_steps: list[str] = []
@@ -1811,6 +1884,7 @@ def run_batch_single_session(
         EXTRA_LIBS[hx] = "--remove-library argument"
 
     allow_mount = _body_allow_mount(body_id)
+    proactive_mount = _body_proactive_mount(body_id)
     result_paths = _body_result_paths(body_id, step_ids)
 
     # Guard refusal check for every distinct pinned library before touching USB
@@ -1885,7 +1959,7 @@ def run_batch_single_session(
 
             def _run_batch(camera: Any, guard: MultiStepGuard) -> None:
                 nonlocal any_left_behind, aborted_by_callback, cancelled, cancelled_step_index, cancelled_step_id
-                if allow_mount:
+                if proactive_mount:
                     session.say("Mounting the service work area (Jiritsu MOUNT)")
                     R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
                 try:
@@ -2015,7 +2089,8 @@ def run_batch_single_session(
                             for clr_path, _old_blob in _find_existing_results(camera, _step_result_paths(body_id, step_id)):
                                 _clear_result_at(session, camera, guard, clr_path, f"step {step_id}")
                 finally:
-                    if allow_mount:
+                    if proactive_mount:
+                        guard.auto_mounted = False
                         session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
                         R.jiritsu_mount(session, camera, R.UNMOUNT_WORK_AREA, "unmount")
 
