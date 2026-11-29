@@ -1863,6 +1863,81 @@ class HardeningRegressionTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
 
+    def test_tracked_tests_guard_optional_imports(self) -> None:
+        import ast
+
+        test_files: list[Path] = []
+        if (REPO_ROOT / ".git").exists():
+            ls = subprocess.run(
+                ["git", "-C", str(REPO_ROOT), "ls-files", "tests/*.py"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if ls.returncode == 0 and ls.stdout.strip():
+                test_files = [REPO_ROOT / rel for rel in ls.stdout.splitlines() if rel.strip()]
+        if not test_files:
+            test_files = sorted((REPO_ROOT / "tests").glob("*.py"))
+
+        allowed_top_modules = (
+            set(sys.stdlib_module_names)
+            | {"usb", "Cryptodome", "Crypto", "libusb_package", "importlib_resources", "zipp"}
+            | {"cli", "scripts", "tests", "transport", "pmca", "opengate_android"}
+            | {p.stem for p in REPO_ROOT.rglob("*.py") if ".venv" not in p.parts}
+        )
+
+        def find_unguarded(path: Path) -> list[str]:
+            tree = ast.parse(path.read_text(encoding="utf8"), filename=str(path))
+            hits: list[str] = []
+
+            def walk(node: ast.AST, in_try_import: bool = False) -> None:
+                if isinstance(node, ast.Try):
+                    catches_import = any(
+                        h.type is None
+                        or (isinstance(h.type, ast.Name) and h.type.id in ("ImportError", "ModuleNotFoundError", "Exception"))
+                        or (
+                            isinstance(h.type, ast.Tuple)
+                            and any(
+                                isinstance(e, ast.Name) and e.id in ("ImportError", "ModuleNotFoundError", "Exception")
+                                for e in h.type.elts
+                            )
+                        )
+                        for h in node.handlers
+                    )
+                    for child in node.body:
+                        walk(child, in_try_import or catches_import)
+                    for h in node.handlers:
+                        for child in h.body:
+                            walk(child, in_try_import)
+                    for child in node.orelse + node.finalbody:
+                        walk(child, in_try_import)
+                    return
+
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    if isinstance(node, ast.Import):
+                        mods = [a.name.split(".")[0] for a in node.names]
+                    elif node.level and node.level > 0:
+                        mods = []
+                    else:
+                        mods = [node.module.split(".")[0]] if node.module else []
+                    for mod in mods:
+                        if mod and mod not in allowed_top_modules and not in_try_import:
+                            rel = path.relative_to(REPO_ROOT)
+                            hits.append(
+                                f"{rel}:{node.lineno}: unguarded import of optional module '{mod}' "
+                                "(wrap in try/except ImportError or add hash-pinned wheel to requirements.txt)"
+                            )
+                for child in ast.iter_child_nodes(node):
+                    walk(child, in_try_import)
+
+            walk(tree)
+            return hits
+
+        violations: list[str] = []
+        for test_path in test_files:
+            violations.extend(find_unguarded(test_path))
+        self.assertEqual(violations, [], "\n".join(violations))
+
     def test_macos_takeover_waits_retries_and_serial_unwrap(self) -> None:
         import hashlib
         import types
@@ -2118,20 +2193,23 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
         return REPO_ROOT.parent / "firmwares" / sub / "ghidra_targets"
 
     def _run_arm32_roundtrip(self, body_id: str, fw_sub: str, prefix: str) -> None:
-        from unicorn import UC_ARCH_ARM, UC_HOOK_INTR, UC_MODE_ARM, Uc
-        from unicorn.arm_const import (
-            UC_ARM_REG_C1_C0_2,
-            UC_ARM_REG_FPEXC,
-            UC_ARM_REG_LR,
-            UC_ARM_REG_R0,
-            UC_ARM_REG_R1,
-            UC_ARM_REG_R2,
-            UC_ARM_REG_R4,
-            UC_ARM_REG_R5,
-            UC_ARM_REG_R7,
-            UC_ARM_REG_SP,
-            UC_CPU_ARM_CORTEX_A9,
-        )
+        try:
+            from unicorn import UC_ARCH_ARM, UC_HOOK_INTR, UC_MODE_ARM, Uc
+            from unicorn.arm_const import (
+                UC_ARM_REG_C1_C0_2,
+                UC_ARM_REG_FPEXC,
+                UC_ARM_REG_LR,
+                UC_ARM_REG_R0,
+                UC_ARM_REG_R1,
+                UC_ARM_REG_R2,
+                UC_ARM_REG_R4,
+                UC_ARM_REG_R5,
+                UC_ARM_REG_R7,
+                UC_ARM_REG_SP,
+                UC_CPU_ARM_CORTEX_A9,
+            )
+        except ImportError:
+            self.skipTest("unicorn not installed in this Python interpreter")
 
         fw_dir = self._fw_targets(fw_sub)
         if not (fw_dir / "libmpr.so").is_file():
