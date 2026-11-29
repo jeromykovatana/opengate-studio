@@ -31,6 +31,33 @@ public enum QuickReapplyDecision: Equatable, Sendable {
 public enum QuickReapplyPlanner {
     public static let safeDailyPacks: [String] = ["mp4_3x2", "screen_3x2"]
 
+    /// Returns the Safe Daily 3:2 pack list appropriate for the selected body.
+    public static func safeDailyPacks(for bodyId: String?) -> [String] {
+        switch bodyId {
+        case "a7c_203":
+            return ["anamorphic_3x2"]
+        case "zve10_203":
+            return []
+        default:
+            return safeDailyPacks
+        }
+    }
+
+    /// Evaluates SHA-256 kit pin integrity for the currently selected camera body.
+    ///
+    /// When `pinResult` contains an entry for `selectedBodyId`, that body's `ok` status
+    /// governs so unrelated WIP files on other bodies do not block the selected camera.
+    public static func pinsVerified(
+        pinResult: VerifyPinsResult?,
+        selectedBodyId: String,
+        selectedBodyPinsOk: Bool? = nil
+    ) -> Bool {
+        if let pinResult {
+            return pinResult.bodies[selectedBodyId]?.ok ?? pinResult.ok
+        }
+        return selectedBodyPinsOk ?? false
+    }
+
     private static let unverifiedStates: Set<String> = [
         "not_ready",
         "unverified",
@@ -125,7 +152,7 @@ public enum QuickReapplyPlanner {
                         return .runPreflightThenSafeDailyApply
                     }
                 }
-                return .readyForSafeDailyApply(packs: safeDailyPacks)
+                return .readyForSafeDailyApply(packs: safeDailyPacks(for: selectedBodyId))
             }
             // e.g. latest live session is a verified putback (kind == "putback", state == "stock"):
             // CLI still requires a fresh preflight/dump session before apply.
@@ -141,7 +168,7 @@ public enum QuickReapplyPlanner {
                     return .alreadyApplied
                 }
                 if pre.state == "stock" && putbackResult == nil {
-                    return .readyForSafeDailyApply(packs: safeDailyPacks)
+                    return .readyForSafeDailyApply(packs: safeDailyPacks(for: selectedBodyId))
                 }
             }
         }

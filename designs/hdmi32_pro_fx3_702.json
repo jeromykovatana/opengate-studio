@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "design": "hdmi32_pro_fx3_702",
+  "build": "fx3_702",
+  "version_txt": "39180_21.2025122503",
+  "camera": "ILME-FX3 (FX3), firmware 7.02",
+  "title": "HDMI Cinema OSD 3:2 (HDMI Info. Display = On + Cinema OSD rect preservation, volatile cp RAM)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "compatible_with": [
+    "ogsq_fx3_v2",
+    "hdmi32_fx3_702",
+    "outsz2560_fx3_v1",
+    "desqueeze_af_fx3_702",
+    "anamorphic_17_18x_fx3_702"
+  ],
+  "artifact_sha256": {
+    "cp_image": "c90d00d807874a5309dc1b65b203287e83608ceee513cc57b53409333fb6bcba"
+  },
+  "cave_range": [
+    "0xb5ffd0",
+    "0xb600c8"
+  ],
+  "patches": [
+    {
+      "id": "P16-cave",
+      "binary": "cp_image",
+      "file_off": "0xa57fd0",
+      "ram_address": "0xb5ffd0",
+      "length": 248,
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "8188c28831b32ab34b0002eb420c634520d012d84af6ab2ccaf6aa2ca3fb0cc35b0823f00103b2eb030c428802eb5c0222f001024280c38070475fea5c0323f00303b1eb030c018801eb5c0121f0010101808380704700b54ff60000c0f21d000078002802d100f036f800bd012000bdbaf1040f18bf7ff6be9c0fb54846aef68ef5012809d0fff7e6ff30b113a8fff7b7ffbde80f407ff6ae9cbde80f40bdf830007ff6949c0eb5bdf83410bdf8362009235943120191420ad12046aef66ff5012805d0fff7c7ff10b110a8fff798ffbdf844000ebd4df24070c0f200100088c0f30c00b0f50c6f18bfb0f5026f0cbf01200020704700bf",
+      "code": true,
+      "note": "hdmi32_pro Thumb-2 HDMI Cinema OSD 3:2 cave (248 B)"
+    },
+    {
+      "id": "P16-osd-area",
+      "binary": "cp_image",
+      "file_off": "0xd7994",
+      "ram_address": "0x1df994",
+      "length": 4,
+      "old": "baf1040f",
+      "new": "80f1549b",
+      "code": true,
+      "note": "VDF HDMI Info Display OSD rect 3:2 aspect preservation"
+    },
+    {
+      "id": "P16-osd-c17",
+      "binary": "cp_image",
+      "file_off": "0x4f1478",
+      "ram_address": "0x5f9478",
+      "length": 4,
+      "old": "bdf83400",
+      "new": "66f1fdf5",
+      "code": true,
+      "note": "VDF chunk 0x17 HDMI OSD layout 3:2 pillarbox preservation"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0xa57fc0",
+      "ram_address": "0xb5ffc0",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xa580c8",
+      "ram_address": "0xb600c8",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xd7984",
+      "ram_address": "0x1df984",
+      "length": 16,
+      "bytes": "46f00602cde9001546f002012ff043f0"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xd7998",
+      "ram_address": "0x1df998",
+      "length": 16,
+      "bytes": "15d1bdf8300090b948462ff0e4f00128"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x4f1468",
+      "ram_address": "0x5f9468",
+      "length": 16,
+      "bytes": "414615f0f7fabdf830100844adf83000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x4f147c",
+      "ram_address": "0x5f947c",
+      "length": 16,
+      "bytes": "4ff6fc71013008404ff6fe71adf83400"
+    }
+  ]
+}

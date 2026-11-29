@@ -116,6 +116,17 @@ STEP_LEVEL_BASE: dict[str, int] = {
     "P": 1000,
     "Q": 1100,
     "F": 1200,
+    "R": 1300,
+    "T": 1400,
+    "K": 1500,
+    "Y": 1600,
+    "D": 1700,
+    "X": 1800,
+    "G": 1900,
+    "Z": 2000,
+    "N": 2100,
+    "A": 2200,
+    "E": 2300,
 }
 
 MultiStepGuard = R.MultiStepGuard
@@ -220,6 +231,16 @@ EARLIER_LIBS: dict[str, str] = {
     "22fbe0310f1983fae140348ba901cbf9c5d17cfe0b2fd687da146ef9c360afb7": "earlier a7c_203 v2 dump (libJit_a7c_dump.so)",
     "a89288f24cda420421c668f5793b4f350e0c5c63a85ef2d616dd32124dff0e9b": "earlier a7c_203 v2 L5 (libJit_a7c_L5.so)",
     "40f9e08e6290294007adb5b339c3bcca7868b2cb2e440cc7e2346071a38f2f23": "earlier a7c_203 v2 L6 (libJit_a7c_L6.so)",
+    # Superseded v3 (ogdfe_a7c_v3 +92) a7c_203 builds (before ogdfe_a7c_v4 +264 PDAF-aligned readout)
+    "0d3b85fa45333a8589a8a3b4c88adc2bf008593508061ef6ae426ac10e3b6710": "earlier a7c_203 v3 check (libJit_a7c_check.so)",
+    "b98fad7abd5467eb9c2772380f7e7c653e3438d720db47c7c9c8f7ca6cb09a14": "earlier a7c_203 v3 dump (libJit_a7c_dump.so)",
+    "d7fba0e5532c55c22f30eb1d650069e789c8073cd0aee8a92f563c18e367b64c": "earlier a7c_203 v3 L5 (libJit_a7c_L5.so)",
+    "b910b71ceeed270caed9eb4b966b0e57b44287620daac94ca84adc07076527a2": "earlier a7c_203 v3 L6 (libJit_a7c_L6.so)",
+    # Superseded v4 (ogdfe_a7c_v4 +264) a7c_203 builds (before ogdfe_a7c_v5 +624 full 3:2 + mp4_3x2_a7c_v1)
+    "60ec4fea1a9465b012fa03816ea812bbdf04b5a31c8e74625b819afae2d31aa1": "earlier a7c_203 v4 check (libJit_a7c_check.so)",
+    "f516a255b642b91cb0028f5607d034e61528d3efd10904515f4b7452b5ed9396": "earlier a7c_203 v4 dump (libJit_a7c_dump.so)",
+    "ce8dd7d735b2a4e05ecae19d61eeb5c2cc84cc1832ffc8634c9d7c24097a64d8": "earlier a7c_203 v4 L5 (libJit_a7c_L5.so)",
+    "defabb539469df44a2abfa7b0961c03d05bbb1fc34bc73a5cd189b889719bf8d": "earlier a7c_203 v4 L6 (libJit_a7c_L6.so)",
     # Superseded v1 zve10_203 studio builds (before Jiritsu MOUNT + /tmp_network + ft_backup av_hdr fix)
     "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001": "earlier zve10_203 v1 check (libJit_zve10_check.so)",
     "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce": "earlier zve10_203 v1 dump (libJit_zve10_dump.so)",
@@ -229,6 +250,78 @@ EARLIER_LIBS: dict[str, str] = {
     "b31cd2aa356eaacde07b52fad1fcdce97693b70ab1e2974d030042871253a21b": "earlier zve10_203 v1 L17 (libJit_zve10_L17.so)",
     "d204ebd3d17dca9098f236642e728b901675762bba1ae76ff3dc9e62ee672733": "earlier zve10_203 v1 L19 (libJit_zve10_L19.so)",
     "16a6246b232af6a28095ed22afc0888788f1a9723a44948ff447b88ad58e02dc": "earlier zve10_203 v1 L20 (libJit_zve10_L20.so)",
+    # Superseded v0.2.0-alpha zve1_202, a7s3_501, fx3_702 builds (prior to Phase-2 readcheck/fused hardening)
+    "81f5faa2801c6b27fe2997cc9685e496fa9ab3180876f625ee24d1713b1c8cf6": "earlier v0.2.0 zve1_202 check (libJit_zv_check.so)",
+    "107e5e0d816093945842e3514eee76cca55f3aac40b37900e63fb1dc0b7e278d": "earlier v0.2.0 zve1_202 dump (libJit_zv_dump.so)",
+    "0438210013bb92964a283439c7bcf9a721985017309e125fed652dbd115febc2": "earlier v0.2.0 zve1_202 cineprobe (libJit_zv_cineprobe.so)",
+    "5f2d902a11d8b0030d3557a3235dd436deadedc1d6c214b87f9ac86ce86c1a8c": "earlier v0.2.0 zve1_202 L13 (libJit_zv_L13.so)",
+    "af27650a021bdbdb3ae0270663c8cee21f0b8c302450ea8b87c041ea74bd28c9": "earlier v0.2.0 zve1_202 L14 (libJit_zv_L14.so)",
+    "24f6697f0dab5f5bea24933cc667aa490af2cb57841beb1d5f80f55fa40cfcc3": "earlier v0.2.0 zve1_202 L5 (libJit_zv_L5.so)",
+    "40887db79186cc46988ee39ea488fe7a44d9eab210a084befe4ec999d0fd1142": "earlier v0.2.0 zve1_202 L6 (libJit_zv_L6.so)",
+    "4261077b9c3b3b0534534d4926e4e38efdd05707b0b1a80959e18defc3d1e264": "earlier v0.2.0 zve1_202 L16 (libJit_zv_L16.so)",
+    "8dbe4247edf49fbc3fdbc51a8bfdc6795212c83980469b5a8b9a8ec15de03c27": "earlier v0.2.0 zve1_202 L17 (libJit_zv_L17.so)",
+    "91feca335466618d3a3c0c97942d848291829d166ac2840aa48854ceffeea77e": "earlier v0.2.0 zve1_202 L19 (libJit_zv_L19.so)",
+    "461f9c66293096f73cd547c9f6435fa926285696984fb9374a20c413bfbea675": "earlier v0.2.0 zve1_202 L20 (libJit_zv_L20.so)",
+    "511e8afec18ad02b598d12132f7c683d2661387cd4945fe8a8fdf7ea48b8c5a2": "earlier v0.2.0 zve1_202 V19 (libJit_zv_V19.so)",
+    "77ce5c981f0f683c0db40e0ff790c0fbb9db68610e10cfa31f408c7e514a812b": "earlier v0.2.0 zve1_202 V20 (libJit_zv_V20.so)",
+    "a82430f73be411ce2ea84ba53653d8460ad1855bf153eda83373adab82741683": "earlier v0.2.0 zve1_202 S16 (libJit_zv_S16.so)",
+    "86087137ad4e513bd3eb0fdf2a787f794f75ba2df7031c3ec53637927454876c": "earlier v0.2.0 zve1_202 S17 (libJit_zv_S17.so)",
+    "431c8b87cbf5ffaa8a769c1881765eac52af17e471c1e7c6f50cea96ba6fba7e": "earlier v0.2.0 zve1_202 C19 (libJit_zv_C19.so)",
+    "d6d96e8a72f86375d3a27bf7bccfe05276b0c340edd4da11d1265c8b0791a35c": "earlier v0.2.0 zve1_202 C20 (libJit_zv_C20.so)",
+    "001ecd26d0f63365cb4a072693a47bc8f5ae2d4860dc2b746e625ae48a0d2fe6": "earlier v0.2.0 zve1_202 H16 (libJit_zv_H16.so)",
+    "4993539bbab698425b2b183ef0d202f9bcf9185f6ab58a12e275a18bfb5ab169": "earlier v0.2.0 zve1_202 H17 (libJit_zv_H17.so)",
+    "d463d7bd9198ebfe0aa7d55e462e317b73836b76d97c8e883a5346f18ca56a97": "earlier v0.2.0 zve1_202 I19 (libJit_zv_I19.so)",
+    "ed9ad7e0afca66e55d61f771d39db2c14b981e28fa18894094e0e3b8c00c7e39": "earlier v0.2.0 zve1_202 I20 (libJit_zv_I20.so)",
+    "d682525538674745423e3f7f33dd09b2d8eb2c6a149ea857dbc27a1b1cb5e8e3": "earlier v0.2.0 zve1_202 Q19 (libJit_zv_Q19.so)",
+    "684ac3a1bc1cf0ef95d9f1c8e57a5bb8e40c6b5cfa9b508977e90c62df9ec382": "earlier v0.2.0 zve1_202 Q20 (libJit_zv_Q20.so)",
+    "07e12a02510bfc071339b18d7f371a54220699ae6673728f4fd91be9b6751d11": "earlier v0.2.0 zve1_202 F19 (libJit_zv_F19.so)",
+    "5db1bd135b9102d5e292dac64e17b51b45cd331d4a31df43d2bdea2114bc85a8": "earlier v0.2.0 zve1_202 F20 (libJit_zv_F20.so)",
+    "bf337c40a726059a2f38d3d2656fd6cb2a5663417ee7b4e5e3ef035335631fa9": "earlier v0.2.0 a7s3_501 check (libJit_s3_check.so)",
+    "24a77b75a6fc8b8b47fa54c0171d232a728388979f135c262636a615f902e1ac": "earlier v0.2.0 a7s3_501 dump (libJit_s3_dump.so)",
+    "0647b94e4320ee1536b8b4ae54cd880870b27be5e3250693fe4c668284c308a1": "earlier v0.2.0 a7s3_501 cineprobe (libJit_s3_cineprobe.so)",
+    "371ded6d9cb66e8d8b26b582c2af171b9dd31c235bc6a2c4ffc8037d6e108947": "earlier v0.2.0 a7s3_501 L5 (libJit_s3_L5.so)",
+    "1fdd3296387814c1fc577fad439059447c362e2eddbff20e7310b63a93707ac1": "earlier v0.2.0 a7s3_501 L6 (libJit_s3_L6.so)",
+    "ff206663b7df61ef6e20d182bbefba3e5341f2ddf1df588ffb38123f70eadc67": "earlier v0.2.0 a7s3_501 L16 (libJit_s3_L16.so)",
+    "b56744396d5035c3862b276c4e9a85e950c0bbe890accd849bb8102fee0533ba": "earlier v0.2.0 a7s3_501 L17 (libJit_s3_L17.so)",
+    "b87e5fb342be98d50d8a01beb93d8ffc0bdaf205d4caa19844b4cf966947b216": "earlier v0.2.0 a7s3_501 L19 (libJit_s3_L19.so)",
+    "526c85a73e37d763d4529c73ca3a36333eac323468b0b64c1b5432f7a0238583": "earlier v0.2.0 a7s3_501 L20 (libJit_s3_L20.so)",
+    "99d99617e53bf8e3d5a9618ef82a0c6b25abcd3dd16e7018340cca7bd4f90e04": "earlier v0.2.0 a7s3_501 V19 (libJit_s3_V19.so)",
+    "2217e5ea39158875ffbe8cb285bb55f30d487f3ca99cbe2681c107cb3252d94a": "earlier v0.2.0 a7s3_501 V20 (libJit_s3_V20.so)",
+    "ffd20cf41d5bf2bc2376ef97f1d78dd1c9e4e307c4f1f4949d8af60e2de46333": "earlier v0.2.0 a7s3_501 S16 (libJit_s3_S16.so)",
+    "1f3afee9fd04b0fa90a6455a8b8c65f108c348c6c4336339da9409a586d317fc": "earlier v0.2.0 a7s3_501 S17 (libJit_s3_S17.so)",
+    "3a90cc6e280826c7f3aa70eb4aedef40aca63eb7c5b59957d9b6a6cfd88bde0f": "earlier v0.2.0 a7s3_501 C19 (libJit_s3_C19.so)",
+    "9de9a4924d4bfc8a2c253168e13c121732dc9868f9a2f350c9eb97b4816ae069": "earlier v0.2.0 a7s3_501 C20 (libJit_s3_C20.so)",
+    "7803f8dc4ada404cbb3a4ebf60ea20e10eedf87f12b7c0b5cfa5cf44b7030a11": "earlier v0.2.0 a7s3_501 H16 (libJit_s3_H16.so)",
+    "39533ce5e9d20fff7040723e96d4ad7c973c8b962363ea7b6b46d268e9cf893e": "earlier v0.2.0 a7s3_501 H17 (libJit_s3_H17.so)",
+    "12ea26beab58616a91add9aaff44abae7dd639309715a7dae39783c1cdfa4aea": "earlier v0.2.0 a7s3_501 I19 (libJit_s3_I19.so)",
+    "9f9155559bd9c9864bb1dbb9d5c01256268f48a94d85ba07af8820a249294025": "earlier v0.2.0 a7s3_501 I20 (libJit_s3_I20.so)",
+    "b247072218de50e431687f0cc783f04fb757623ade0126287edd0ba0d040a25d": "earlier v0.2.0 a7s3_501 Q19 (libJit_s3_Q19.so)",
+    "837e280abdbbfeb197f0929cea1d00c1c7d8dc34de17fe0d7762188ead60f729": "earlier v0.2.0 a7s3_501 Q20 (libJit_s3_Q20.so)",
+    "862b669adbf29deabc97b3c776b2b5e02469fa01c958b344f0d715b217976bc4": "earlier v0.2.0 a7s3_501 F19 (libJit_s3_F19.so)",
+    "561570dbe98d134d3c021415ff5118e8401d16bcac50f224f4efcd65039308a3": "earlier v0.2.0 a7s3_501 F20 (libJit_s3_F20.so)",
+    "0704afcb30c8bca13c98143b1754bc473d17ea1edb74ead5af9de3d72ee30ce0": "earlier v0.2.0 fx3_702 check (libJit_fx3_check.so)",
+    "fc0d15039c4780bce0e6518f64b501b3d751d6326ed12fbf410910cd9374da00": "earlier v0.2.0 fx3_702 dump (libJit_fx3_dump.so)",
+    "8863615a1f2cb6a684bf5937d23638da280ac8cf79d257d313089cbb51f0d864": "earlier v0.2.0 fx3_702 cineprobe (libJit_fx3_cineprobe.so)",
+    "aaba9ec264b73d9f2cc28fa64b9ac5e3bc1001af41c801606e16b4d88ab903dd": "earlier v0.2.0 fx3_702 L5 (libJit_fx3_L5.so)",
+    "16d14ae4b326614f6bdb11aec1c03b7d7db70e5bfc64be6ba1d76052e5ab3f4b": "earlier v0.2.0 fx3_702 L6 (libJit_fx3_L6.so)",
+    "cf644fb3d893c54ed80bffdde74fc51d7a4aab90bd74486f240ae23aaf3f636f": "earlier v0.2.0 fx3_702 L16 (libJit_fx3_L16.so)",
+    "5a3c16bf88a3f7f817df12ea0e9aea8dc8e694755af69ac86f6e8339c6eba0d4": "earlier v0.2.0 fx3_702 L17 (libJit_fx3_L17.so)",
+    "745d95184a2ad10a91ad91775620ac8ae3c741c8f30ba5c350725dd1870f9561": "earlier v0.2.0 fx3_702 L19 (libJit_fx3_L19.so)",
+    "6871dfa07ec82f90ab61fbcb0de76e6d7df45fcff04ac89b32fb3b5e9c6cb53b": "earlier v0.2.0 fx3_702 L20 (libJit_fx3_L20.so)",
+    "4979e885241c0916b0b791fa3c3ba94b1785a8f468a87e6dd2d3cfad2f032695": "earlier v0.2.0 fx3_702 V19 (libJit_fx3_V19.so)",
+    "c00045208cc411065d4e177145384aec6de434ec9315f153b5ceb508bd496cfc": "earlier v0.2.0 fx3_702 V20 (libJit_fx3_V20.so)",
+    "bc40334bb9bd44b69f6f6eb268b90f37696e1126c773dfe483acb0f9b369beef": "earlier v0.2.0 fx3_702 S16 (libJit_fx3_S16.so)",
+    "50a962685412467e2c9fb3f60440c2a8de5cf6d26ec71f1e4d7c305c4b396f0e": "earlier v0.2.0 fx3_702 S17 (libJit_fx3_S17.so)",
+    "8000d194233c372ea7ac48c8c921199b9429cb92aca40850d68a505386926764": "earlier v0.2.0 fx3_702 H16 (libJit_fx3_H16.so)",
+    "60de7b1265ed4fbf2884f66fff344d1d06dc5f80a64868ada5affed89f827ba9": "earlier v0.2.0 fx3_702 H17 (libJit_fx3_H17.so)",
+    "14de1b6a43e93865770443edbac4cdc5f1955410c1401a5ad6029d2577df152c": "earlier v0.2.0 fx3_702 I19 (libJit_fx3_I19.so)",
+    "886a013da25aa8e6fe01d02b9900590369046339c8ebf44b16aecc9a3bd69e44": "earlier v0.2.0 fx3_702 I20 (libJit_fx3_I20.so)",
+    "c0ccb8c8fd80007cbc308720a78deec19fc132067ae5d04c78a555b27f63cc74": "earlier v0.2.0 fx3_702 P29 (libJit_fx3_P29.so)",
+    "671de524a2848830c89764420b69f4417a92cc249b5f5a6726f9fbaac9080079": "earlier v0.2.0 fx3_702 P30 (libJit_fx3_P30.so)",
+    "45dd2662ac0f9ead2bcce9c6be2a130f419896445f438689cdbb492eaabe9b26": "earlier v0.2.0 fx3_702 Q19 (libJit_fx3_Q19.so)",
+    "b8f75fb098d1b540ac821a9540ad61391473be0a19d19dcd8b1f3b6fcd0a2615": "earlier v0.2.0 fx3_702 Q20 (libJit_fx3_Q20.so)",
+    "36a943cc3dc103db75aa04fcdda7cdb7fceaa05643b3ee894adebe1890c5f1b6": "earlier v0.2.0 fx3_702 F19 (libJit_fx3_F19.so)",
+    "54c65e682b6172e3604686f95064f4fbae6057f11bba3b005c8d05f0e0a0a7f5": "earlier v0.2.0 fx3_702 F20 (libJit_fx3_F20.so)",
 }
 EXTRA_LIBS: dict[str, str] = {}
 
@@ -272,6 +365,12 @@ def step_level(which: str) -> int:
         return 102
     if which == "cineprobe":
         return 103
+    if which == "Zprobe":
+        return 104
+    if which == "A18":
+        return 105
+    if which == "E18":
+        return 106
     if len(which) < 2 or which[0] not in STEP_LEVEL_BASE or not which[1:].isdigit():
         raise ValueError(f"Unsupported step name: {which!r}")
     return STEP_LEVEL_BASE[which[0]] + int(which[1:])
@@ -279,7 +378,7 @@ def step_level(which: str) -> int:
 
 def step_pins(manifest: dict[str, Any]) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str, str]]]:
     pins: dict[str, tuple[str, str]] = {}
-    for k in ("check", "dump", "cineprobe"):
+    for k in ("check", "dump", "cineprobe", "Zprobe", "A18", "E18"):
         entry = manifest.get("readonly", {}).get(k)
         if isinstance(entry, dict):
             pins[k] = (entry["file"], entry["sha256"])
@@ -309,15 +408,29 @@ def _partition_problem_lines(lines: list[str]) -> tuple[list[str], list[str]]:
     Fail closed: any '!!' line inside action/verification sections ('== level ',
     '== identity:', '== coprocessor', '== main-processor', '== summary') or outside
     the known optional diagnostic directory dumps stays in actionable_problems.
+    Inside an open diagnostic file dump ('== file /log/...', etc.), raw file lines
+    beginning with '== ' cannot hijack section state until '== end ' closes the file.
     """
     problems: list[str] = []
     diag_problems: list[str] = []
     current_section = ""
     in_action_area = False
+    in_diag_file = False
     for ln in lines:
+        if in_diag_file:
+            if ln.startswith("== end "):
+                in_diag_file = False
+            elif ln.startswith("!!"):
+                if _BENIGN_DIAG_BANG_RE.match(ln):
+                    diag_problems.append(ln)
+                else:
+                    problems.append(ln)
+            continue
         if ln.startswith("== "):
             current_section = ln
-            if ln.startswith(("== level ", "== identity:", "== coprocessor", "== main-processor", "== summary")):
+            if ln.startswith("== file ") and ln.startswith(_BENIGN_DIAG_SECTION_PREFIXES):
+                in_diag_file = True
+            elif ln.startswith(("== level ", "== identity:", "== coprocessor", "== main-processor", "== summary")):
                 in_action_area = True
         elif ln.startswith("!!"):
             if (
@@ -335,6 +448,104 @@ def parse_write_result(which: str, what: str, data: bytes) -> dict[str, Any]:
     text = data.decode("utf8", "replace")
     lines = text.split("\n")
     pick = lambda start: next((ln for ln in lines if ln.startswith(start)), None)
+    if which in ("Z19", "Z20", "A19", "A20", "E19", "E20"):
+        head = lines[0] if lines else ""
+        if which == "Z19":
+            header_ok = head == "ZV_FTP_RAM_V1"
+            ok_prefixes = ("RESULT=APPLY_OK", "RESULT=ALREADY_ACTIVE")
+            res_line = pick("RESULT=") or ""
+            complete = header_ok and bool(res_line)
+            if res_line.startswith(ok_prefixes[0]):
+                outcome = "DONE"
+            elif res_line.startswith(ok_prefixes[1]):
+                outcome = "NOTHING TO DO"
+            elif res_line.startswith("RESULT=ABORT_"):
+                outcome = "NOTHING WRITTEN"
+            else:
+                outcome = "UNKNOWN"
+        elif which == "Z20":
+            header_ok = head.startswith(("ZV_WILDCARD_STAGE2_V1 ", "ZV_WILDCARD_STAGE1_V1"))
+            ok_prefixes = ("RESULT=APPLY_OK", "RESULT=ALREADY_INSTALLED")
+            res_line = pick("RESULT=") or ""
+            complete = header_ok and bool(res_line)
+            if res_line.startswith(ok_prefixes[0]):
+                outcome = "DONE"
+            elif res_line.startswith(ok_prefixes[1]):
+                outcome = "NOTHING TO DO"
+            elif res_line.startswith("RESULT=ABORT_"):
+                outcome = "NOTHING WRITTEN"
+            else:
+                outcome = "UNKNOWN"
+        elif which in ("A19", "A20"):
+            header_ok = head == f"shutter_angle_zv_202 level={which}"
+            res_line = pick(f"OK: {which} ") or pick("ERR: ") or ""
+            complete = header_ok and bool(res_line)
+            if which == "A19":
+                if res_line.startswith("OK: A19 Shutter Angle applied"):
+                    outcome = "DONE"
+                elif res_line.startswith("OK: A19 already applied"):
+                    outcome = "NOTHING TO DO"
+                elif res_line.startswith("ERR: A19 write/verify failed"):
+                    outcome = "UNDO INCOMPLETE"
+                elif res_line.startswith("ERR: "):
+                    outcome = "NOTHING WRITTEN"
+                else:
+                    outcome = "UNKNOWN"
+            else:
+                if res_line.startswith("OK: A20 Shutter Angle putback complete"):
+                    outcome = "DONE"
+                elif res_line.startswith("OK: A20 already stock"):
+                    outcome = "NOTHING TO DO"
+                elif res_line.startswith(("ERR: A20 pwrite64 failed", "ERR: A20 read-back verify failed")):
+                    outcome = "UNDO INCOMPLETE"
+                elif res_line.startswith("ERR: "):
+                    outcome = "NOTHING WRITTEN"
+                else:
+                    outcome = "UNKNOWN"
+        else:  # E19 / E20
+            header_ok = head == f"cineei_zv_202 level={which}"
+            ok_tok = "APPLY_OK" if which == "E19" else "PUTBACK_OK"
+            idem_tok = "APPLY_IDEMPOTENT_OK" if which == "E19" else "PUTBACK_IDEMPOTENT_OK"
+            res_line = pick(ok_tok) or pick(idem_tok) or pick("ERR: ") or ""
+            complete = header_ok and bool(res_line)
+            if res_line.startswith(ok_tok):
+                outcome = "DONE"
+            elif res_line.startswith(idem_tok):
+                outcome = "NOTHING TO DO"
+            elif res_line.startswith(("ERR: apply failed", "ERR: putback failed")):
+                outcome = "UNDO INCOMPLETE"
+            elif res_line.startswith("ERR: "):
+                outcome = "NOTHING WRITTEN"
+            else:
+                outcome = "UNKNOWN"
+        ok = outcome in ("DONE", "NOTHING TO DO")
+        problems = [] if ok else [res_line or f"missing RESULT= line in {which}"]
+        return {
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "header_ok": header_ok,
+            "euid": "0",
+            "sections": [res_line] if res_line else [],
+            "problems": len(problems),
+            "complete": complete,
+            "s3": {
+                "step": which,
+                "what": what,
+                "outcome": outcome,
+                "ok": ok,
+                "outcome_line": res_line or None,
+                "problem_lines": problems,
+                "diagnostic_problem_lines": [],
+            },
+        }
+    problems, diag_problems = _partition_problem_lines(lines)
+    header_ok = bool(lines) and lines[0].startswith(f"readcheck 1 level {which[1:]}")
+    has_level_section = any(ln.startswith(f"== level {which[1:]}") for ln in lines)
+    complete = any(ln.startswith("== done") for ln in lines[-3:])
+    has_bang_nothing_written = any(
+        ln.startswith("!!") and "nothing is written" in ln.lower()
+        for ln in lines
+    )
     outcome = (
         "UNDO INCOMPLETE"
         if (pick("!! UNDO INCOMPLETE") or pick("UNDO INCOMPLETE"))
@@ -345,19 +556,15 @@ def parse_write_result(which: str, what: str, data: bytes) -> dict[str, Any]:
         else "NOT DONE (everything put back)"
         if pick("NOT DONE: ")
         else "NOTHING WRITTEN"
-        if any("nothing is written" in ln for ln in lines)
+        if (header_ok and complete and has_bang_nothing_written)
         else "UNKNOWN"
     )
-    problems, diag_problems = _partition_problem_lines(lines)
-    header_ok = bool(lines) and lines[0].startswith(f"readcheck 1 level {which[1:]}")
-    has_level_section = any(ln.startswith(f"== level {which[1:]}") for ln in lines)
-    complete = any(ln.startswith("== done") for ln in lines[-3:])
     ok = outcome in ("DONE", "NOTHING TO DO") and header_ok and has_level_section and complete and not problems
     return {
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "header_ok": header_ok,
-        "euid": "see the result",
+        "euid": "not read" if not lines else "see the result",
         "sections": [ln for ln in lines if ln.startswith("== ")],
         "problems": len(problems),
         "complete": complete,
@@ -379,6 +586,99 @@ def parse_write_result(which: str, what: str, data: bytes) -> dict[str, Any]:
     }
 
 
+def _parse_wildcard_probe_result(data: bytes) -> dict[str, Any]:
+    text = data.decode("utf8", "replace")
+    lines = text.split("\n")
+    head = lines[0] if lines else ""
+    header_ok = head == "ZV_WILDCARD_PROBE_RO_V1"
+    res_line = next((ln for ln in lines if ln.startswith("RESULT=")), "")
+    complete = header_ok and res_line == "RESULT=PROBE_OK"
+    problems = [] if complete else [res_line or "missing RESULT=PROBE_OK"]
+    verdict = "VERDICT READY (wildcard probe ok)" if complete else "VERDICT NOT READY"
+    return {
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "header_ok": header_ok,
+        "euid": "0",
+        "sections": [res_line] if res_line else [],
+        "problems": len(problems),
+        "complete": complete,
+        "s3": {
+            "header": head,
+            "verdict": verdict,
+            "state": "stock" if complete else "not_ready",
+            "ready": complete,
+            "problem_lines": problems,
+            "diagnostic_problem_lines": [],
+            "result_line": res_line,
+        },
+        "_pages": {},
+    }
+
+
+def _parse_shutter_a18_result(data: bytes) -> dict[str, Any]:
+    text = data.decode("utf8", "replace")
+    lines = text.split("\n")
+    head = lines[0] if lines else ""
+    header_ok = head == "shutter_angle_zv_202 level=A18"
+    res_line = next((ln for ln in lines if ln.startswith(("OK: A18 ", "ERR: "))), "")
+    complete = header_ok and res_line.startswith("OK: A18 readcheck PASSED ")
+    state = "applied" if "(applied)" in res_line else ("stock" if complete else "not_ready")
+    problems = [] if complete else [res_line or "missing A18 readcheck status"]
+    verdict = f"VERDICT READY (shutter_angle {state})" if complete else "VERDICT NOT READY"
+    return {
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "header_ok": header_ok,
+        "euid": "0",
+        "sections": [res_line] if res_line else [],
+        "problems": len(problems),
+        "complete": complete,
+        "s3": {
+            "header": head,
+            "verdict": verdict,
+            "state": state,
+            "ready": complete,
+            "problem_lines": problems,
+            "diagnostic_problem_lines": [],
+            "result_line": res_line,
+        },
+        "_pages": {},
+    }
+
+
+def _parse_cineei_e18_result(data: bytes) -> dict[str, Any]:
+    text = data.decode("utf8", "replace")
+    lines = text.split("\n")
+    head = lines[0] if lines else ""
+    header_ok = head == "cineei_zv_202 level=E18"
+    ok_line = next((ln for ln in lines if ln.startswith("READCHECK_OK ")), "")
+    err_lines = [ln for ln in lines if ln.startswith("ERR: ")]
+    complete = header_ok and bool(ok_line) and not err_lines
+    state = "applied" if (complete and "undo_applied=1" in ok_line) else ("stock" if complete else "not_ready")
+    problems = err_lines if err_lines else ([] if complete else [ok_line or "missing READCHECK_OK"])
+    verdict = f"VERDICT READY (cine_ei {state})" if complete else "VERDICT NOT READY"
+    return {
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "header_ok": header_ok,
+        "euid": "0",
+        "sections": [ok_line] if ok_line else [],
+        "problems": len(problems),
+        "complete": complete,
+        "s3": {
+            "header": head,
+            "verdict": verdict,
+            "state": state,
+            "ready": complete,
+            "problem_lines": problems,
+            "diagnostic_problem_lines": [],
+            "result_line": ok_line,
+        },
+        "_pages": {},
+    }
+
+
 def parse_readonly_result(
     body_id: str,
     which: str,
@@ -387,6 +687,12 @@ def parse_readonly_result(
 ) -> dict[str, Any]:
     if which == "cineprobe":
         return studio_cineprobe.parse_cineprobe_report(body_id, data, spec)
+    if which == "Zprobe":
+        return _parse_wildcard_probe_result(data)
+    if which == "A18":
+        return _parse_shutter_a18_result(data)
+    if which == "E18":
+        return _parse_cineei_e18_result(data)
     cfg = BODY_CONFIG[body_id]
     if spec is None:
         spec = load_body_expected(body_id)
@@ -532,7 +838,16 @@ def check_result(data: bytes) -> dict[str, Any]:
 def has_valid_toolkit_result_header(data: bytes, body_id: str | None = None) -> bool:
     """Return True if data starts with a recognized OpenGate Studio / readcheck header."""
     head = data.split(b"\n", 1)[0].decode("utf8", "replace")
-    if head.startswith("readcheck 1 level "):
+    if head.startswith((
+        "readcheck 1 level ",
+        "ZV_WILDCARD_PROBE_RO_V1",
+        "ZV_FTP_RAM_V1",
+        "ZV_WILDCARD_STAGE1_V1",
+        "ZV_WILDCARD_STAGE2_V1 ",
+        "ZV_WILDCARD_V1",
+        "cineei_zv_202 level=",
+        "shutter_angle_zv_202 level=",
+    )):
         return True
     if body_id and body_id in BODY_CONFIG:
         return head.startswith(f"{BODY_CONFIG[body_id]['reader']} ")
@@ -546,7 +861,27 @@ def known_answer_for(session: Any, camera: Any, kit_dir: Path, manifest: dict[st
     if isinstance(dev_pin, dict) and dev_pin.get("sha256"):
         if c.sha256(want) != dev_pin["sha256"]:
             raise c.StopTest("Kit DeviceInfo.xml SHA-256 mismatch; nothing sent")
-    there, data = R.read(camera, R.KNOWN_PATH)
+    R.select(camera, R.KNOWN_PATH)
+    status, data = R.command(camera, R.GET_FILE2, b"\x00\xff\x00")
+    if status == R.WORK_AREA_UNMOUNTED:
+        guard = R._active_guard(camera)
+        if guard is not None and (c.PFUNC_ADJUST, 0x1001, R.JIRITSU_MOUNT) in (guard.rules or {}):
+            session.log("auto_mount_on_0x10000004", path=R.KNOWN_PATH.decode())
+            session.say("DeviceInfo.xml returned 0x10000004; mounting service work area (Jiritsu MOUNT) and retrying")
+            guard.auto_mounted = True
+            mount_rec = R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
+            if mount_rec.get("error") or mount_rec.get("status") not in (None, R.ST_OK):
+                raise c.StopTest(
+                    f"Jiritsu MOUNT failed: {mount_rec.get('error') or R.text(mount_rec.get('status'))}"
+                )
+            R.select(camera, R.KNOWN_PATH)
+            status, data = R.command(camera, R.GET_FILE2, b"\x00\xff\x00")
+    if status == R.ST_OK:
+        there = True
+    elif status == R.ST_NO_FILE:
+        there, data = False, b""
+    else:
+        raise c.StopTest(f"reading {R.KNOWN_PATH.decode()}: status {R.text(status)}")
     if not there or data != want:
         detail = (
             "the camera returned no file"
@@ -565,6 +900,24 @@ def known_answer(session: Any, camera: Any) -> None:
 
 def run_helper(data: bytes) -> tuple[bytes, str]:
     del data
+    if CURRENT_WHICH == "Zprobe":
+        return b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_SIMULATED_TRANSPORT_ONLY\n", "canned"
+    if CURRENT_WHICH == "A18":
+        return b"shutter_angle_zv_202 level=A18\nERR: A18 simulated transport only\n", "canned"
+    if CURRENT_WHICH == "E18":
+        return b"cineei_zv_202 level=E18\nERR: simulated transport only\n", "canned"
+    if CURRENT_WHICH == "Z19":
+        return b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram (canned)\n", "canned"
+    if CURRENT_WHICH == "Z20":
+        return b"ZV_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK (canned)\n", "canned"
+    if CURRENT_WHICH == "A19":
+        return b"shutter_angle_zv_202 level=A19\nOK: A19 Shutter Angle applied (180 deg active)\n", "canned"
+    if CURRENT_WHICH == "A20":
+        return b"shutter_angle_zv_202 level=A20\nOK: A20 Shutter Angle putback complete (100% stock)\n", "canned"
+    if CURRENT_WHICH == "E19":
+        return b"cineei_zv_202 level=E19\nAPPLY_OK\n", "canned"
+    if CURRENT_WHICH == "E20":
+        return b"cineei_zv_202 level=E20\nPUTBACK_OK\n", "canned"
     if CURRENT_WHICH in CURRENT_WRITE_STEPS:
         lvl = CURRENT_WHICH[1:]
         text = (
@@ -604,8 +957,29 @@ def _body_allow_mount(body_id: str) -> bool:
     return bool(BODY_CONFIG[body_id].get("jiritsu_mount", False))
 
 
-def _body_result_paths(body_id: str) -> tuple[bytes, ...]:
+_WILDCARD_RESULT_PATHS: dict[str, tuple[bytes, ...]] = {
+    "Zprobe": (b"/tmp/jiritsu/zv_wc_probe.txt",),
+    "Z19": (b"/tmp/jiritsu/zv_ftp_ram.txt",),
+    "Z20": (b"/tmp/jiritsu/zv_wc_stage2.txt", b"/tmp/jiritsu/zv_wc_stage1.txt"),
+}
+
+
+def _step_result_paths(body_id: str, which: str | None = None) -> tuple[bytes, ...]:
+    if which and which in _WILDCARD_RESULT_PATHS:
+        return _WILDCARD_RESULT_PATHS[which]
     return tuple(BODY_CONFIG[body_id].get("result_paths") or (R.RESULT_PATH,))
+
+
+def _body_result_paths(body_id: str, step_ids: list[str] | tuple[str, ...] | None = None) -> tuple[bytes, ...]:
+    base = tuple(BODY_CONFIG[body_id].get("result_paths") or (R.RESULT_PATH,))
+    if not step_ids:
+        return base
+    out: list[bytes] = []
+    for sid in step_ids:
+        for p in _step_result_paths(body_id, sid):
+            if p not in out:
+                out.append(p)
+    return tuple(out) or base
 
 
 def _norm_cam_path(path: bytes) -> str:
@@ -718,7 +1092,7 @@ def make_sim(
     with (CURRENT_KIT_DIR / "DeviceInfo.xml").open("rb") as f:
         dev_info = f.read()
     eff_mount = _body_allow_mount(CURRENT_BODY) if allow_mount is None else bool(allow_mount)
-    eff_paths = _body_result_paths(CURRENT_BODY) if result_paths is None else tuple(result_paths)
+    eff_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH) if result_paths is None else tuple(result_paths)
 
     class SimCamera(_BaseSimCamera):
         def __init__(self) -> None:
@@ -825,7 +1199,7 @@ def _clear_result_at(
 
 def body_run(session: Any, camera: Any, lib: bytes) -> None:
     allow_mount = _body_allow_mount(CURRENT_BODY)
-    result_paths = _body_result_paths(CURRENT_BODY)
+    result_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH)
     if allow_mount:
         session.say("Mounting the service work area (Jiritsu MOUNT)")
         R.jiritsu_mount(session, camera, R.MOUNT_WORK_AREA, "mount")
@@ -955,7 +1329,7 @@ def selftest(lib: bytes) -> list[str]:
         done.append(what)
 
     allow_mount = _body_allow_mount(CURRENT_BODY)
-    result_paths = _body_result_paths(CURRENT_BODY)
+    result_paths = _step_result_paths(CURRENT_BODY, CURRENT_WHICH)
     sim_res_path = _sim_result_path(result_paths)
     sim_kw = {"allow_mount": allow_mount, "result_paths": result_paths}
 
@@ -1160,7 +1534,7 @@ def make_sim_multi(
     sha_to_step = {c.sha256(blob): sid for sid, blob in libs_by_step.items()}
     allowed_blobs = set(libs_by_step.values())
     allow_mount = _body_allow_mount(body_id)
-    result_paths = _body_result_paths(body_id)
+    result_paths = _body_result_paths(body_id, list(libs_by_step.keys()))
     eff_sim_res = sim_result_path or _sim_result_path(result_paths)
 
     multi_rules = {
@@ -1175,6 +1549,24 @@ def make_sim_multi(
         if result_fn is not None:
             return result_fn(lib_bytes)
         sid = sha_to_step.get(c.sha256(lib_bytes), "check")
+        if sid == "Zprobe":
+            return b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_SIMULATED_TRANSPORT_ONLY\n", "canned"
+        if sid == "A18":
+            return b"shutter_angle_zv_202 level=A18\nERR: A18 simulated transport only\n", "canned"
+        if sid == "E18":
+            return b"cineei_zv_202 level=E18\nERR: simulated transport only\n", "canned"
+        if sid == "Z19":
+            return b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram (canned)\n", "canned"
+        if sid == "Z20":
+            return b"ZV_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK (canned)\n", "canned"
+        if sid == "A19":
+            return b"shutter_angle_zv_202 level=A19\nOK: A19 Shutter Angle applied (180 deg active)\n", "canned"
+        if sid == "A20":
+            return b"shutter_angle_zv_202 level=A20\nOK: A20 Shutter Angle putback complete (100% stock)\n", "canned"
+        if sid == "E19":
+            return b"cineei_zv_202 level=E19\nAPPLY_OK\n", "canned"
+        if sid == "E20":
+            return b"cineei_zv_202 level=E20\nPUTBACK_OK\n", "canned"
         if sid in write_steps:
             lvl = sid[1:]
             text = (
@@ -1212,7 +1604,10 @@ def make_sim_multi(
             return _default_result(lib_bytes)
 
         def _on_library_loaded(self, lib_bytes: bytes) -> None:
-            self.loaded_steps.append(sha_to_step.get(c.sha256(lib_bytes), "?"))
+            sid = sha_to_step.get(c.sha256(lib_bytes), "?")
+            self.loaded_steps.append(sid)
+            if sim_result_path is None:
+                self._sim_result_path = _sim_result_path(_step_result_paths(body_id, sid))
             super()._on_library_loaded(lib_bytes)
 
     return SimMulti()
@@ -1310,7 +1705,7 @@ def run_batch_single_session(
         EXTRA_LIBS[hx] = "--remove-library argument"
 
     allow_mount = _body_allow_mount(body_id)
-    result_paths = _body_result_paths(body_id)
+    result_paths = _body_result_paths(body_id, step_ids)
 
     # Guard refusal check for every distinct pinned library before touching USB
     checked_shas: set[str] = set()
@@ -1471,7 +1866,7 @@ def run_batch_single_session(
                         if "write_error" in step_out:
                             raise c.StopTest("the write got no answer; the result is not read")
 
-                        used_path, result = _read_first_result(camera, result_paths)
+                        used_path, result = _read_first_result(camera, _step_result_paths(body_id, step_id))
                         step_out["result_found"] = result is not None
                         if result is None or used_path is None:
                             raise c.StopTest(
@@ -1511,7 +1906,8 @@ def run_batch_single_session(
                                 break
 
                         if idx < total:
-                            _clear_result_at(session, camera, guard, used_path, f"step {step_id}")
+                            for clr_path, _old_blob in _find_existing_results(camera, _step_result_paths(body_id, step_id)):
+                                _clear_result_at(session, camera, guard, clr_path, f"step {step_id}")
                 finally:
                     if allow_mount:
                         session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
@@ -1729,7 +2125,7 @@ def main(argv: list[str] | None = None) -> int:
                         lib,
                         body=body_run,
                         allow_mount=_body_allow_mount(args.body),
-                        result_paths=_body_result_paths(args.body),
+                        result_paths=_step_result_paths(args.body, args.which),
                     )
                 )
             )
@@ -1745,7 +2141,7 @@ def main(argv: list[str] | None = None) -> int:
         lib,
         R.LIB_SHA256,
         allow_mount=_body_allow_mount(args.body),
-        result_paths=_body_result_paths(args.body),
+        result_paths=_step_result_paths(args.body, args.which),
     )
     selftest(lib)
 
@@ -1798,7 +2194,7 @@ def main(argv: list[str] | None = None) -> int:
                 lambda cam: body_fn(session, cam, lib),
                 lib,
                 allow_mount=_body_allow_mount(args.body),
-                result_paths=_body_result_paths(args.body),
+                result_paths=_step_result_paths(args.body, args.which),
             )
             facts = session.results.get("ct6", {}).get("result")
             if facts and not args.remove_only:

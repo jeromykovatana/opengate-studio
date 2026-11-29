@@ -344,6 +344,7 @@ public final class StudioBridge: @unchecked Sendable {
                 env["PYTHONUNBUFFERED"] = "1"
                 env["OPENGATE_STUDIO_ROOT"] = rootURL.path
                 process.environment = env
+                process.standardInput = FileHandle.nullDevice
             } else if Self.canRunPasswordlessSudo() {
                 process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
                 process.arguments = ["-n", "/bin/bash", scriptURL.path] + finalScriptArgs
@@ -364,6 +365,7 @@ public final class StudioBridge: @unchecked Sendable {
                 let appleScript = Self.buildAdminAppleScript(shellCommand: shellCommand)
                 process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
                 process.arguments = ["-e", appleScript]
+                process.standardInput = FileHandle.nullDevice
                 usedOsascript = true
             }
 
@@ -759,6 +761,7 @@ public final class StudioBridge: @unchecked Sendable {
 
                 let stdoutPipe = Pipe()
                 let stderrPipe = Pipe()
+                process.standardInput = FileHandle.nullDevice
                 process.standardOutput = stdoutPipe
                 process.standardError = stderrPipe
 

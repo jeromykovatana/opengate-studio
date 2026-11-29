@@ -326,6 +326,7 @@ static void copy_file(const char *path, u64 cap)
         if (want > cap - got) want = cap - got;
         if (!want) { puts_("\n!! truncated at "); putnum((i64)cap); puts_(" bytes\n"); break; }
         i64 r = sys_read((int)fd, iobuf, want);
+        if (r == -21 && got == 0) { puts_("(directory skipped)"); break; }
         if (r < 0) { puts_("\n!! read failed "); putnum(r); puts_("\n"); break; }
         if (r == 0) break;
         put(iobuf, (u64)r);
@@ -671,11 +672,23 @@ static int dmm_precheck(u32 *n_todo)
 
 static struct cp_site l5_recs[N_RECS];
 static u32 l5_variant;
+static int l5_relaxed;
+static u8 l5_rec_stock[N_RECS][REC_BYTES];
+static u8 l5_rec_new[N_RECS][REC_BYTES];
 static u8 l5_do[N_CP_SITES];
 
 static const struct cp_site *cp_site_at(u64 i)
 {
     return i < N_CP_TABLE ? &cp_sites[i] : &l5_recs[i - N_CP_TABLE];
+}
+
+static int is_inv_off(u32 r, u32 k)
+{
+    for (u32 v = 1; v < REC_VARIANTS; v++) {
+        if (rec_stock[r][v][k] != rec_stock[r][0][k] || rec_new[r][v][k] != rec_new[r][0][k])
+            return 0;
+    }
+    return 1;
 }
 
 static int find_records(void)
@@ -700,6 +713,7 @@ static int find_records(void)
         if (l5_recs[r].address + REC > CP_HI) return 1;
     }
     u32 fits = 0, which = 0;
+    l5_relaxed = 0;
     for (u32 v = 0; v < REC_VARIANTS; v++) {
         int all = 1;
         for (u32 r = 0; r < N_RECS && all; r++) {
@@ -709,11 +723,73 @@ static int find_records(void)
         }
         if (all) { fits++; which = v; }
     }
-    if (fits != 1) return 2;
-    l5_variant = which;
+    if (fits == 1) {
+        l5_variant = which;
+        for (u32 r = 0; r < N_RECS; r++) {
+            l5_recs[r].stock = rec_stock[r][which];
+            l5_recs[r].changed = rec_new[r][which];
+        }
+        return 0;
+    }
+    if (fits > 1) return 2;
+
+    /* Relaxed runtime timing fallback: 100% invariant geometry/ratio match + unique best variant score. */
+    u8 live[N_RECS][REC_BYTES];
+    u8 rec_inv_stock[N_RECS];
     for (u32 r = 0; r < N_RECS; r++) {
-        l5_recs[r].stock = rec_stock[r][which];
-        l5_recs[r].changed = rec_new[r][which];
+        if (cp_site_read(&l5_recs[r])) return 1;
+        const u8 *at = dma_buf + (l5_recs[r].address - cp_line_base(&l5_recs[r]));
+        int inv_stock_ok = 1, inv_new_ok = 1;
+        for (u32 k = 0; k < REC_BYTES; k++) {
+            u8 b = at[rec_offs[k]];
+            live[r][k] = b;
+            if (is_inv_off(r, k)) {
+                if (b != rec_stock[r][0][k]) inv_stock_ok = 0;
+                if (b != rec_new[r][0][k]) inv_new_ok = 0;
+            }
+        }
+        if (!inv_stock_ok && !inv_new_ok) return 2;
+        rec_inv_stock[r] = (u8)inv_stock_ok;
+    }
+    u32 best_v = 0, best_score = 0, best_var_hits = 0, best_count = 0;
+    for (u32 v = 0; v < REC_VARIANTS; v++) {
+        u32 score = 0, var_hits = 0;
+        for (u32 r = 0; r < N_RECS; r++) {
+            for (u32 k = 0; k < REC_BYTES; k++) {
+                u8 b = live[r][k];
+                if (b == rec_stock[r][v][k] || b == rec_new[r][v][k]) {
+                    score++;
+                    if (!is_inv_off(r, k)) var_hits++;
+                }
+            }
+        }
+        if (score > best_score) {
+            best_score = score; best_var_hits = var_hits; best_v = v; best_count = 1;
+        } else if (score == best_score) {
+            best_count++;
+        }
+    }
+    if (best_count != 1 || best_var_hits == 0) return 2;
+    l5_variant = best_v;
+    l5_relaxed = 1;
+    for (u32 r = 0; r < N_RECS; r++) {
+        for (u32 k = 0; k < REC_BYTES; k++) {
+            u8 b = live[r][k], sv = rec_stock[r][best_v][k], nv = rec_new[r][best_v][k];
+            if (is_inv_off(r, k) || b == sv || b == nv) {
+                l5_rec_stock[r][k] = sv;
+                l5_rec_new[r][k] = nv;
+            } else if (sv == nv) {
+                l5_rec_stock[r][k] = l5_rec_new[r][k] = b;
+            } else if (rec_inv_stock[r]) {
+                l5_rec_stock[r][k] = b;
+                l5_rec_new[r][k] = nv;
+            } else {
+                l5_rec_stock[r][k] = sv;
+                l5_rec_new[r][k] = b;
+            }
+        }
+        l5_recs[r].stock = l5_rec_stock[r];
+        l5_recs[r].changed = l5_rec_new[r];
     }
     return 0;
 }
@@ -730,6 +806,7 @@ static int l5_precheck(u32 *l5_todo, u32 *total_todo)
         return 0;
     }
     puts_("sensor records variant "); puts_(rec_variant_name[l5_variant]); puts_("\n");
+    if (l5_relaxed) puts_("note: sensor stored records matched invariant geometry + runtime timing fallback\n");
     for (u64 i = 0; i < N_CP_SITES; i++) {
         const struct cp_site *s = cp_site_at(i);
         l5_do[i] = 0;
@@ -1036,6 +1113,10 @@ static void run(void)
         puts_("NOTHING TO DO: every site already holds the target bytes (fused " FUSED_LABEL ")\n");
         goto out_all;
     }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) {
+        puts_("!! output cap reached before write stage; nothing is written\n");
+        goto out_all;
+    }
 
     /* Pass 2: ordered writes + immediate read-back */
     int failed = 0;
@@ -1045,8 +1126,13 @@ static void run(void)
 #ifdef FUSED_HAS_DMM
     for (u64 i = 0; i < N_DMM_SITES && !failed; i++) {
         if (dmm_do[i] != 1) continue;
-        dmm_do[i] = 2;
         const struct dmm_site *s = &dmm_sites[i];
+        if (cp_word_state(s->address, W_FROM(s), W_TO(s)) != 0) {
+            puts_("!! DMM no longer holds pass-1 bytes at "); putx32(s->address); puts_("\n");
+            failed = 1;
+            break;
+        }
+        dmm_do[i] = 2;
         if (cp_word_write(s->address, W_TO(s)) || cp_word_state(s->address, W_FROM(s), W_TO(s)) != 1) {
             puts_("!! DMM write/verify failed at "); putx32(s->address); puts_("\n");
             failed = 1;
@@ -1055,8 +1141,13 @@ static void run(void)
 #endif
     for (u64 i = 0; i < N_CP_SITES && !failed; i++) {
         if (l5_do[i] != 1) continue;
-        l5_do[i] = 2;
         const struct cp_site *s = cp_site_at(i);
+        if (cp_site_read(s) || !cp_site_holds(s, S_FROM(s))) {
+            puts_("!! sensor site no longer holds pass-1 bytes at "); putx64(s->address); puts_("\n");
+            failed = 1;
+            break;
+        }
+        l5_do[i] = 2;
         if (cp_site_write(s, S_TO(s)) || cp_site_read(s) || !cp_site_holds(s, S_TO(s))) {
             puts_("!! sensor write/verify failed at "); putx64(s->address); puts_("\n");
             failed = 1;
@@ -1064,8 +1155,13 @@ static void run(void)
     }
     for (u64 i = 0; i < N_RAM_WORDS && !failed; i++) {
         if (word_do[i] != 1) continue;
-        word_do[i] = 2;
         const struct ram_word *w = &ram_words[i];
+        if (cp_word_state(w->address, W_FROM(w), W_TO(w)) != 0) {
+            puts_("!! CP word no longer holds pass-1 bytes at "); putx32(w->address); puts_("\n");
+            failed = 1;
+            break;
+        }
+        word_do[i] = 2;
         if (cp_word_write(w->address, W_TO(w)) || cp_word_state(w->address, W_FROM(w), W_TO(w)) != 1) {
             puts_("!! CP word write/verify failed at "); putx32(w->address); puts_("\n");
             failed = 1;
@@ -1152,8 +1248,13 @@ static void run(void)
     for (u64 k = N_RAM_WORDS; k > 0 && !failed; k--) {
         u64 i = k - 1;
         if (word_do[i] != 1) continue;
-        word_do[i] = 2;
         const struct ram_word *w = &ram_words[i];
+        if (cp_word_state(w->address, W_FROM(w), W_TO(w)) != 0) {
+            puts_("!! CP word no longer holds pass-1 bytes at "); putx32(w->address); puts_("\n");
+            failed = 1;
+            break;
+        }
+        word_do[i] = 2;
         if (cp_word_write(w->address, W_TO(w)) || cp_word_state(w->address, W_FROM(w), W_TO(w)) != 1) {
             puts_("!! CP word write/verify failed at "); putx32(w->address); puts_("\n");
             failed = 1;
@@ -1162,8 +1263,13 @@ static void run(void)
     for (u64 k = N_CP_SITES; k > 0 && !failed; k--) {
         u64 i = k - 1;
         if (l5_do[i] != 1) continue;
-        l5_do[i] = 2;
         const struct cp_site *s = cp_site_at(i);
+        if (cp_site_read(s) || !cp_site_holds(s, S_FROM(s))) {
+            puts_("!! sensor site no longer holds pass-1 bytes at "); putx64(s->address); puts_("\n");
+            failed = 1;
+            break;
+        }
+        l5_do[i] = 2;
         if (cp_site_write(s, S_TO(s)) || cp_site_read(s) || !cp_site_holds(s, S_TO(s))) {
             puts_("!! sensor write/verify failed at "); putx64(s->address); puts_("\n");
             failed = 1;
@@ -1174,8 +1280,13 @@ static void run(void)
         for (u64 k = N_DMM_SITES; k > 0 && !failed; k--) {
             u64 i = k - 1;
             if (dmm_do[i] != 1) continue;
-            dmm_do[i] = 2;
             const struct dmm_site *s = &dmm_sites[i];
+            if (cp_word_state(s->address, W_FROM(s), W_TO(s)) != 0) {
+                puts_("!! DMM no longer holds pass-1 bytes at "); putx32(s->address); puts_("\n");
+                failed = 1;
+                break;
+            }
+            dmm_do[i] = 2;
             if (cp_word_write(s->address, W_TO(s)) || cp_word_state(s->address, W_FROM(s), W_TO(s)) != 1) {
                 puts_("!! DMM write/verify failed at "); putx32(s->address); puts_("\n");
                 failed = 1;

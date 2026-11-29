@@ -7,6 +7,7 @@ Clean-room Android 9+ (`minSdk 28`, `targetSdk 35`) USB-OTG companion implementi
 - **1-Tap Express Apply (`express-apply` / `express-putback`)** — Uses the fused single-pass `Q19`/`Q20` (Safe Daily 3:2: `mp4_3x2,screen_3x2`) and `F19`/`F20` (Cinema Full 3:2: `mp4_3x2,screen_3x2,hdmi32,high_bitrate,xavc_si`) helpers to verify firmware + stock RAM + `mixed_powerswitch` atomically, write, and read back in ~6–8s with zero cable replugs and no Movie-mode replug.
 - **Passive USB-OTG Body Auto-Detect & `ILME-FX3A` Block** — `UsbBridge.findDevices` passively reads USB `productName` metadata to auto-select `ZV-E1`, `ILCE-7SM3`, or `ILME-FX3` and blocks `ILME-FX3A` before any live USB action.
 - **Per-Body Persistent RAM Consent** — One-time firmware & volatile-RAM acknowledgment is persisted per `(bodyId, firmware)` in `SharedPreferences` across battery swaps; `Advanced & Diagnostics` preserves read-only `preflight` / `dump`, legacy multi-step `apply` / `putback`, and session ZIP export.
+- **No SD Card Hot-Swaps While Active** — Opening the card slot or hot-swapping SD/CFexpress cards while RAM patches are active can reset coprocessor sensor RAM (`a7cii#9` CP reset hazard); power off / pull battery >= 10s before swapping cards, then re-apply.
 
 ## Components
 

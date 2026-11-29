@@ -1,0 +1,45 @@
+{
+  "schema": "sony_wildcard_ram_manifest_v1",
+  "target_body": "zve1_202",
+  "fw_version": "32000_08.2025101101",
+  "persistent_writes": false,
+  "compiler": "ziglang 0.13.0 / clang version 18.1.6",
+  "artifacts": [
+    {
+      "name": "libJit_zv_Zprobe.so",
+      "step": "Zprobe",
+      "src": "zv_wildcard_probe_ro.c",
+      "role": "read_only_live_probe",
+      "size": 12624,
+      "sha256": "727b7829edd74e53a97818db777c680a55ea6a4905359d50a1eb6c902c542525",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 147,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_zv_Z19.so",
+      "step": "Z19",
+      "src": "zv_ftp_ram.c",
+      "role": "experimental_zv_ftp_pid_ram",
+      "size": 5176,
+      "sha256": "25d3e6b8ecc8a302d20067854827ab91447d35b73b204d0f3c21527b4f9eba5f",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 76,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    },
+    {
+      "name": "libJit_zv_Z20.so",
+      "step": "Z20",
+      "src": "zv_wildcard_stage12.c",
+      "role": "experimental_zv_stage1_stage2_menu_got",
+      "size": 7568,
+      "sha256": "32244e88758c10db7f76aa21f5d4f0d414176562391b13eb7d4efd906bb3cdef",
+      "persistent_writes": false,
+      "prelink_alloc_relocs": 158,
+      "postlink_alloc_relocs": 0,
+      "pwrite64_hits": []
+    }
+  ]
+}

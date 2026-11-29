@@ -21,8 +21,8 @@ from typing import Any
 
 SONY_PROF_UUID = b"PROF!\xd2O\xce\xbb\x88i\\\xfa\xc9\xc7@"
 IDENTITY_MATRIX = (65536, 0, 0, 0, 65536, 0, 0, 0, 1 << 30)
-VALID_OPEN_GATE_SIZES = {(3840, 2560), (5760, 3840)}
-VALID_STOCK_SIZES = {(3840, 2160), (4096, 2160)}
+VALID_OPEN_GATE_SIZES = {(3840, 2560), (5760, 3840), (1920, 1280)}
+VALID_STOCK_SIZES = {(3840, 2160), (4096, 2160), (1920, 1080)}
 
 
 def iter_boxes(buf: bytes, start: int = 0, end: int | None = None):
@@ -586,6 +586,8 @@ def _inspect_xml_text(xml_text: str, exp_w: int, exp_h: int, expect_open_gate: b
     allowed_codec_dims = {(exp_w, exp_h)}
     if expect_open_gate and (exp_w, exp_h) == (3840, 2560):
         allowed_codec_dims.add((3840, 2160))
+    elif expect_open_gate and (exp_w, exp_h) == (1920, 1280):
+        allowed_codec_dims.add((1920, 1080))
 
     for f in frames:
         vc = f.get("videoCodec", "")
@@ -763,11 +765,18 @@ def inspect_clip(
     if pasp is not None and not (pasp[0] == pasp[1] > 0):
         issues.append(f"Non-square pixel aspect ratio {pasp}")
     if expect_open_gate:
-        allowed_fps = ("23.976p", "24.000p", "25.000p", "29.970p")
-        if vinfo["fps"] not in allowed_fps:
-            issues.append(
-                f"Unexpected Open-Gate FPS {vinfo['fps']!r} (expected 23.976p, 24.000p, 25.000p, or 29.970p)"
-            )
+        if (w, h) == (1920, 1280):
+            allowed_fps = ("50.000p", "59.940p")
+            if vinfo["fps"] not in allowed_fps:
+                issues.append(
+                    f"Unexpected 2K Open-Gate FPS {vinfo['fps']!r} (expected 50.000p or 59.940p)"
+                )
+        else:
+            allowed_fps = ("23.976p", "24.000p", "25.000p", "29.970p")
+            if vinfo["fps"] not in allowed_fps:
+                issues.append(
+                    f"Unexpected Open-Gate FPS {vinfo['fps']!r} (expected 23.976p, 24.000p, 25.000p, or 29.970p)"
+                )
     else:
         allowed_stock_fps = ("23.976p", "24.000p", "25.000p", "29.970p", "50.000p", "59.940p", "100.000p", "119.880p")
         if vinfo["fps"] not in allowed_stock_fps:
@@ -776,6 +785,15 @@ def inspect_clip(
     warnings: list[str] = []
     avc_l51_mb_warning = False
     level_idc = vinfo.get("codec_level_idc")
+    if expect_open_gate and (w, h) == (1920, 1280) and level_idc is not None:
+        if vinfo["codec"] in ("avc1", "avc3") and level_idc < 50:
+            issues.append(
+                f"AVC L{level_idc / 10:.1f} below required L5.0 for 1920x1280 50p/59.94p"
+            )
+        elif vinfo["codec"] in ("hvc1", "hev1") and level_idc < 150:
+            issues.append(
+                f"HEVC L{level_idc / 30:.1f} below required L5.0 for 1920x1280 50p/59.94p"
+            )
     if (
         vinfo["codec"] in ("avc1", "avc3")
         and (w, h) == (3840, 2560)
@@ -982,7 +1000,7 @@ def inspect_directory(
             if expect == "auto":
                 rep, _ = inspect_clip(mp4, expect="open-gate", body=body)
                 is_stock_hint = "stock" in mp4.parent.name.lower() or "stock" in mp4.stem.lower()
-                if rep["height"] == 2160 or is_stock_hint:
+                if rep["height"] in (1080, 2160) or is_stock_hint:
                     mode = "stock"
                     rep, _ = inspect_clip(mp4, expect="stock", body=body)
                 else:
@@ -1061,10 +1079,11 @@ def _reconstruct_sony_nrt_xml(
     """Repair truncated Sony NonRealTimeMeta XML while keeping exact XML namespaces."""
     updated = xml_text.strip("\x00\r\n\t ") + "\n"
     nrt_fps = _SONY_NRT_FPS_MAP.get(fps_label, "23.98p")
+    stock_h = 1080 if height in (1080, 1280) else 2160
     codec_tag = (
-        f"HEVC_{width}_2160_M10P@L5HT"
+        f"HEVC_{width}_{stock_h}_M10P@L5HT"
         if codec in ("hvc1", "hev1")
-        else f"AVC_{width}_2160_H422P@L51"
+        else f"AVC_{width}_{stock_h}_H422P@L51"
     )
     vframe_tag = f'<VideoFrame videoCodec="{codec_tag}" captureFps="{nrt_fps}" formatFps="{nrt_fps}"/>'
 
@@ -1584,6 +1603,20 @@ def run_selftest(verbose: bool = True) -> bool:
             None,
             "zve1",
         ),
+        (
+            "valid_fhd60_1920x1280_hvc1_5994p",
+            True,
+            build_synthetic_mp4(1920, 1280, "hvc1", 60000, 1001, hvcc_level_idc=153),
+            build_synthetic_xml(1920, 1280, "hvc1", "59.940p"),
+            "s3",
+        ),
+        (
+            "fail_fhd60_low_hevc_level",
+            False,
+            build_synthetic_mp4(1920, 1280, "hvc1", 60000, 1001, hvcc_level_idc=123),
+            build_synthetic_xml(1920, 1280, "hvc1", "59.940p"),
+            "s3",
+        ),
     ]
 
     all_ok = True
@@ -1605,6 +1638,22 @@ def run_selftest(verbose: bool = True) -> bool:
             if verbose:
                 status = "PASS" if passed else "FAIL"
                 print(f"[{status}] {name}: ok={rep['ok']} (expected {expected_ok}) issues={rep['issues']} warnings={rep['warnings']}")
+
+        for name, w, h, ts, delta, fps_lbl in (
+            ("valid_hfr_fallback_3840x2160_5994p", 3840, 2160, 60000, 1001, "59.940p"),
+            ("valid_hfr_fallback_1920x1080_11988p", 1920, 1080, 120000, 1001, "119.880p"),
+        ):
+            mp4_p = root / f"{name}.MP4"
+            mp4_p.write_bytes(build_synthetic_mp4(w, h, "hvc1", ts, delta))
+            xml_p = root / f"{name}M01.XML"
+            xml_p.write_text(build_synthetic_xml(w, h, "hvc1", fps_lbl, aspect_ratio="16:9"), encoding="utf8")
+            rep, _ = inspect_clip(mp4_p, xml_path=xml_p, expect="stock", body="fx3")
+            passed = rep["ok"] is True and rep["display_aspect"] == "16:9"
+            if not passed:
+                all_ok = False
+            if verbose:
+                status = "PASS" if passed else "FAIL"
+                print(f"[{status}] {name}: ok={rep['ok']} (expected True) issues={rep['issues']}")
     return all_ok
 
 

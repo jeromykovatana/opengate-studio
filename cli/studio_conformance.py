@@ -74,7 +74,23 @@ _FPS_TOKEN_MAP: dict[str, set[str]] = {
     "29.97p": {"29.970p"},
     "29.970p": {"29.970p"},
     "30p": {"29.970p"},
+    "50p": {"50.000p"},
+    "50.000p": {"50.000p"},
+    "59.94p": {"59.940p"},
+    "59.940p": {"59.940p"},
+    "60p": {"59.940p"},
+    "100p": {"100.000p"},
+    "100.000p": {"100.000p"},
+    "119.88p": {"119.880p"},
+    "119.880p": {"119.880p"},
+    "120p": {"119.880p"},
+    "23.98p-29.97p": {"23.976p", "24.000p", "25.000p", "29.970p"},
+    "50p-120p": {"50.000p", "59.940p", "100.000p", "119.880p"},
 }
+
+_HFR_FALLBACK_FPS = {"50.000p", "59.940p", "100.000p", "119.880p"}
+_4K_OPEN_GATE_SIZES = {(3840, 2560), (5760, 3840)}
+_FHD_OPEN_GATE_SIZE = (1920, 1280)
 
 _SENSITIVE_SESSION_KEYS = {
     "serial",
@@ -280,11 +296,11 @@ def _validate_live_usb_sessions(
                     reasons.append("camera DeviceInfo.xml SHA-256 mismatch")
                 if not (cam_id.get("msc_usb_id") or cam_id.get("service_usb_id")):
                     reasons.append("missing live USB camera identity (msc_usb_id / service_usb_id)")
-        elif kind == "closing_dump":
+        elif kind in ("closing_dump", "express_apply"):
             if rec.get("state") != "applied":
-                reasons.append(f"closing_dump state is {rec.get('state')!r}, expected 'applied'")
+                reasons.append(f"{kind} state is {rec.get('state')!r}, expected 'applied'")
             if not rec.get("active_packs"):
-                reasons.append("closing_dump missing active_packs")
+                reasons.append(f"{kind} missing active_packs")
         elif kind == "putback":
             if rec.get("state") != "stock":
                 reasons.append(f"putback state is {rec.get('state')!r}, expected 'stock'")
@@ -303,7 +319,7 @@ def _validate_live_usb_sessions(
             continue
 
         # Verified live_usb session!
-        if kind == "closing_dump":
+        if kind in ("closing_dump", "express_apply"):
             has_verified_live_apply = True
             for p in rec.get("active_packs") or []:
                 verified_active_packs.add(str(p))
@@ -317,7 +333,7 @@ def _validate_live_usb_sessions(
         )
 
     has_verified_live = any(
-        s["kind"] in ("preflight", "dump", "closing_dump") for s in verified_sessions
+        s["kind"] in ("preflight", "dump", "closing_dump", "express_apply") for s in verified_sessions
     )
 
     if has_verified_live:
@@ -351,10 +367,13 @@ def _validate_live_usb_sessions(
 
 def _parse_fps_tokens(fps_field: str) -> set[str]:
     out: set[str] = set()
-    for part in fps_field.split("/"):
-        tok = part.strip().lower()
-        if tok in _FPS_TOKEN_MAP:
-            out.update(_FPS_TOKEN_MAP[tok])
+    for part in re.split(r"->|[/,|]+", fps_field):
+        raw_tok = part.strip().lower()
+        if raw_tok in _FPS_TOKEN_MAP:
+            out.update(_FPS_TOKEN_MAP[raw_tok])
+        cleaned_tok = re.sub(r"\s*\([^)]*\)", "", raw_tok).strip()
+        if cleaned_tok in _FPS_TOKEN_MAP:
+            out.update(_FPS_TOKEN_MAP[cleaned_tok])
     return out
 
 
@@ -362,6 +381,7 @@ def _entry_matching_clips(
     entry: dict[str, Any],
     passing_og_clips: list[dict[str, Any]],
     verified_active_packs: list[str],
+    passing_stock: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     row_fps = _parse_fps_tokens(str(entry.get("fps") or ""))
     fps_matches = [c for c in passing_og_clips if c.get("fps") in row_fps]
@@ -370,6 +390,37 @@ def _entry_matching_clips(
 
     pack = str(entry.get("pack") or "")
     packs_set = set(verified_active_packs)
+    og_4k_matches = [c for c in fps_matches if (c.get("width"), c.get("height")) in _4K_OPEN_GATE_SIZES]
+    og_fhd_matches = [c for c in fps_matches if (c.get("width"), c.get("height")) == _FHD_OPEN_GATE_SIZE]
+
+    if pack in ("hfr_fallback", "core_open_gate + hfr_fallback"):
+        if packs_set and "hfr_fallback" not in packs_set:
+            return []
+        if not og_4k_matches:
+            return []
+        if passing_stock is not None:
+            hfr_stock = [
+                c for c in passing_stock
+                if c.get("fps") in _HFR_FALLBACK_FPS
+                and (c.get("width"), c.get("height")) in ((3840, 2160), (1920, 1080))
+            ]
+            if not hfr_stock:
+                return []
+        return og_4k_matches
+
+    if pack == "fhd60_3x2":
+        if packs_set and "fhd60_3x2" not in packs_set:
+            return []
+        return og_fhd_matches
+
+    if pack == "high_bitrate_30p":
+        if packs_set and "high_bitrate_30p" not in packs_set:
+            return []
+        if not og_4k_matches:
+            return []
+        if not packs_set:
+            return [c for c in og_4k_matches if float(c.get("avg_bitrate_mbps") or 0.0) >= 180.0]
+        return og_4k_matches
 
     if pack in ("core_open_gate + screen_3x2", "mp4_3x2", "core_open_gate + mp4_3x2"):
         if packs_set:
@@ -377,26 +428,24 @@ def _entry_matching_clips(
                 return []
             if "core_open_gate" in pack and "core_open_gate" not in packs_set:
                 return []
-        return fps_matches
+        return og_4k_matches
 
     if pack == "high_bitrate":
         if packs_set and "high_bitrate" not in packs_set:
             return []
         if not packs_set:
-            hb = [c for c in fps_matches if float(c.get("avg_bitrate_mbps") or 0.0) >= 180.0]
-            return hb
-        return fps_matches
+            return [c for c in og_4k_matches if float(c.get("avg_bitrate_mbps") or 0.0) >= 180.0]
+        return og_4k_matches
 
     if pack == "xavc_si":
         if packs_set and "xavc_si" not in packs_set:
             return []
-        si_clips = [c for c in fps_matches if str(c.get("codec") or "") in ("avc1", "avc3")]
-        return si_clips
+        return [c for c in og_4k_matches if str(c.get("codec") or "") in ("avc1", "avc3")]
 
     if pack == "fx3_playback":
         if "fx3_playback" not in packs_set:
             return []
-        return fps_matches
+        return og_4k_matches
 
     # hdmi32 requires external monitor evidence beyond MP4 clip inspection
     return []
@@ -422,6 +471,7 @@ def _compute_matrix_recommendations(
 
     has_live = bool(session_validation.get("has_verified_live_usb"))
     passing_og = [c for c in clips if c.get("expected_mode") == "open-gate" and c.get("ok")]
+    passing_stock = [c for c in clips if c.get("expected_mode") == "stock" and c.get("ok")]
 
     if not has_live:
         blocked_reasons.append(
@@ -451,7 +501,7 @@ def _compute_matrix_recommendations(
         tier = entry.get("tier")
         if tier in ("blocked", "external"):
             continue
-        matched = _entry_matching_clips(entry, passing_og, verified_packs)
+        matched = _entry_matching_clips(entry, passing_og, verified_packs, passing_stock=passing_stock)
         if not matched:
             continue
 
@@ -796,16 +846,23 @@ def audit_conformance_bundle(
         mp4_path = Path(item["file"])
         xml_path = Path(item["sidecar_xml"]) if item.get("sidecar_xml") else None
         expect_mode = str(item.get("expected_mode") or "open-gate")
+        item_ok = bool(item.get("ok"))
 
         sha_before = _sha256_file(mp4_path)
         xml_sha = _sha256_file(xml_path) if (xml_path is not None and xml_path.is_file()) else None
         diag = studio_gyro.diagnose_clip_gyro(mp4_path, xml_path=xml_path, body=norm_body, expect=expect_mode)
+        if expect_mode == "open-gate" and not item_ok and (int(item.get("width") or 0), int(item.get("height") or 0)) == (1920, 1080):
+            stock_diag = studio_gyro.diagnose_clip_gyro(mp4_path, xml_path=xml_path, body=norm_body, expect="stock")
+            if (stock_diag.get("clip_report") or {}).get("ok"):
+                expect_mode = "stock"
+                diag = stock_diag
+                item_ok = True
         sha_after = _sha256_file(mp4_path)
         untouched_ok = sha_before == sha_after and len(sha_before) == 64
 
         clip_rep = diag.get("clip_report") or {}
         audited_clips.append({
-            "ok": bool(item.get("ok")) and bool(clip_rep.get("ok", False)) and untouched_ok,
+            "ok": item_ok and bool(clip_rep.get("ok", False)) and untouched_ok,
             "filename": item["filename"],
             "relative_path": item["relative_path"],
             "expected_mode": expect_mode,
@@ -838,11 +895,30 @@ def audit_conformance_bundle(
             "warnings": list(clip_rep.get("warnings") or item.get("warnings") or []),
         })
 
+    session_validation = _validate_live_usb_sessions(
+        session_dir=session_dir,
+        body_id=norm_body,
+        kit_manifest=kit_manifest,
+        manifest_sha256=kit_manifest_sha,
+    )
+    verified_packs = set(session_validation.get("verified_active_packs") or [])
+
     passing_og = [c for c in audited_clips if c["expected_mode"] == "open-gate" and c["ok"]]
     passing_stock = [c for c in audited_clips if c["expected_mode"] == "stock" and c["ok"]]
-    og_2398 = [c for c in passing_og if c["fps"] in ("23.976p", "24.000p")]
-    og_2500 = [c for c in passing_og if c["fps"] == "25.000p"]
-    og_2997 = [c for c in passing_og if c["fps"] == "29.970p"]
+    passing_og_4k = [c for c in passing_og if (c["width"], c["height"]) in _4K_OPEN_GATE_SIZES]
+    passing_og_fhd = [c for c in passing_og if (c["width"], c["height"]) == _FHD_OPEN_GATE_SIZE]
+    passing_hfr_stock = [
+        c for c in passing_stock
+        if c["fps"] in _HFR_FALLBACK_FPS and (c["width"], c["height"]) in ((3840, 2160), (1920, 1080))
+    ]
+    og_2398 = [c for c in passing_og_4k if c["fps"] in ("23.976p", "24.000p")]
+    og_2500 = [c for c in passing_og_4k if c["fps"] == "25.000p"]
+    og_2997 = [c for c in passing_og_4k if c["fps"] == "29.970p"]
+    og_hb30 = [c for c in og_2997 if float(c.get("avg_bitrate_mbps") or 0.0) >= 180.0 or "high_bitrate_30p" in verified_packs]
+    og_fhd60 = [c for c in passing_og_fhd if c["fps"] in ("50.000p", "59.940p")]
+
+    fhd60_only_bundle = "fhd60_3x2" in verified_packs or (bool(og_fhd60) and not passing_og_4k)
+    trial_a_only_bundle = "high_bitrate_30p" in verified_packs and bool(og_2997) and not og_2398
 
     rtmd_ok = bool(audited_clips) and all(
         c["rtmd_gyro_present"]
@@ -868,7 +944,7 @@ def audit_conformance_bundle(
     slots: dict[str, dict[str, Any]] = {
         "open_gate_23_976p": {
             "passed": len(og_2398) > 0,
-            "optional": False,
+            "optional": fhd60_only_bundle or trial_a_only_bundle,
             "count": len(og_2398),
             "detail": f"{len(og_2398)} passing 3:2 clip(s) at 23.976p/24p" if og_2398 else "No passing 23.976p 3:2 open-gate clip",
         },
@@ -880,9 +956,39 @@ def audit_conformance_bundle(
         },
         "open_gate_29_970p": {
             "passed": len(og_2997) > 0,
-            "optional": True,
+            "optional": not trial_a_only_bundle,
             "count": len(og_2997),
             "detail": f"{len(og_2997)} passing 3:2 clip(s) at 29.970p" if og_2997 else "No 29.970p open-gate clip in bundle",
+        },
+        "high_bitrate_30p_29_970p": {
+            "passed": len(og_hb30) > 0,
+            "optional": True,
+            "count": len(og_hb30),
+            "detail": (
+                f"{len(og_hb30)} passing 29.970p 3:2 high-bitrate clip(s)"
+                if og_hb30
+                else "No 29.970p high_bitrate_30p clip in bundle"
+            ),
+        },
+        "hfr_fallback_16x9": {
+            "passed": len(passing_hfr_stock) > 0,
+            "optional": True,
+            "count": len(passing_hfr_stock),
+            "detail": (
+                f"{len(passing_hfr_stock)} passing 50p/59.94p/100p/119.88p 16:9 fallback clip(s)"
+                if passing_hfr_stock
+                else "No 50p/59.94p/100p/119.88p 16:9 fallback clip in bundle"
+            ),
+        },
+        "fhd60_3x2_1920x1280": {
+            "passed": len(og_fhd60) > 0,
+            "optional": not fhd60_only_bundle,
+            "count": len(og_fhd60),
+            "detail": (
+                f"{len(og_fhd60)} passing 1920x1280 3:2 clip(s) at 50p/59.94p"
+                if og_fhd60
+                else "No 1920x1280 50p/59.94p 3:2 clip in bundle"
+            ),
         },
         "stock_baseline": {
             "passed": len(passing_stock) > 0,
@@ -918,13 +1024,6 @@ def audit_conformance_bundle(
         },
     }
 
-    session_validation = _validate_live_usb_sessions(
-        session_dir=session_dir,
-        body_id=norm_body,
-        kit_manifest=kit_manifest,
-        manifest_sha256=kit_manifest_sha,
-    )
-
     matrix_recommendations = _compute_matrix_recommendations(
         body_id=norm_body,
         clips=audited_clips,
@@ -942,7 +1041,15 @@ def audit_conformance_bundle(
         fps_for_patch = (
             og_2398[0]["fps"]
             if og_2398
-            else (passing_og[0]["fps"] if passing_og else "23.976p")
+            else (
+                og_2997[0]["fps"]
+                if og_2997
+                else (
+                    og_2500[0]["fps"]
+                    if og_2500
+                    else (og_fhd60[0]["fps"] if og_fhd60 else (passing_og[0]["fps"] if passing_og else "23.976p"))
+                )
+            )
         )
         calibration_patch = export_calibration_patch(
             body_id=norm_body,

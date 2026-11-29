@@ -534,7 +534,7 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                             }
                         )
                         Text(
-                            text = "FW ${selectedBody.firmware} · Volatile RAM only, AS-IS at my own risk (may affect warranty; >=10s battery pull resets)",
+                            text = "FW ${selectedBody.firmware} · Volatile RAM only, AS-IS at my own risk (may affect warranty; >=10s battery pull resets; do not hot-swap SD cards while active — swap powered off & re-apply)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

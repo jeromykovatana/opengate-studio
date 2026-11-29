@@ -85,14 +85,73 @@ done
 # Fused single-pass presets (Q19/Q20 Safe Daily, F19/F20 Cinema Full)
 FUSED_C="$STUDIO_ROOT/src/common/fused_preset.c"
 for L in 19 20; do
-  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_s3.h"' \
+  "${CC[@]}" -Os -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_s3.h"' \
     "$FUSED_C" "$SEN" -o "$KIT_DIR/libJit_s3_Q${L}.so"
-  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_s3.h"' \
+  "${CC[@]}" -Os -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_s3.h"' \
     "$FUSED_C" "$SEN" -o "$KIT_DIR/libJit_s3_F${L}.so"
 done
-for code in Q19 Q20 F19 F20; do
-  sz=$(wc -c < "$KIT_DIR/libJit_s3_${code}.so" | tr -d ' ')
-  [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for libJit_s3_${code}.so"; exit 1; }
+
+# R16/R17 & R19/R20: Seamless 50p/60p/120p 16:9 Auto-Fallback (hfr_fallback_s3_501)
+for L in 16 17; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hfr_fallback_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_R${L}.so"
+done
+for L in 19 20; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_hfr_fallback_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_R${L}.so"
+done
+
+# T19/T20: High-Bitrate Long-GOP 29.97p (og_highbitrate_30p_s3_501)
+for L in 19 20; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_og_highbitrate_30p_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_T${L}.so"
+done
+
+# K5/K6, K16/K17, K29/K30, K19/K20: Experimental 1920x1280 2K 50p/59.94p 3:2 (og_fhd60_3x2_s3_501)
+for L in 5 6; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DSITES_H="expected_sites_og_fhd60_3x2_s3_501.h"' '-DDESIGN_LABEL="og_fhd60_3x2_s3_501"' \
+    -DIMAGER=0x12a41f0UL -DCTRL_DRVPARAM=0x698U \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_K${L}.so"
+done
+for L in 16 17; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_og_fhd60_3x2_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_K${L}.so"
+done
+for L in 29 30; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DAD_H="expected_ad_og_fhd60_3x2_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_K${L}.so"
+done
+for L in 19 20; do
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_og_fhd60_3x2_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_K${L}.so"
+done
+
+# M19/M20 & Y19/Y20: v60_cardspeed & pal25_hevc
+CODEC_INC="$STUDIO_ROOT/src/packs_codec_media"
+for L in 19 20; do
+  N="M$L"
+  "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_v60_cardspeed_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_${N}.so"
+  N="Y$L"
+  "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_s3_501.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_s3_${N}.so"
+done
+
+# N16/N17, D16/D17, X16/X17, P16/P17: ISP/De-Squeeze/HDMI Pro packs (WORDS_ORDERED)
+ISP_INC="$STUDIO_ROOT/src/packs_isp_hdmi"
+for L in 16 17; do
+  N="N$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_nr_off_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_${N}.so"
+  N="D$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_desqueeze_af_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_${N}.so"
+  N="X$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_anamorphic_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_${N}.so"
+  N="P$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hdmi32_pro_s3_501.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_s3_${N}.so"
 done
 
 # Coherent read-only helpers (s3read_v9)
@@ -109,10 +168,13 @@ if [ "${SKIP_EMIT_MANIFEST:-0}" != "1" ] && [ "$KIT_DIR" = "$STUDIO_ROOT/kits/a7
 fi
 
 for f in "$KIT_DIR"/*.so; do
+  chmod 0644 "$f"
+  sz=$(wc -c < "$f" | tr -d ' ')
+  [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for $f"; exit 1; }
   strings "$f" | grep -q "clang version 18.1.6" || { echo "MISSING clang 18.1.6 in $f"; exit 1; }
 done
 
 echo "Built a7S III 5.01 artifacts in $KIT_DIR:"
-for f in "$KIT_DIR"/libJit_s3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,C19,C20,H16,H17,B19,B20,I19,I20,Q19,Q20,F19,F20,check,dump,cineprobe}.so; do
+for f in "$KIT_DIR"/libJit_s3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,C19,C20,H16,H17,B19,B20,I19,I20,Q19,Q20,F19,F20,R16,R17,R19,R20,T19,T20,K5,K6,K16,K17,K29,K30,K19,K20,M19,M20,Y19,Y20,N16,N17,D16,D17,X16,X17,P16,P17,check,dump,cineprobe}.so; do
   printf "  %s  %s  %d bytes\n" "$(shasum -a 256 "$f" | awk '{print $1}')" "$(basename "$f")" "$(wc -c < "$f")"
 done

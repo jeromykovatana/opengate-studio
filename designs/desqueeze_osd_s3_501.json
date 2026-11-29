@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "design": "desqueeze_osd_s3_501",
+  "build": "a7s3_501",
+  "version_txt": "39183_16.2026041504",
+  "camera": "ILCE-7SM3 (a7S III), firmware 5.01",
+  "title": "De-Squeeze AF + HDMI r0==2 Overlays (D16/D17) and 1.7x/1.8x Anamorphic De-Squeeze (X16/X17)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cp_image": "63122fceaeed8934258dba414bb215e4fc48631860eb6537e1b0c84cbe5d6843"
+  },
+  "packs": {
+    "D16": {
+      "pack_id": "desqueeze_af",
+      "step_apply": "D16",
+      "step_putback": "D17",
+      "cave_range": [
+        "0xae3610",
+        "0xae37cc"
+      ],
+      "patches": [
+        {
+          "id": "D16-cave",
+          "binary": "cp_image",
+          "file_off": "0x9db610",
+          "ram_address": "0xae3610",
+          "length": 444,
+          "old": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "new": "70b506464df24472c0f2d40240f2e01307ee103ab8eec77b87ee087b27ee0a4b21ee005b27ee096bb0ee420bb0ee442bb0ee451bb0ee463b0ef1d60ecdf80ce000f04af870bd70b50e46014630464df2bc72c0f2d40240f2e01307ee103ab8eec77b87ee0b7b27ee0e4b29ee085b27ee0d6bb0ee442bb0ee451bb0ee463b0ef1ce0ecdf80ce000f027f870bd70b52e46411e30464df63402c0f2d40240f2e01307ee103ab8eec77b87ee087b27ee094b2dee0e5b27ee0a6bb0ee4b0bb0ee442bb0ee451bb0ee463b0ef1d00ecdf80ce000f002f8019070bd00b5072906d84ff26043c0f2b40353f8211000e0002100eb800002ebc00000ebc100bdee400bbdee421bbdee412bbdee433b10ee101a11ee102a12ee103a13ee10ca022e18d0b0f900400c1b641d0a2c2ad8b0f904401c1b641d0a2c24d812f1050f3ddbbcf1a00f3adb02eb0c0440f2e515ac4232dd33e011f1050f30db12f1050f2ddba02b2bdbbcf1a00f28db01eb030440f28525ac4222dc02eb0c0440f2e515ac421add1be0b1f13c043c2c17d840f2ae155c1b462c12d803eb4104a4f27824102c0cd8642a0adbbcf1c80f07db02eb0c0440f27c15ac4201dc012000bd002000bd",
+          "code": true,
+          "note": "D16 Thumb-2/VFP AF + Tracking + HDMI r0==2 cave (444 B)"
+        },
+        {
+          "id": "D16-af-hook",
+          "binary": "cp_image",
+          "file_off": "0x2053c",
+          "ram_address": "0x12853c",
+          "length": 4,
+          "old": "b0ee423b",
+          "new": "bbf168d8",
+          "code": true,
+          "note": "cpActAfWindow de-squeeze + HDMI r0==2 rect gate"
+        },
+        {
+          "id": "D16-rem-hook",
+          "binary": "cp_image",
+          "file_off": "0x20e14",
+          "ram_address": "0x128e14",
+          "length": 4,
+          "old": "072806d8",
+          "new": "baf11fdc",
+          "code": true,
+          "note": "cpActAfWindowRemoteSend de-squeeze + HDMI r0==2 rect gate"
+        },
+        {
+          "id": "D16-trk-hook",
+          "binary": "cp_image",
+          "file_off": "0x21934",
+          "ram_address": "0x129934",
+          "length": 4,
+          "old": "01380728",
+          "new": "b9f1b2de",
+          "code": true,
+          "note": "cpActTrackingFrame de-squeeze + HDMI r0==2 rect gate"
+        }
+      ],
+      "guards": [
+        {
+          "binary": "cp_image",
+          "file_off": "0x9db600",
+          "ram_address": "0xae3600",
+          "length": 16,
+          "bytes": "00000000000000000000000000000000"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x9db7cc",
+          "ram_address": "0xae37cc",
+          "length": 16,
+          "bytes": "00000000000000000000000000000000"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x2052c",
+          "ram_address": "0x12852c",
+          "length": 16,
+          "bytes": "8cee0b1b615880ee0b2b22ee0d2b0139"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x20540",
+          "ram_address": "0x128540",
+          "length": 16,
+          "bytes": "072901ee053b06d84ff26042c0f2b402"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x20e04",
+          "ram_address": "0x128e04",
+          "length": 16,
+          "bytes": "0021d4f8d804b0ee4a0b09ee0c0b0138"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x20e18",
+          "ram_address": "0x128e18",
+          "length": 16,
+          "bytes": "4ff26042c0f2b40252f8200000e00020"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x21924",
+          "ram_address": "0x129924",
+          "length": 16,
+          "bytes": "20ee0ccbb0ee4cbb0dee0fbb67f00af0"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x21938",
+          "ram_address": "0x129938",
+          "length": 16,
+          "bytes": "06d84ff26041c0f2b40151f8200000e0"
+        }
+      ]
+    },
+    "X16": {
+      "pack_id": "anamorphic_17_18x",
+      "step_apply": "X16",
+      "step_putback": "X17",
+      "cave_range": [
+        "0xae3850",
+        "0xae399c"
+      ],
+      "patches": [
+        {
+          "id": "X16-cave",
+          "binary": "cp_image",
+          "file_off": "0x9db850",
+          "ram_address": "0xae3850",
+          "length": 332,
+          "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "new": "042818d0022802d0032801f70c9b022e06d0052e18bf01f7069b0520112507e000f06af810b90520102501e00a201b25824601f7309b022e09d0052e18bf01f7f29a4ff05a0a40f2211501f7249b00f053f820b94ff02d0a882501f71c9b4ff0140a332501f7179bbe689946904600b53068d0f89817304688470078052802d0032800d000bd01b005463068d0f890143046884702280ed0052822d0162820d03068d0f8501430468847052819d0022818bf01f7d09d00f02cf8032d08d018b92d25882401f7979d1425332401f7939d18b90525102401f78e9d0a251b2401f78a9d032d04d05a2540f2211401f7839d0525112401f77f9d00b544f69870c0f21e008078022802d000f010f800bd012000bd00b545f28e40c0f21e0000784f2802d100f003f800bd012000bd42f64010c0f203100088c0f30c00b0f50c6f18bfb0f5026f0cbf012000207047",
+          "code": true,
+          "note": "X16 Thumb-2 1.7x/1.8x anamorphic ratio cave (332 B)"
+        },
+        {
+          "id": "X16-SetDeSqueeze-5",
+          "binary": "cp_image",
+          "file_off": "0x503e74",
+          "ram_address": "0x60be74",
+          "length": 4,
+          "old": "052938bf",
+          "new": "062938bf",
+          "code": true,
+          "note": "Allow code 5 (1.7x) alongside 1.3x/1.5x/1.8x/2.0x"
+        },
+        {
+          "id": "X16-lcd-hook",
+          "binary": "cp_image",
+          "file_off": "0xdce74",
+          "ram_address": "0x1e4e74",
+          "length": 4,
+          "old": "032820d8",
+          "new": "fef0ec9c",
+          "code": true,
+          "note": "desqueeze_ratio 1.7x (slot 5) + 1.8x (slot 3)"
+        },
+        {
+          "id": "X16-hdmi-hook",
+          "binary": "cp_image",
+          "file_off": "0xdd36c",
+          "ram_address": "0x1e536c",
+          "length": 4,
+          "old": "be689946",
+          "new": "fef0a4da",
+          "code": true,
+          "note": "hdmi_desqueeze_ratio 1.7x (slot 5) + 1.8x (slot 3)"
+        }
+      ],
+      "guards": [
+        {
+          "binary": "cp_image",
+          "file_off": "0x9db840",
+          "ram_address": "0xae3840",
+          "length": 16,
+          "bytes": "00000000000000000000000000000000"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x9db99c",
+          "ram_address": "0xae399c",
+          "length": 16,
+          "bytes": "00000000000000000000000000000000"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0xdce86",
+          "ram_address": "0x1e4e86",
+          "length": 16,
+          "bytes": "022e22d0052e15d140f2a32a4ff4d065"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0xdd364",
+          "ram_address": "0x1e5364",
+          "length": 8,
+          "bytes": "f0b503af2de9000b"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0xdd370",
+          "ram_address": "0x1e5370",
+          "length": 16,
+          "bytes": "90463068d0f898173046884700780138"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x503e64",
+          "ram_address": "0x60be64",
+          "length": 16,
+          "bytes": "02af82b00d4628688168284688470178"
+        },
+        {
+          "binary": "cp_image",
+          "file_off": "0x503e78",
+          "ram_address": "0x60be78",
+          "length": 16,
+          "bytes": "417838bf02290dd3012441f227310423"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "pack_id": "v60_cardspeed",
+  "label": "V60 SD Card Unlock for XAVC S-I All-Intra",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "bodies": {
+    "fx3_702": {
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "design": "v60_cardspeed_fx3_702",
+      "steps": {
+        "M19": {
+          "file": "libJit_fx3_M19.so",
+          "sha256": "72968dbd1b15f167def124ffc72586a7f5250257ac90d2f5c2d8821aa173deac",
+          "size": 20696,
+          "level": 19,
+          "summary": "Apply V60 card-speed unlock v60_cardspeed_fx3_702 (600/1350 -> 400 Mbps)"
+        },
+        "M20": {
+          "file": "libJit_fx3_M20.so",
+          "sha256": "ac1b999a19af211ba29eec602db794c97599fb087b91ea1492e539a6e6f23fa7",
+          "size": 20720,
+          "level": 20,
+          "summary": "Put back V60 card-speed unlock v60_cardspeed_fx3_702 (600/1350 -> 400 Mbps)"
+        }
+      }
+    },
+    "a7s3_501": {
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "design": "v60_cardspeed_s3_501",
+      "steps": {
+        "M19": {
+          "file": "libJit_s3_M19.so",
+          "sha256": "c9b8c70fe9af63ea4d8f82fc02f80112658576102514de2a7bb7cd9f06ae3368",
+          "size": 20696,
+          "level": 19,
+          "summary": "Apply V60 card-speed unlock v60_cardspeed_s3_501 (600/1350 -> 400 Mbps)"
+        },
+        "M20": {
+          "file": "libJit_s3_M20.so",
+          "sha256": "1d9f7f02f1411a77ea7c40b599a05b0a6dd4720718f70c0a134dadd569d0bca9",
+          "size": 20720,
+          "level": 20,
+          "summary": "Put back V60 card-speed unlock v60_cardspeed_s3_501 (600/1350 -> 400 Mbps)"
+        }
+      }
+    },
+    "zve1_202": {
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "design": "v60_cardspeed_zv_202",
+      "steps": {
+        "M19": {
+          "file": "libJit_zv_M19.so",
+          "sha256": "212967689fc12ae7b4502aa3d0266e126e22f68fd787e7ef63cfbe3423a87ba6",
+          "size": 20696,
+          "level": 19,
+          "summary": "Apply V60 card-speed unlock v60_cardspeed_zv_202 (600/1350 -> 400 Mbps)"
+        },
+        "M20": {
+          "file": "libJit_zv_M20.so",
+          "sha256": "387655816bceaf8ed444570b98dbc203ad0a6b1d8587dbeae698c754b55a3633",
+          "size": 20720,
+          "level": 20,
+          "summary": "Put back V60 card-speed unlock v60_cardspeed_zv_202 (600/1350 -> 400 Mbps)"
+        }
+      }
+    }
+  }
+}

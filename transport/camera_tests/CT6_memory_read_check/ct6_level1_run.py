@@ -517,6 +517,7 @@ class Guard(c.ServiceGuard):
         self._big = len(lib) + 7
         self.writes = 0
         self.allow_result_delete = False
+        self.auto_mounted = False
         self._result_paths = tuple(result_paths)
         GUARDS.append(self)
 
@@ -570,6 +571,7 @@ class MultiStepGuard(c.ServiceGuard):
         self._step_writes = 0
         self.total_writes = 0
         self.allow_result_delete = False
+        self.auto_mounted = False
         GUARDS.append(self)
         if lib is not None:
             self.arm_step(lib, lib_sha256)
@@ -641,17 +643,29 @@ def service_session(
     try:
         auth.authenticate()
         device = SonySenserDevice(driver)
-        Guard(
+        guard = Guard(
             device,
             session,
             rules_for(lib, LIB_SHA256, allow_mount=allow_mount, result_paths=result_paths),
             lib,
             result_paths=result_paths,
         )
-        body(SonySenserCamera(device))
+        camera = SonySenserCamera(device)
+        try:
+            body(camera)
+        except KeyboardInterrupt as exc:
+            ct6_out = session.results.setdefault("ct6", {})
+            if not ct6_out.get("interrupted"):
+                ct6_out["interrupted"] = True
+                session.log("interrupted", phase="service_session", error=str(exc) or "KeyboardInterrupt")
+                session.say("Interrupted (Ctrl+C); running cleanup")
+            raise
+        finally:
+            if getattr(guard, "auto_mounted", False):
+                session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
+                jiritsu_mount(session, camera, UNMOUNT_WORK_AREA, "unmount")
     finally:
-        auth.stop()
-        session.say("Stop request sent")
+        c.send_stop_request(session, auth, driver)
 
 
 def service_session_multi(
@@ -673,10 +687,22 @@ def service_session_multi(
         auth.authenticate()
         device = SonySenserDevice(driver)
         guard = MultiStepGuard(device, session, allow_mount=allow_mount, result_paths=result_paths)
-        body(SonySenserCamera(device), guard)
+        camera = SonySenserCamera(device)
+        try:
+            body(camera, guard)
+        except KeyboardInterrupt as exc:
+            ct6_out = session.results.setdefault("ct6", {})
+            if not ct6_out.get("interrupted"):
+                ct6_out["interrupted"] = True
+                session.log("interrupted", phase="service_session", error=str(exc) or "KeyboardInterrupt")
+                session.say("Interrupted (Ctrl+C); running cleanup")
+            raise
+        finally:
+            if getattr(guard, "auto_mounted", False):
+                session.say("Unmounting the service work area (Jiritsu MOUNT, unmount form)")
+                jiritsu_mount(session, camera, UNMOUNT_WORK_AREA, "unmount")
     finally:
-        auth.stop()
-        session.say("Stop request sent")
+        c.send_stop_request(session, auth, driver)
 
 
 def jiritsu_mount(session, camera, payload, label):
@@ -735,9 +761,34 @@ def read(camera, path):
     raise c.StopTest("reading %s: status %s" % (path.decode(), text(status)))
 
 
+def _active_guard(camera):
+    bound = getattr(getattr(getattr(camera, "dev", None), "sendSenserPacket", None), "__self__", None)
+    if bound is not None and hasattr(bound, "rules"):
+        return bound
+    return GUARDS[-1] if GUARDS else None
+
+
 def known_answer(session, camera):
     want = (c.EXTRACTED / KNOWN_FILE).read_bytes()
-    there, data = read(camera, KNOWN_PATH)
+    select(camera, KNOWN_PATH)
+    status, data = command(camera, GET_FILE2, b"\x00\xff\x00")
+    if status == WORK_AREA_UNMOUNTED:
+        guard = _active_guard(camera)
+        if guard is not None and (c.PFUNC_ADJUST, 0x1001, JIRITSU_MOUNT) in (guard.rules or {}):
+            session.log("auto_mount_on_0x10000004", path=KNOWN_PATH.decode())
+            session.say("DeviceInfo.xml returned 0x10000004; mounting service work area (Jiritsu MOUNT) and retrying")
+            guard.auto_mounted = True
+            mount_rec = jiritsu_mount(session, camera, MOUNT_WORK_AREA, "mount")
+            if mount_rec.get("error") or mount_rec.get("status") not in (None, ST_OK):
+                raise c.StopTest("Jiritsu MOUNT failed: %s" % (mount_rec.get("error") or text(mount_rec.get("status"))))
+            select(camera, KNOWN_PATH)
+            status, data = command(camera, GET_FILE2, b"\x00\xff\x00")
+    if status == ST_OK:
+        there = True
+    elif status == ST_NO_FILE:
+        there, data = False, b""
+    else:
+        raise c.StopTest("reading %s: status %s" % (KNOWN_PATH.decode(), text(status)))
     if not there:
         raise c.StopTest("DeviceInfo.xml does not match the 6.02 file (the camera returned no file); nothing else is sent")
     if data != want:
@@ -1279,19 +1330,30 @@ def body_run(session, camera, lib):
     session.say("Sending the library (%d bytes)" % len(lib))
     out["library_sent"] = True
     status = None
+    interrupted = None
     try:
         status, _ = command(camera, SET_FILE2, b"\x00\xff\x00" + lib)
     except c.GuardRefusal:
         out["library_sent"] = False                 # refused on the PC: nothing left it
         raise
+    except KeyboardInterrupt as exc:
+        interrupted = exc
+        out["interrupted"] = True
+        out["write_error"] = "KeyboardInterrupt"
+        session.log("interrupted", phase="library_upload", error=str(exc) or "KeyboardInterrupt")
+        session.say("Interrupted during library upload/load (Ctrl+C); attempting cleanup")
     except Exception as exc:
         out["write_error"] = "%s: %s" % (type(exc).__name__, exc)
         session.say("The write got no answer (%s)" % out["write_error"])
-    out["write_status"] = status
-    if "write_error" not in out:
-        session.say("Write and load: status %s" % text(status))
-
-    remove(session, camera, out)                    # always, once the library has been sent
+    finally:
+        out["write_status"] = status
+        if out.get("library_sent"):
+            if "write_error" not in out and interrupted is None:
+                session.say("Write and load: status %s" % text(status))
+            if interrupted is not None or "write_error" in out or status is not None:
+                remove(session, camera, out)        # always, once the library has been sent
+    if interrupted is not None:
+        raise interrupted
     if "write_error" in out:
         raise c.StopTest("the write got no answer; the result is not read")
 
@@ -2110,6 +2172,8 @@ def main():
                 {False: "no (confirmed)", True: "YES", None: "not sent" if not out.get("library_sent") and not args.remove_only else "UNKNOWN"}[out.get("library_on_camera_after")]))
             print("When this test sequence is over, cold boot the camera (battery out for 10 seconds). A cold boot, or a restart, also undoes "
                   "whatever levels 5, 13, 16 and 19 wrote: do not cold boot between the steps of one test.")
+    if session.status in ("stopped", "failed"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

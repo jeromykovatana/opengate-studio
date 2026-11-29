@@ -390,7 +390,9 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertEqual(data["priority_queue"][0]["priority"], 1)
         self.assertEqual(data["priority_queue"][0]["body_id"], "zve1_202")
         zv = data["bodies"][0]
-        self.assertEqual(zv["v19_helper"]["sha256_prefix"], "511e8afe")
+        zv_manifest = json.loads((REPO_ROOT / "kits" / "zve1_202" / "manifest.json").read_text(encoding="utf8"))
+        v19_prefix = zv_manifest["steps"]["V19"]["sha256"][:8]
+        self.assertEqual(zv["v19_helper"]["sha256_prefix"], v19_prefix)
         self.assertEqual(zv["priorities"][0]["target_design"], "ogfile2560_hs_s_zv_v3")
         self.assertEqual(zv["priorities"][0]["matrix_promotion"]["dimension"], "clip_xml_validated")
         self.assertGreaterEqual(data["section5_ct6_targets_count"], 9)
@@ -420,8 +422,9 @@ class ConformanceKitTests(unittest.TestCase):
             text=True,
             check=False,
         )
+        zv_manifest = json.loads((REPO_ROOT / "kits" / "zve1_202" / "manifest.json").read_text(encoding="utf8"))
         self.assertEqual(proc_md.returncode, 0, proc_md.stderr)
-        self.assertIn("511e8afe", proc_md.stdout)
+        self.assertIn(zv_manifest["steps"]["V19"]["sha256"][:8], proc_md.stdout)
         self.assertIn("Setup Guide…", proc_md.stdout)
         self.assertIn("Restore Stock RAM", proc_md.stdout)
 
@@ -458,6 +461,247 @@ class ConformanceKitTests(unittest.TestCase):
         # Clean-room compliance check
         cr_res = verify_clean_room.verify_clean_room(REPO_ROOT)
         self.assertTrue(cr_res["ok"], cr_res.get("errors"))
+
+    def test_conformance_plan_tracks_1_2_3_and_office_guide(self) -> None:
+        plan = sconf_plan.build_conformance_plan(body="all")
+        self.assertTrue(plan["ok"])
+        for bp in plan["bodies"]:
+            bid = bp["body_id"]
+            self.assertIn("qualification_trials", bp)
+            trials = bp["qualification_trials"]
+            self.assertEqual(trials["trial_a_track2"]["apply_steps"], ["T19"])
+            self.assertEqual(trials["trial_a_track2"]["putback_steps"], ["T20"])
+            self.assertEqual(trials["trial_b_track1"]["apply_steps"], ["R16", "R19"])
+            self.assertEqual(trials["trial_b_track1"]["putback_steps"], ["R20", "R17"])
+            self.assertIn("screen_3x2", trials["trial_b_track1"]["incompatible_packs"])
+            self.assertIn("hdmi32", trials["trial_b_track1"]["incompatible_packs"])
+            self.assertIn("mp4_3x2", trials["trial_b_track1"]["incompatible_packs"])
+            self.assertTrue(trials["trial_c_track3"]["standalone"])
+            self.assertEqual(trials["trial_c_track3"]["apply_steps"], ["K5", "K16", "K29", "K19"])
+            self.assertEqual(trials["trial_c_track3"]["putback_steps"], ["K20", "K30", "K17", "K6"])
+            p4 = next((p for p in bp["priorities"] if p["priority"] == 4), None)
+            self.assertIsNotNone(p4, f"Missing Priority 4 qualification entry for {bid}")
+            self.assertEqual(p4["id"], f"{bid}_tracks_1_2_3_qualification")
+
+        md = sconf_plan.render_plan_markdown(plan)
+        self.assertIn("Tracks 1–3 Qualification Trials Matrix", md)
+        self.assertIn("1920x1280 3:2", md)
+
+        guide = (REPO_ROOT / "docs" / "OFFICE_CAMERA_TEST_GUIDE.md").read_text(encoding="utf8")
+        for needle in (
+            "Gate 2A",
+            "studio_live_apply.py",
+            "Gate 2B",
+            "Trial A (Lowest Risk)",
+            "high_bitrate_30p",
+            "12.344 ms",
+            "12.314 ms",
+            "sr_runtime = 1",
+            "Trial B (Daily Fallback)",
+            "hfr_fallback",
+            "R16",
+            "R19",
+            "59.94p",
+            "119.88p",
+            "Trial C (Experimental R&D)",
+            "fhd60_3x2",
+            "K5",
+            "K16",
+            "K29",
+            "K19",
+            "1920x1280",
+            "LRC",
+            "NV12",
+            "S35",
+            "bionz_clip_check.py",
+            "studio_gyro.py",
+        ):
+            self.assertIn(needle, guide)
+
+    def test_trial_a_2997p_25p_high_bitrate_30p_bundle(self) -> None:
+        matrix_before = _sha256_file(sconf.SUPPORT_MATRIX_PATH)
+        with tempfile.TemporaryDirectory(prefix="og_conf_trial_a_") as tmp:
+            root = Path(tmp)
+            clips_dir = root / "clips"
+            session_dir = root / "sessions"
+            (clips_dir / "OPEN_GATE").mkdir(parents=True)
+            (clips_dir / "STOCK").mkdir(parents=True)
+
+            xml_30 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "29.970p", aspect_ratio="3:2", model_name="ILME-FX3")
+            (clips_dir / "OPEN_GATE" / "C0101.MP4").write_bytes(
+                bcc.build_synthetic_mp4(
+                    3840, 2560, "hvc1", 30000, 1001, frame_count=30,
+                    hvcc_level_idc=183, mdat_bytes=26_000_000, embedded_xml=xml_30,
+                )
+            )
+            (clips_dir / "OPEN_GATE" / "C0101M01.XML").write_text(xml_30, encoding="utf8")
+
+            xml_25 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "25.000p", aspect_ratio="3:2", model_name="ILME-FX3")
+            (clips_dir / "OPEN_GATE" / "C0102.MP4").write_bytes(
+                bcc.build_synthetic_mp4(3840, 2560, "hvc1", 25000, 1000, frame_count=25, embedded_xml=xml_25)
+            )
+            (clips_dir / "OPEN_GATE" / "C0102M01.XML").write_text(xml_25, encoding="utf8")
+
+            xml_st = bcc.build_synthetic_xml(3840, 2160, "hvc1", "29.970p", aspect_ratio="16:9", model_name="ILME-FX3")
+            (clips_dir / "STOCK" / "C0103_stock.MP4").write_bytes(
+                bcc.build_synthetic_mp4(3840, 2160, "hvc1", 30000, 1001, frame_count=30, embedded_xml=xml_st)
+            )
+            (clips_dir / "STOCK" / "C0103_stockM01.XML").write_text(xml_st, encoding="utf8")
+
+            _write_verified_live_sessions(
+                session_dir,
+                body_id="fx3_702",
+                active_packs=["core_open_gate", "mp4_3x2", "screen_3x2", "high_bitrate_30p"],
+            )
+
+            res = sconf.audit_conformance_bundle(
+                clips_dir=clips_dir,
+                body_id="fx3_702",
+                session_dir=session_dir,
+                gyroflow_ok=True,
+                catalyst_ok=True,
+                nle_ok=True,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["hardware_proof_ok"])
+            self.assertTrue(res["required_slots_ok"])
+            self.assertTrue(res["conformance_ready"])
+            self.assertTrue(res["conformance_slots"]["open_gate_29_970p"]["passed"])
+            self.assertTrue(res["conformance_slots"]["open_gate_25_000p"]["passed"])
+            self.assertTrue(res["conformance_slots"]["high_bitrate_30p_29_970p"]["passed"])
+            promo_packs = {p["pack"] for p in res["matrix_recommendations"]["eligible_promotions"]}
+            self.assertIn("high_bitrate_30p", promo_packs)
+            self.assertIn("core_open_gate + mp4_3x2", promo_packs)
+            self.assertNotIn("fhd60_3x2", promo_packs)
+            self.assertNotIn("hfr_fallback", promo_packs)
+
+        self.assertEqual(matrix_before, _sha256_file(sconf.SUPPORT_MATRIX_PATH))
+
+    def test_trial_b_hfr_fallback_bundle(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="og_conf_trial_b_") as tmp:
+            root = Path(tmp)
+            clips_dir = root / "clips"
+            session_dir = root / "sessions"
+            (clips_dir / "OPEN_GATE").mkdir(parents=True)
+            (clips_dir / "FALLBACK").mkdir(parents=True)
+
+            xml_24 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "23.976p", aspect_ratio="3:2", model_name="ILCE-7SM3")
+            (clips_dir / "OPEN_GATE" / "C0201.MP4").write_bytes(
+                bcc.build_synthetic_mp4(3840, 2560, "hvc1", 24000, 1001, frame_count=24, embedded_xml=xml_24)
+            )
+            (clips_dir / "OPEN_GATE" / "C0201M01.XML").write_text(xml_24, encoding="utf8")
+
+            for fn, fps_lbl, ts, sd, fc in (
+                ("C0202_fb60p", "59.940p", 60000, 1001, 60),
+                ("C0203_fb120p", "119.880p", 120000, 1001, 120),
+            ):
+                x_fb = bcc.build_synthetic_xml(3840, 2160, "hvc1", fps_lbl, aspect_ratio="16:9", model_name="ILCE-7SM3")
+                (clips_dir / "FALLBACK" / f"{fn}.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(3840, 2160, "hvc1", ts, sd, frame_count=fc, rtmd_samples=fc, embedded_xml=x_fb)
+                )
+                (clips_dir / "FALLBACK" / f"{fn}M01.XML").write_text(x_fb, encoding="utf8")
+
+            _write_verified_live_sessions(
+                session_dir,
+                body_id="a7s3_501",
+                active_packs=["core_open_gate", "hfr_fallback"],
+            )
+
+            res = sconf.audit_conformance_bundle(
+                clips_dir=clips_dir,
+                body_id="a7s3_501",
+                session_dir=session_dir,
+                gyroflow_ok=True,
+                catalyst_ok=True,
+                nle_ok=True,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["hardware_proof_ok"])
+            self.assertTrue(res["required_slots_ok"])
+            self.assertTrue(res["conformance_ready"])
+            self.assertEqual(res["clips_failed"], 0)
+            self.assertTrue(res["conformance_slots"]["open_gate_23_976p"]["passed"])
+            self.assertTrue(res["conformance_slots"]["hfr_fallback_16x9"]["passed"])
+            self.assertEqual(res["conformance_slots"]["hfr_fallback_16x9"]["count"], 2)
+            promo_packs = {p["pack"] for p in res["matrix_recommendations"]["eligible_promotions"]}
+            self.assertIn("hfr_fallback", promo_packs)
+            self.assertNotIn("mp4_3x2", promo_packs)
+            self.assertNotIn("fhd60_3x2", promo_packs)
+
+    def test_trial_c_fhd60_3x2_standalone_1920x1280_bundle(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="og_conf_trial_c_") as tmp:
+            root = Path(tmp)
+            clips_dir = root / "clips"
+            session_dir = root / "sessions"
+            (clips_dir / "FHD60").mkdir(parents=True)
+            (clips_dir / "STOCK").mkdir(parents=True)
+
+            for fn, fps_lbl, ts, sd, fc in (
+                ("C0301_fhd60", "59.940p", 60000, 1001, 60),
+                ("C0302_fhd50", "50.000p", 50000, 1000, 50),
+            ):
+                x_fhd = bcc.build_synthetic_xml(1920, 1280, "hvc1", fps_lbl, aspect_ratio="3:2", model_name="ZV-E1")
+                (clips_dir / "FHD60" / f"{fn}.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(
+                        1920, 1280, "hvc1", ts, sd, frame_count=fc, rtmd_samples=fc,
+                        hvcc_level_idc=153, embedded_xml=x_fhd,
+                    )
+                )
+                (clips_dir / "FHD60" / f"{fn}M01.XML").write_text(x_fhd, encoding="utf8")
+
+            x_st = bcc.build_synthetic_xml(1920, 1080, "hvc1", "59.940p", aspect_ratio="16:9", model_name="ZV-E1")
+            (clips_dir / "STOCK" / "C0303_stock.MP4").write_bytes(
+                bcc.build_synthetic_mp4(1920, 1080, "hvc1", 60000, 1001, frame_count=60, rtmd_samples=60, embedded_xml=x_st)
+            )
+            (clips_dir / "STOCK" / "C0303_stockM01.XML").write_text(x_st, encoding="utf8")
+
+            _write_verified_live_sessions(
+                session_dir,
+                body_id="zve1_202",
+                active_packs=["fhd60_3x2"],
+            )
+
+            res = sconf.audit_conformance_bundle(
+                clips_dir=clips_dir,
+                body_id="zve1_202",
+                session_dir=session_dir,
+                gyroflow_ok=True,
+                catalyst_ok=True,
+                nle_ok=True,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["hardware_proof_ok"])
+            self.assertTrue(res["required_slots_ok"])
+            self.assertTrue(res["conformance_ready"])
+            self.assertEqual(res["clips_failed"], 0)
+            self.assertTrue(res["conformance_slots"]["open_gate_23_976p"]["optional"])
+            self.assertFalse(res["conformance_slots"]["fhd60_3x2_1920x1280"]["optional"])
+            self.assertTrue(res["conformance_slots"]["fhd60_3x2_1920x1280"]["passed"])
+            self.assertEqual(res["conformance_slots"]["fhd60_3x2_1920x1280"]["count"], 2)
+            promo_packs = {p["pack"] for p in res["matrix_recommendations"]["eligible_promotions"]}
+            self.assertEqual(promo_packs, {"fhd60_3x2"})
+
+    def test_conformance_plan_tracks_selftest_cli(self) -> None:
+        res_direct = sconf_plan.run_track_trials_selftest()
+        self.assertTrue(res_direct["ok"])
+        self.assertEqual(res_direct["bodies_checked"], ["zve1_202", "a7s3_501", "fx3_702"])
+        for bid in ("zve1_202", "a7s3_501", "fx3_702"):
+            self.assertTrue(res_direct["results"][bid]["ok"])
+            self.assertTrue(res_direct["results"][bid]["trial_a_ok"])
+            self.assertTrue(res_direct["results"][bid]["trial_b_ok"])
+            self.assertTrue(res_direct["results"][bid]["trial_c_ok"])
+
+        plan_script = REPO_ROOT / "cli" / "studio_conformance_plan.py"
+        proc = subprocess.run(
+            [sys.executable, "-W", "error::ResourceWarning", "-B", str(plan_script), "--tracks-selftest", "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        cli_res = json.loads(proc.stdout)
+        self.assertTrue(cli_res["ok"])
+        self.assertTrue(cli_res["selftest"])
 
 
 if __name__ == "__main__":

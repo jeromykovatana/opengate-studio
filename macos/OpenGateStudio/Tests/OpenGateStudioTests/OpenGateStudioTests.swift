@@ -313,6 +313,17 @@ struct OpenGateStudioTests {
             )
         )
         #expect(StudioBridge.decodeStructuredFailureReport(ClipCheckResult.self, from: err2) == nil)
+
+        let pinFailJSON = #"{"ok":false,"checked_files":80,"bodies":{"zve1_202":{"ok":false,"checked_files":65},"a7c_203":{"ok":true,"checked_files":15}}}"#
+        let pinErr = StudioBridgeError.cliFailed(
+            exitCode: 1,
+            message: "pin mismatch",
+            trace: CommandTrace(command: "verify-pins", exitCode: 1, stdout: pinFailJSON, stderr: "")
+        )
+        let decodedPins = StudioBridge.decodeStructuredFailureReport(VerifyPinsResult.self, from: pinErr)
+        #expect(decodedPins?.result.ok == false)
+        #expect(decodedPins?.result.bodies["a7c_203"]?.ok == true)
+        #expect(decodedPins?.result.bodies["zve1_202"]?.ok == false)
     }
 
     @Test("All three camera bodies pass preflight -> apply -> putback round-trip")

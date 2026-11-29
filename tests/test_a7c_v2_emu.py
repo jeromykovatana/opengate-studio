@@ -503,7 +503,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
             self.assertIn("!! tv system not recognised", out_l5, out_l5)
             self.assertIn("nothing is written", out_l5, out_l5)
-            parsed = ssr.parse_write_result("L5", "ogdfe_a7c_v3", out_l5.encode("utf8"))
+            parsed = ssr.parse_write_result("L5", "ogdfe_a7c_v4", out_l5.encode("utf8"))
             self.assertFalse(parsed["s3"]["ok"])
             self.assertEqual(bytes(avcam), stock_avcam)
             self.assertEqual(bytes(libmpr), self.stock_libmpr)
@@ -514,18 +514,26 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         out_l5 = self._run_helper_strict_no_vfp("libJit_a7c_L5.so", avcam, libmpr)
         self.assertIn("-> NTSC (59.94)", out_l5)
         self.assertIn("DONE: every site holds the target bytes", out_l5)
-        # Verify key Test 16 NTSC sites (stock block regs, y0=329, ny=1752) + LnkSGC window-end + PAL untouched
+        # Verify key D=+264 PDAF-aligned NTSC sites (stock block regs, y0=341, ny=1838) + LnkSGC + ports + PAL untouched
         self.assertEqual(avcam[0x101E576], 0x30)  # IMX410 reg 0x0012 stock
         self.assertEqual(avcam[0x101E6F6], 0x04)  # reg 0x002c stock
         self.assertEqual(avcam[0x101E70E], 0x11)  # reg 0x002e stock
-        self.assertEqual(avcam[0x101F536], 0x49)  # reg 0x0728 (y0=329)
-        self.assertEqual(avcam[0x101F566], 0xD8)  # reg 0x072a (ny=1752)
+        self.assertEqual(avcam[0x101F536], 0x55)  # reg 0x0728 (y0=341, (373-341) % 32 == 0)
+        self.assertEqual(avcam[0x101F54E], 0x01)  # reg 0x0729
+        self.assertEqual(avcam[0x101F566], 0x2E)  # reg 0x072a (ny=1838)
+        self.assertEqual(avcam[0x101F57E], 0x07)  # reg 0x072b
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x002)[0], 3690)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x1E4)[0], 1843)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x20E)[0], 6271)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8B706C + 0x250)[0], 914)
         for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
-            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3647)
-        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB29C)[0], 814)
-        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB2A0)[0], 1764)
-        self.assertEqual(avcam[0xCCC080], 0x25)
-        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C56)[0], 813)
+            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3819)
+        for off in (0x8C4FA4, 0x8C5D54, 0x8C649C):
+            self.assertEqual(struct.unpack_from("<H", avcam, off)[0], 3701)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB29C)[0], 776)
+        self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB2A0)[0], 1850)
+        self.assertEqual(avcam[0xCCC080], 0x23)
+        self.assertEqual(struct.unpack_from("<H", avcam, 0x8C3C56)[0], 775)
         self.assertEqual(struct.unpack_from("<I", avcam, 0xCCB224)[0], 823)  # PAL timing untouched
         self.assertEqual(avcam[0x376CE6:0x376CE8], bytes.fromhex("10e0"))  # pure-.text norestart branch
         self.assertEqual(avcam[0xE21982], 0x00)  # CamShadow BKID 0x30072 left completely untouched
@@ -546,11 +554,11 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertIn("-> PAL (50)", out_l5_p)
         self.assertIn("DONE: every site holds the target bytes", out_l5_p)
         for off in (0x8C6F28, 0x8C7950, 0x8C2A24, 0x8C66F8):
-            self.assertEqual(struct.unpack_from("<H", avcam_p, off)[0], 3647)
-        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB224)[0], 801)
-        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB228)[0], 1764)
-        self.assertEqual(avcam_p[0xCCC050], 0x25)
-        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4576)[0], 800)
+            self.assertEqual(struct.unpack_from("<H", avcam_p, off)[0], 3819)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB224)[0], 764)
+        self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB228)[0], 1850)
+        self.assertEqual(avcam_p[0xCCC050], 0x23)
+        self.assertEqual(struct.unpack_from("<H", avcam_p, 0x8C4576)[0], 763)
         self.assertEqual(struct.unpack_from("<I", avcam_p, 0xCCB29C)[0], 836)  # NTSC timing untouched
 
         out_chk_p = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam_p, libmpr_p)
@@ -648,7 +656,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("write not seen in both views", out_l5_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_l5_fail)
-        self.assertFalse(ssr.parse_write_result("L5", "ogdfe_a7c_v3", out_l5_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("L5", "ogdfe_a7c_v4", out_l5_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 

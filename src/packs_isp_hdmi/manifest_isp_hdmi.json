@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "pack_id": "isp_hdmi_pro",
+  "label": "NR Off (N16/N17), De-Squeeze AF & HDMI Overlays (D16/D17), 1.7x/1.8x Anamorphic (X16/X17), HDMI Cinema OSD 3:2 (P16/P17), ZV-E1 Burst 80ms (G16/G17)",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "bodies": {
+    "fx3_702": {
+      "short": "fx3",
+      "version_txt": "39180_21.2025122503",
+      "camera": "ILME-FX3 (FX3), firmware 7.02",
+      "apply_steps": [
+        "N16",
+        "D16",
+        "X16",
+        "P16"
+      ],
+      "putback_steps": [
+        "N17",
+        "D17",
+        "X17",
+        "P17"
+      ],
+      "steps": {
+        "N16": {
+          "file": "libJit_fx3_N16.so",
+          "sha256": "866dda08de0b7e2b6afc1d0e86d0d7556676a49ce1ceae25c6f53ccd6ec3f721",
+          "size": 16584,
+          "level": 16,
+          "summary": "Apply Spatial + Temporal NR Off (nr_off_fx3_702)"
+        },
+        "N17": {
+          "file": "libJit_fx3_N17.so",
+          "sha256": "fbb8e121ebfb1761468687c77fc5194e0db0e416a083001348842a5dba171d01",
+          "size": 16584,
+          "level": 17,
+          "summary": "Put back Spatial + Temporal NR Off (nr_off_fx3_702)"
+        },
+        "D16": {
+          "file": "libJit_fx3_D16.so",
+          "sha256": "004385274095a880c75580f345e344b1c7e55bfc386e61bd3c97d81dcb4be399",
+          "size": 17496,
+          "level": 16,
+          "summary": "Apply De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_fx3_702)"
+        },
+        "D17": {
+          "file": "libJit_fx3_D17.so",
+          "sha256": "d913e854fea34c93344dbc2bb3423f6326fd37f2a4820a0c41af350bfef95e0c",
+          "size": 17512,
+          "level": 17,
+          "summary": "Put back De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_fx3_702)"
+        },
+        "X16": {
+          "file": "libJit_fx3_X16.so",
+          "sha256": "88f3f78e120eb4799d5ffc8bbe86daeb3f04ecb98fe2ea03737a80b6c41e6943",
+          "size": 17752,
+          "level": 16,
+          "summary": "Apply 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_fx3_702)"
+        },
+        "X17": {
+          "file": "libJit_fx3_X17.so",
+          "sha256": "6771baa0aa14233bea778339c99c699bf9787d8cea643b22682dfa168bca8162",
+          "size": 17752,
+          "level": 17,
+          "summary": "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_fx3_702)"
+        },
+        "P16": {
+          "file": "libJit_fx3_P16.so",
+          "sha256": "a55e8663b006d023bc8834aaca9c91fb1be267187e9ef38e212235d8a21b5e5c",
+          "size": 17544,
+          "level": 16,
+          "summary": "Apply HDMI Cinema OSD 3:2 (hdmi32_pro_fx3_702)"
+        },
+        "P17": {
+          "file": "libJit_fx3_P17.so",
+          "sha256": "6db3da1da2506071aff2416291500c029013f1e3b0169b64eda21c4145ee557b",
+          "size": 17544,
+          "level": 17,
+          "summary": "Put back HDMI Cinema OSD 3:2 (hdmi32_pro_fx3_702)"
+        }
+      }
+    },
+    "a7s3_501": {
+      "short": "s3",
+      "version_txt": "39183_16.2026041504",
+      "camera": "ILCE-7SM3 (a7S III), firmware 5.01",
+      "apply_steps": [
+        "N16",
+        "D16",
+        "X16",
+        "P16"
+      ],
+      "putback_steps": [
+        "N17",
+        "D17",
+        "X17",
+        "P17"
+      ],
+      "steps": {
+        "N16": {
+          "file": "libJit_s3_N16.so",
+          "sha256": "63fe4a0c5d46bff3dfef93e6fccf07addfd33f0a678b1d2c94f946330944ca12",
+          "size": 16584,
+          "level": 16,
+          "summary": "Apply Spatial + Temporal NR Off (nr_off_s3_501)"
+        },
+        "N17": {
+          "file": "libJit_s3_N17.so",
+          "sha256": "dfac543aedb95078657e16ffa37a337d8804de8b6d759a9253185ac97cc463c7",
+          "size": 16584,
+          "level": 17,
+          "summary": "Put back Spatial + Temporal NR Off (nr_off_s3_501)"
+        },
+        "D16": {
+          "file": "libJit_s3_D16.so",
+          "sha256": "f5cdc2cca3c27303af74feefe262431efa7a758ce55aa5cbbfc9320eadeb9662",
+          "size": 17928,
+          "level": 16,
+          "summary": "Apply De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_s3_501)"
+        },
+        "D17": {
+          "file": "libJit_s3_D17.so",
+          "sha256": "6db0bb13dd2c2e1090ce018e9dca55e3378b379b14fed6cd67a8c67f3e28e47c",
+          "size": 17928,
+          "level": 17,
+          "summary": "Put back De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_s3_501)"
+        },
+        "X16": {
+          "file": "libJit_s3_X16.so",
+          "sha256": "5c240812655bffa6a3aabae2f74a260748e730b44987cbd4da2e14abf2781cce",
+          "size": 17560,
+          "level": 16,
+          "summary": "Apply 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_s3_501)"
+        },
+        "X17": {
+          "file": "libJit_s3_X17.so",
+          "sha256": "04a6c5ccdc81d257f505eb902e2bf03d4760e9ac6e98ddde1470b943d70cb9f6",
+          "size": 17576,
+          "level": 17,
+          "summary": "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_s3_501)"
+        },
+        "P16": {
+          "file": "libJit_s3_P16.so",
+          "sha256": "391f9f28238403cd8ff8f49008f718737d4c3ac6a0f32da0aa11701ac4783653",
+          "size": 17496,
+          "level": 16,
+          "summary": "Apply HDMI Cinema OSD 3:2 (hdmi32_pro_s3_501)"
+        },
+        "P17": {
+          "file": "libJit_s3_P17.so",
+          "sha256": "68690e03792087f8ca88c8a876b362722546c99ae916f4f49c42bb4fa69857f8",
+          "size": 17496,
+          "level": 17,
+          "summary": "Put back HDMI Cinema OSD 3:2 (hdmi32_pro_s3_501)"
+        }
+      }
+    },
+    "zve1_202": {
+      "short": "zv",
+      "version_txt": "32000_08.2025101101",
+      "camera": "ZV-E1, firmware 2.02",
+      "apply_steps": [
+        "N16",
+        "D16",
+        "X16",
+        "P16",
+        "G16"
+      ],
+      "putback_steps": [
+        "N17",
+        "D17",
+        "X17",
+        "P17",
+        "G17"
+      ],
+      "steps": {
+        "N16": {
+          "file": "libJit_zv_N16.so",
+          "sha256": "55a0565a7a659630863cecfb3b65cfa954f05f51445971f8beafcdafa15c395b",
+          "size": 16648,
+          "level": 16,
+          "summary": "Apply Spatial + Temporal NR Off (nr_off_zv_202)"
+        },
+        "N17": {
+          "file": "libJit_zv_N17.so",
+          "sha256": "0be424db50752c3c7e2b470d6fadfaa9ea18eb31aa0c23bf1d2a83dd096abb9a",
+          "size": 16664,
+          "level": 17,
+          "summary": "Put back Spatial + Temporal NR Off (nr_off_zv_202)"
+        },
+        "D16": {
+          "file": "libJit_zv_D16.so",
+          "sha256": "a2e53cf28e4fbb1187857440c1c706cd2703ef0dfe198a5cfa4414c322d80f19",
+          "size": 17928,
+          "level": 16,
+          "summary": "Apply De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_zv_202)"
+        },
+        "D17": {
+          "file": "libJit_zv_D17.so",
+          "sha256": "a0dba8284d6af027184aac8339703259d70c0cac05f7af8fc3ef6eef8dc988da",
+          "size": 17928,
+          "level": 17,
+          "summary": "Put back De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_zv_202)"
+        },
+        "X16": {
+          "file": "libJit_zv_X16.so",
+          "sha256": "ecd3cbcf41d20922c0c33162db3780d943374f6adefbe86663a54adb714a5b79",
+          "size": 17544,
+          "level": 16,
+          "summary": "Apply 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_zv_202)"
+        },
+        "X17": {
+          "file": "libJit_zv_X17.so",
+          "sha256": "75ff7c7bd5ef7e242617713aad3cd196c8e7fbb58f6fc23515af04912ab259c2",
+          "size": 17544,
+          "level": 17,
+          "summary": "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_zv_202)"
+        },
+        "P16": {
+          "file": "libJit_zv_P16.so",
+          "sha256": "a566d7de8cc109acf0061071ca58559f9870983560fe556ab12ca34f3af9de6c",
+          "size": 17496,
+          "level": 16,
+          "summary": "Apply HDMI Cinema OSD 3:2 (hdmi32_pro_zv_202)"
+        },
+        "P17": {
+          "file": "libJit_zv_P17.so",
+          "sha256": "72620d7e2b727531295c270de3a916749a76e29b8c6656868630487b8471d0c3",
+          "size": 17496,
+          "level": 17,
+          "summary": "Put back HDMI Cinema OSD 3:2 (hdmi32_pro_zv_202)"
+        },
+        "G16": {
+          "file": "libJit_zv_G16.so",
+          "sha256": "1e052d5c2c0f0b52e1044d7180557dd5f0da5fa7f0ddb850fbca5616e7dd185a",
+          "size": 16808,
+          "level": 16,
+          "summary": "Apply ZV-E1 Continuous Hi+ 80 ms (~12.5 fps) raw burst boost (burst_zv_202)"
+        },
+        "G17": {
+          "file": "libJit_zv_G17.so",
+          "sha256": "12401cf1e4e98203e27e276597effa6c942382c2be47487b8f3a73f17768fc27",
+          "size": 16808,
+          "level": 17,
+          "summary": "Put back ZV-E1 Continuous Hi+ 80 ms (~12.5 fps) raw burst boost (burst_zv_202)"
+        }
+      }
+    }
+  }
+}

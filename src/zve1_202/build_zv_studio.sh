@@ -18,6 +18,8 @@ if [ "${SKIP_GEN:-0}" != "1" ]; then
   export SONY_FW_DIR
   PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$SRC/gen_zv_studio.py" --fw-dir "$SONY_FW_DIR"
   PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$SRC/gen_zv_v4.py" --fw-dir "$SONY_FW_DIR"
+  PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$SRC/gen_zv_cineei.py"
+  PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$SRC/gen_zv_shutter_angle.py"
 fi
 
 CC=("$ZIG_PYTHON" -m ziglang cc -target aarch64-linux-gnu -std=gnu11 -O1 -Wall -Wextra -Werror
@@ -92,14 +94,94 @@ done
 # Fused single-pass presets (Q19/Q20 Safe Daily, F19/F20 Cinema Full)
 FUSED_C="$STUDIO/src/common/fused_preset.c"
 for L in 19 20; do
-  "${CC[@]}" -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_zv.h"' \
+  "${CC[@]}" -Os -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_zv.h"' \
     "$FUSED_C" "$SEN" -o "$KIT/libJit_zv_Q$L.so"
-  "${CC[@]}" -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_zv.h"' \
+  "${CC[@]}" -Os -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_zv.h"' \
     "$FUSED_C" "$SEN" -o "$KIT/libJit_zv_F$L.so"
 done
-for code in Q19 Q20 F19 F20; do
-  sz=$(wc -c < "$KIT/libJit_zv_${code}.so" | tr -d ' ')
-  [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for libJit_zv_${code}.so"; exit 1; }
+
+# R16/R17 & R19/R20: hfr_fallback_zv_202 (WORDS_ORDERED + MP_LM_ORDERED)
+for L in 16 17; do
+  "${CC[@]}" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hfr_fallback_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_R$L.so"
+done
+for L in 19 20; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_hfr_fallback_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_R$L.so"
+done
+
+# T19/T20: og_highbitrate_30p_zv_202
+for L in 19 20; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_og_highbitrate_30p_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_T$L.so"
+done
+
+# K5/K6, K16/K17, K29/K30, K19/K20: og_fhd60_3x2_zv_202
+for L in 5 6; do
+  "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_og_fhd60_3x2_zv_202.h"' '-DDESIGN_LABEL="og_fhd60_3x2_zv_202"' \
+    -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_K$L.so"
+done
+for L in 16 17; do
+  "${CC[@]}" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_og_fhd60_3x2_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_K$L.so"
+done
+for L in 29 30; do
+  "${CC[@]}" -DLEVEL=$L '-DAD_H="expected_ad_og_fhd60_3x2_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_K$L.so"
+done
+for L in 19 20; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_og_fhd60_3x2_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_K$L.so"
+done
+
+# M19/M20 & Y19/Y20: v60_cardspeed & pal25_hevc (main-processor packs)
+CODEC_INC="$STUDIO/src/packs_codec_media"
+for L in 19 20; do
+  N="M$L"
+  "${CC[@]}" -I"$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_v60_cardspeed_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_${N}.so"
+  N="Y$L"
+  "${CC[@]}" -I"$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_zv_202.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT/libJit_zv_${N}.so"
+done
+
+# N16/N17, D16/D17, X16/X17, P16/P17, G16/G17: ISP/De-Squeeze/HDMI Pro/Burst packs (WORDS_ORDERED)
+ISP_INC="$STUDIO/src/packs_isp_hdmi"
+for L in 16 17; do
+  N="N$L"
+  "${CC[@]}" -I"$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_nr_off_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
+  N="D$L"
+  "${CC[@]}" -I"$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_desqueeze_af_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
+  N="X$L"
+  "${CC[@]}" -I"$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_anamorphic_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
+  N="P$L"
+  "${CC[@]}" -I"$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hdmi32_pro_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
+  N="G$L"
+  "${CC[@]}" -I"$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_burst_zv_202.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
+done
+
+# Wildcard RAM verified helpers (Zprobe / Z19 / Z20)
+ZIG_PYTHON="$ZIG_PYTHON" PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$STUDIO/src/wildcard_ram/build_wildcard_ram.py" \
+  --out-dir "$KIT" --no-manifest >/dev/null
+
+# ZV-E1 2.02 Shutter Angle (A18..A20) & Cine EI (E18..E20) volatile-RAM helpers
+CC_AE=("$ZIG_PYTHON" -m ziglang cc -target aarch64-linux-gnu -std=gnu11 -O1 -Wall -Wextra -Werror
+    -fPIC -shared -nostdlib -ffreestanding -Wl,-soname,libJit.so
+    -Wl,-z,max-page-size=4096 -s -I"$SRC")
+for L in 18 19 20; do
+  "${CC_AE[@]}" -DLEVEL=$L "$SRC/zv_shutter_angle.c" -o "$KIT/libJit_zv_A$L.so"
+  "${CC_AE[@]}" -DLEVEL=$L "$SRC/zv_cineei.c" -o "$KIT/libJit_zv_E$L.so"
+done
+
+for f in "$KIT"/*.so; do
+  sz=$(wc -c < "$f" | tr -d ' ')
+  [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for $f"; exit 1; }
 done
 
 # zvread_v4 check/dump (linked against libsencore.so)

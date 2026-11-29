@@ -54,10 +54,22 @@ def _partition_problem_lines(lines: list[str]) -> tuple[list[str], list[str]]:
     diag_problems: list[str] = []
     current_section = ""
     in_action_area = False
+    in_diag_file = False
     for ln in lines:
+        if in_diag_file:
+            if ln.startswith("== end "):
+                in_diag_file = False
+            elif ln.startswith("!!"):
+                if _BENIGN_DIAG_BANG_RE.match(ln):
+                    diag_problems.append(ln)
+                else:
+                    problems.append(ln)
+            continue
         if ln.startswith("== "):
             current_section = ln
-            if ln.startswith((
+            if ln.startswith("== file ") and ln.startswith(_BENIGN_DIAG_SECTION_PREFIXES):
+                in_diag_file = True
+            elif ln.startswith((
                 "== level ",
                 "== identity:",
                 "== coprocessor",

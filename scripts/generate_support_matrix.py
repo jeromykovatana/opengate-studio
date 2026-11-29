@@ -59,7 +59,14 @@ def _validate_against_manifests(data: dict[str, Any]) -> None:
             raise ValueError(f"{bid}: firmware mismatch {meta.get('firmware')!r} != {man.get('firmware')!r}")
         if man.get("version_txt") != meta.get("version_txt"):
             raise ValueError(f"{bid}: version_txt mismatch {meta.get('version_txt')!r} != {man.get('version_txt')!r}")
-        actual_so = len(list((KITS_DIR / bid).glob("*.so")))
+        expected_so: set[str] = set()
+        for sec in ("readonly", "steps"):
+            for entry in man.get(sec, {}).values():
+                if isinstance(entry, dict) and isinstance(entry.get("file"), str):
+                    if not (KITS_DIR / bid / entry["file"]).is_file():
+                        raise ValueError(f"{bid}: missing manifested helper {entry['file']}")
+                    expected_so.add(entry["file"])
+        actual_so = len(expected_so) if expected_so else len(list((KITS_DIR / bid).glob("*.so")))
         if actual_so != meta.get("helper_count"):
             raise ValueError(f"{bid}: helper_count mismatch {meta.get('helper_count')} != {actual_so}")
 

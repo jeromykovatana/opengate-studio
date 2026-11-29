@@ -82,6 +82,23 @@ def collect_expected_helpers(root: Path) -> dict[str, dict[str, dict[str, object
                     "committed_exists": committed.is_file(),
                     "committed_sha256": sha256_file(committed) if committed.is_file() else None,
                 }
+        elif isinstance(man.get("readonly"), dict) or isinstance(man.get("steps"), dict):
+            for section in ("readonly", "steps"):
+                sec_map = man.get(section)
+                if not isinstance(sec_map, dict):
+                    continue
+                for entry in sec_map.values():
+                    if not isinstance(entry, dict):
+                        continue
+                    fname = entry.get("file")
+                    digest = entry.get("sha256")
+                    if isinstance(fname, str) and isinstance(digest, str):
+                        committed = root / "kits" / kit_id / fname
+                        files[fname] = {
+                            "sha256": digest,
+                            "committed_exists": committed.is_file(),
+                            "committed_sha256": sha256_file(committed) if committed.is_file() else None,
+                        }
         else:
             # Fallback to helper_catalog or files list if schema differs
             for fname in sorted(p.name for p in (root / "kits" / kit_id).glob("*.so")):

@@ -86,9 +86,9 @@ done
 # Fused single-pass presets (Q19/Q20 Safe Daily, F19/F20 Cinema Full)
 FUSED_C="$STUDIO_ROOT/src/common/fused_preset.c"
 for L in 19 20; do
-  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_fx3.h"' \
+  "${CC[@]}" -Os -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_safe_daily_fx3.h"' \
     "$FUSED_C" "$SEN" -o "$KIT_DIR/libJit_fx3_Q${L}.so"
-  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_fx3.h"' \
+  "${CC[@]}" -Os -I "$SRC_DIR" -DLEVEL=$L '-DFUSED_H="expected_fused_cinema_full_fx3.h"' \
     "$FUSED_C" "$SEN" -o "$KIT_DIR/libJit_fx3_F${L}.so"
 done
 for code in Q19 Q20 F19 F20; do
@@ -105,15 +105,97 @@ done
 sz=$(wc -c < "$KIT_DIR/libJit_fx3_cineprobe.so" | tr -d ' ')
 [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for libJit_fx3_cineprobe.so"; exit 1; }
 
+# R16/R17: HFR 16:9 auto-fallback coprocessor trampolines (WORDS_ORDERED, 54 words)
+for L in 16 17; do
+  N="R$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hfr_fallback_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# R19/R20: HFR 16:9 auto-fallback encoder + ordered libmpr trampolines (MP_LM_ORDERED)
+for L in 19 20; do
+  N="R$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_hfr_fallback_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# T19/T20: High-bitrate 29.97p Long-GOP overlay (52 av-cam sites)
+for L in 19 20; do
+  N="T$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_og_highbitrate_30p_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# K5/K6: 1920x1280 50p/59.94p sensor col 2 + 0x0ae0 MULTI_REC NTSC/PAL
+for L in 5 6; do
+  N="K$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DSITES_H="expected_sites_og_fhd60_3x2_fx3_702.h"' '-DDESIGN_LABEL="og_fhd60_3x2_fx3_702"' \
+    -DIMAGER=0x127ab68UL -DCTRL_DRVPARAM=0x698U \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# K16/K17: 1920x1280 50p/59.94p coprocessor trampolines (WORDS_ORDERED, 54 words)
+for L in 16 17; do
+  N="K$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_og_fhd60_3x2_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# K29/K30: 1920x1280 50p/59.94p av-cam A0-unit code + A3-clip row 6 data
+for L in 29 30; do
+  N="K$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DAD_H="expected_ad_og_fhd60_3x2_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# K19/K20: 1920x1280 50p/59.94p A1-desc/A2-profile + ordered libmpr trampolines (MP_LM_ORDERED)
+for L in 19 20; do
+  N="K$L"
+  "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_og_fhd60_3x2_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# M19/M20 & Y19/Y20: v60_cardspeed & pal25_hevc
+CODEC_INC="$STUDIO_ROOT/src/packs_codec_media"
+for L in 19 20; do
+  N="M$L"
+  "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_v60_cardspeed_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+  N="Y$L"
+  "${CC[@]}" -I "$CODEC_INC" -DLEVEL=$L '-DMP_H="expected_mp_pal25_hevc_fx3_702.h"' -DAVCAM_PHYS=0x401000000UL \
+    "$READCHECK_C" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+# N16/N17, D16/D17, X16/X17, P16/P17: ISP/De-Squeeze/HDMI Pro packs (WORDS_ORDERED)
+ISP_INC="$STUDIO_ROOT/src/packs_isp_hdmi"
+for L in 16 17; do
+  N="N$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_nr_off_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+  N="D$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_desqueeze_af_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+  N="X$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_anamorphic_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+  N="P$L"
+  "${CC[@]}" -I "$ISP_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_hdmi32_pro_fx3_702.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx3_${N}.so"
+done
+
+chmod 0644 "$KIT_DIR"/*.so
+
 if [ "${SKIP_EMIT_MANIFEST:-0}" != "1" ] && [ "$KIT_DIR" = "$STUDIO_ROOT/kits/fx3_702" ]; then
   "$ZIG_PY" -B "$SRC_DIR/gen_fx3_packs.py" --emit-manifest
 fi
 
 for f in "$KIT_DIR"/*.so; do
+  sz=$(wc -c < "$f" | tr -d ' ')
+  [ "$sz" -le 65520 ] || { echo "SIZE LIMIT EXCEEDED ($sz > 65520) for $f"; exit 1; }
   strings "$f" | grep -q "clang version 18.1.6" || { echo "MISSING clang 18.1.6 in $f"; exit 1; }
 done
 
 echo "Built FX3 7.02 artifacts in $KIT_DIR:"
-for f in "$KIT_DIR"/libJit_fx3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,H16,H17,B19,B20,I19,I20,P29,P30,Q19,Q20,F19,F20,check,dump,cineprobe}.so; do
+for f in "$KIT_DIR"/libJit_fx3_{L5,L6,L16,L17,S16,S17,L19,L20,V19,V20,H16,H17,B19,B20,I19,I20,P29,P30,Q19,Q20,F19,F20,R16,R17,R19,R20,T19,T20,K5,K6,K16,K17,K29,K30,K19,K20,M19,M20,Y19,Y20,N16,N17,D16,D17,X16,X17,P16,P17,check,dump,cineprobe}.so; do
   printf "  %s  %s  %d bytes\n" "$(shasum -a 256 "$f" | awk '{print $1}')" "$(basename "$f")" "$(wc -c < "$f")"
 done

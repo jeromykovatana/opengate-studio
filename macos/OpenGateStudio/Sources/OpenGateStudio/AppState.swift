@@ -398,15 +398,37 @@ public final class AppState: ObservableObject {
 
     public static let modularPackOrder: [String] = [
         "mp4_3x2",
+        "anamorphic_3x2",
+        "hfr_fallback",
         "dfe_diag_guard",
         "movie_nr_off",
         "scinetone_gamma",
         "raster_2560",
         "screen_3x2",
         "hdmi32",
+        "hdmi32_pro",
+        "desqueeze_osd",
+        "anamorphic_17_18x",
         "high_bitrate",
+        "high_bitrate_30p",
         "xavc_si",
-        "fx3_playback"
+        "v60_cardspeed",
+        "pal25_hevc",
+        "nr_off",
+        "burst_zv",
+        "shutter_angle",
+        "cine_ei",
+        "fhd60_3x2",
+        "fx3_playback",
+        "zv_ftp_ram",
+        "wildcard_menu"
+    ]
+
+    private static let hfrFallbackConflicts: Set<String> = [
+        "mp4_3x2",
+        "screen_3x2",
+        "hdmi32",
+        "fhd60_3x2"
     ]
 
     public init(
@@ -490,10 +512,11 @@ public final class AppState: ObservableObject {
     }
 
     public var pinsVerifiedForAllOrSelected: Bool {
-        if let pinResult {
-            return pinResult.ok
-        }
-        return selectedBody?.pinsOk ?? false
+        QuickReapplyPlanner.pinsVerified(
+            pinResult: pinResult,
+            selectedBodyId: selectedBodyId,
+            selectedBodyPinsOk: selectedBody?.pinsOk
+        )
     }
 
     public var isLiveSessionActive: Bool {
@@ -526,11 +549,11 @@ public final class AppState: ObservableObject {
     }
 
     public var activePackPreset: PackPreset? {
-        let safeDaily = availablePackSet(from: ["mp4_3x2", "screen_3x2"])
+        let safeDaily = availablePackSet(from: ["mp4_3x2", "anamorphic_3x2", "screen_3x2"])
         if selectedPacks == safeDaily {
             return .safeDaily
         }
-        let cinemaFull = availablePackSet(from: ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"])
+        let cinemaFull = availablePackSet(from: ["mp4_3x2", "anamorphic_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"])
         if selectedPacks == cinemaFull {
             return .cinemaFull
         }
@@ -771,7 +794,12 @@ public final class AppState: ObservableObject {
             appendLog(trace)
             pinResult = res
         } catch {
-            captureError(error, target: .stepper)
+            if let (decoded, trace) = StudioBridge.decodeStructuredFailureReport(VerifyPinsResult.self, from: error) {
+                appendLog(trace)
+                pinResult = decoded
+            } else {
+                captureError(error, target: .stepper)
+            }
         }
     }
 
@@ -1847,9 +1875,9 @@ public final class AppState: ObservableObject {
         let desired: [String]
         switch preset {
         case .safeDaily:
-            desired = ["mp4_3x2", "screen_3x2"]
+            desired = ["mp4_3x2", "anamorphic_3x2", "screen_3x2"]
         case .cinemaFull, .reliabilityAudit:
-            desired = ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]
+            desired = ["mp4_3x2", "anamorphic_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]
         }
         var next = Set<String>()
         for packId in desired {
@@ -1867,6 +1895,16 @@ public final class AppState: ObservableObject {
 
     public func setPack(_ packId: String, enabled: Bool) {
         if enabled {
+            if packId == "fhd60_3x2" {
+                selectedPacks = ["fhd60_3x2"]
+                return
+            }
+            selectedPacks.remove("fhd60_3x2")
+            if packId == "hfr_fallback" {
+                selectedPacks.subtract(Self.hfrFallbackConflicts)
+            } else if Self.hfrFallbackConflicts.contains(packId) {
+                selectedPacks.remove("hfr_fallback")
+            }
             selectedPacks.insert(packId)
         } else {
             selectedPacks.remove(packId)
@@ -1909,6 +1947,9 @@ public final class AppState: ObservableObject {
             guard let body = selectedBody else {
                 return ["L13", "L5", "L16", "V19", "S16", "C19"]
             }
+            if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
+                return fhdPack.applySteps
+            }
             var ordered: [String] = []
             var seen = Set<String>()
             let allPackIds = ["core_open_gate"] + packs.filter { $0 != "core_open_gate" }
@@ -1924,10 +1965,19 @@ public final class AppState: ObservableObject {
             guard let body = selectedBody else {
                 return ["C20", "S17", "V20", "L17", "L6", "L14"]
             }
+            if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
+                return fhdPack.putbackSteps
+            }
             var ordered: [String] = []
             var seen = Set<String>()
             let reversePackIds = Self.modularPackOrder.reversed() + ["core_open_gate"]
             for pid in reversePackIds {
+                if pid == "fhd60_3x2" || (pid == "hfr_fallback" && !packs.contains("hfr_fallback")) {
+                    continue
+                }
+                if pid == "mp4_3x2" && packs.contains("hfr_fallback") {
+                    continue
+                }
                 guard let pack = body.packs[pid] else { continue }
                 for step in pack.putbackSteps where !seen.contains(step) {
                     seen.insert(step)
@@ -2131,7 +2181,7 @@ public final class AppState: ObservableObject {
         var next = Set<String>()
         for packId in Self.modularPackOrder {
             if let pack = body.packs[packId] {
-                if pack.defaultEnabled ?? (packId == "mp4_3x2" || packId == "screen_3x2") {
+                if pack.defaultEnabled ?? (packId == "mp4_3x2" || packId == "anamorphic_3x2" || packId == "screen_3x2") {
                     next.insert(packId)
                 }
             }

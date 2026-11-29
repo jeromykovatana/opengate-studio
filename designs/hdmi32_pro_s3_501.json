@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "design": "hdmi32_pro_s3_501",
+  "build": "a7s3_501",
+  "version_txt": "39183_16.2026041504",
+  "camera": "ILCE-7SM3 (a7S III), firmware 5.01",
+  "title": "HDMI Cinema OSD 3:2 (HDMI Info. Display = On + Cinema OSD rect preservation, volatile cp RAM)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "compatible_with": [
+    "ogsq_s3_v2",
+    "hdmi32_s3_501",
+    "outsz2560_s3_v1",
+    "desqueeze_af_s3_501",
+    "anamorphic_17_18x_s3_501"
+  ],
+  "artifact_sha256": {
+    "cp_image": "63122fceaeed8934258dba414bb215e4fc48631860eb6537e1b0c84cbe5d6843"
+  },
+  "cave_range": [
+    "0xae3ad0",
+    "0xae3bb8"
+  ],
+  "patches": [
+    {
+      "id": "P16-cave",
+      "binary": "cp_image",
+      "file_off": "0x9dbad0",
+      "ram_address": "0xae3ad0",
+      "length": 232,
+      "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "8188c28831b32ab34b0002eb420c634520d012d84af6ab2ccaf6aa2ca3fb0cc35b0823f00103b2eb030c428802eb5c0222f001024280c38070475fea5c0323f00303b1eb030c018801eb5c0121f0010101808380704700b544f6e270c0f21e000078002802d100f02ff800bd012000bd0fb5fff7f0ff78b1584641f784f6012806d017a8fff7bcffbde80f4001f7729bbde80f4001f75b9bbde80f40bdf8400001f7069b0eb50c9902290ad1204641f76af6012805d0fff7ceff10b114a8fff79fffbdf854000ebd42f64010c0f203100088c0f30c00b0f50c6f18bfb0f5026f0cbf012000207047",
+      "code": true,
+      "note": "hdmi32_pro Thumb-2 HDMI Cinema OSD 3:2 cave (232 B)"
+    },
+    {
+      "id": "P16-osd-area",
+      "binary": "cp_image",
+      "file_off": "0xdd17c",
+      "ram_address": "0x1e517c",
+      "length": 4,
+      "old": "bdf84000",
+      "new": "fef0e09c",
+      "code": true,
+      "note": "VDF HDMI Cinema OSD + Info Display 3:2 rect (bypass 9/16 squeeze)"
+    },
+    {
+      "id": "P16-osd-c17",
+      "binary": "cp_image",
+      "file_off": "0x50833c",
+      "ram_address": "0x61033c",
+      "length": 4,
+      "old": "bdf84400",
+      "new": "d3f01af4",
+      "code": true,
+      "note": "VDF chunk 0x17 HDMI OSD layout 3:2 pillarbox preservation"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0x9dbac0",
+      "ram_address": "0xae3ac0",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x9dbbb8",
+      "ram_address": "0xae3bb8",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xdd16c",
+      "ram_address": "0x1e516c",
+      "length": 16,
+      "bytes": "001546f0020140f066f2b9f1040f63d1"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xdd180",
+      "ram_address": "0x1e5180",
+      "length": 16,
+      "bytes": "00285fd10baa59462bf06bf1012846d1"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x50832c",
+      "ram_address": "0x61032c",
+      "length": 16,
+      "bytes": "01dd002202e0bdf834100a1aadf84020"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x508340",
+      "ram_address": "0x610340",
+      "length": 16,
+      "bytes": "4ff6fc71013008404ff6fe71adf84400"
+    }
+  ]
+}

@@ -66,30 +66,17 @@ ID_FILES = {
     "/libJiritsu.so": "libJiritsu.so",
 }
 
-FE_REC_TEST17_DELTAS = (
-    (0x002, "62", "be"), (0x00A, "40", "9c"), (0x012, "30", "8c"), (0x016, "40", "9c"),
-    (0x01E, "40", "9c"), (0x026, "30", "8c"), (0x02A, "40", "9c"), (0x032, "40", "9c"),
-    (0x03A, "30", "8c"), (0x03E, "40", "9c"), (0x046, "40", "9c"), (0x04E, "30", "8c"),
-    (0x082, "40", "9c"), (0x08A, "40", "9c"), (0x092, "30", "8c"), (0x0AA, "40", "9c"),
-    (0x0B2, "40", "9c"), (0x0BA, "30", "8c"), (0x0BE, "40", "9c"), (0x0C6, "40", "9c"),
-    (0x0CE, "30", "8c"), (0x108, "62", "be"), (0x114, "61", "bd"), (0x11C, "61", "bd"),
-    (0x144, "62", "be"), (0x14C, "61", "bd"), (0x154, "61", "bd"), (0x15C, "61", "bd"),
-    (0x160, "62", "be"), (0x190, "65", "c1"), (0x198, "61", "bd"), (0x1A0, "61", "bd"),
-    (0x1A8, "61", "bd"), (0x1B0, "61", "bd"), (0x1B8, "61", "bd"), (0x1BC, "63", "bf"),
-    (0x1C0, "65", "c1"), (0x1C4, "65", "c1"), (0x1CC, "61", "bd"), (0x1D4, "65", "c1"),
-    (0x1E4, "af", "dd"), (0x1EC, "9f", "cd"), (0x202, "40", "9c"), (0x206, "40", "9c"),
-    (0x20E, "ba16", "5817"), (0x218, "4f", "ab"), (0x220, "3f", "9b"), (0x228, "3f", "9b"),
-    (0x22C, "4f", "ab"), (0x230, "49", "a5"), (0x242, "40", "9c"), (0x250, "50", "67"),
-    (0x254, "50", "67"), (0x3B8, "46", "a2"), (0x3C0, "3f", "9b"), (0x3C8, "3f", "9b"),
-    (0x3CC, "42", "9e"), (0x3E6, "40", "9c"), (0x3F4, "46", "a2"), (0x3FC, "3f", "9b"),
-    (0x404, "3f", "9b"), (0x408, "40", "9c"), (0x40C, "42", "9e"), (0x426, "3f", "9b"),
-    (0x432, "3f", "9b"),
+FE_REC_U16_RELS = (
+    0x002, 0x00A, 0x012, 0x016, 0x01E, 0x026, 0x02A, 0x032, 0x03A, 0x03E, 0x046, 0x04E,
+    0x082, 0x08A, 0x092, 0x0AA, 0x0B2, 0x0BA, 0x0BE, 0x0C6, 0x0CE, 0x108, 0x114, 0x11C,
+    0x144, 0x14C, 0x154, 0x15C, 0x160, 0x190, 0x198, 0x1A0, 0x1A8, 0x1B0, 0x1B8, 0x1BC,
+    0x1C0, 0x1C4, 0x1CC, 0x1D4, 0x1E4, 0x1EC, 0x202, 0x206, 0x20E, 0x218, 0x220, 0x228,
+    0x22C, 0x230, 0x242, 0x250, 0x254, 0x3B8, 0x3C0, 0x3C8, 0x3CC, 0x3E6, 0x3F4, 0x3FC,
+    0x404, 0x408, 0x40C, 0x426, 0x432,
 )
 
-DFE_IMG_TEST17_DELTAS = (
-    (0x014, "71", "cd"), (0x02C, "71", "cd"), (0x03C, "6c", "c8"), (0x06C, "61", "bd"),
-    (0x0BE, "71", "cd"), (0x0EE, "3f", "9b"), (0x106, "71", "cd"), (0x136, "3f", "9b"),
-    (0x176, "71", "cd"), (0x19C, "3f", "9b"), (0x1AE, "71", "cd"), (0x224, "3f", "9b"),
+DFE_IMG_U16_RELS = (
+    0x014, 0x02C, 0x03C, 0x06C, 0x0BE, 0x0EE, 0x106, 0x136, 0x176, 0x19C, 0x1AE, 0x224,
 )
 
 
@@ -145,8 +132,9 @@ def build_dfediag_a7c(av: bytes):
     return sites, guards
 
 
-def build_ogdfe_a7c_v3(av: bytes):
-    """Build ogdfe_a7c_v3 (L5/L6): Test 16 sensor (+92 lines, stock block regs) + LnkSGC 0xfc0a1354/0xfc0a2354 window fix."""
+def build_ogdfe_a7c_v4(av: bytes):
+    """Build ogdfe_a7c_v4 (L5/L6): D=+264 PDAF-aligned readout (y0=341, ny=1838) + LnkSGC window fix."""
+    D = 264
     sites: list[tuple[int, int, int, bytes, bytes]] = []
     guards: list[tuple[int, int, bytes]] = []
 
@@ -158,13 +146,14 @@ def build_ogdfe_a7c_v3(av: bytes):
 
     add_guard(0x0, av[0x0:0x10])
 
-    # 1. IMX410 sensor register list A0 (0x101e3b4, stride 24, col 14 = +18): Test 16
-    # Keep 0x0012 / 0x002C / 0x002E stock & guarded; set y0=329 (0x0149, 1 pre-window row) and ny=1752 (0x06d8).
+    # 1. IMX410 sensor register list A0 (0x101e3b4, stride 24, col 14 = +18):
+    # Keep 0x0012 / 0x002C / 0x002E & 0x0729 stock & guarded; set y0=341 (0x0155, 373-32) and ny=1838 (0x072e).
     a0_off = 0x101E3B4
     for row_idx, reg_id, exp_ptr, exp_b in (
         (18, 0x0012, 0x64643824, 0x30),
         (34, 0x002C, 0x64643678, 0x04),
         (35, 0x002E, 0x64643830, 0x11),
+        (187, 0x0729, 0x64643858, 0x01),
     ):
         row_off = a0_off + row_idx * 24
         assert struct.unpack_from("<I", av, row_off)[0] == exp_ptr
@@ -173,8 +162,9 @@ def build_ogdfe_a7c_v3(av: bytes):
         add_guard(row_off, av[row_off:row_off + 4])
         add_guard(row_off + 18, bytes([exp_b]))
     for row_idx, reg_id, exp_ptr, old_b, new_b in (
-        (186, 0x0728, 0x646434FC, 0x75, 0x49),
-        (188, 0x072A, 0x6464341C, 0xAA, 0xD8),
+        (186, 0x0728, 0x646434FC, 0x75, 0x55),
+        (188, 0x072A, 0x6464341C, 0xAA, 0x2E),
+        (189, 0x072B, 0x6464379C, 0x06, 0x07),
     ):
         row_off = a0_off + row_idx * 24
         assert struct.unpack_from("<I", av, row_off)[0] == exp_ptr
@@ -182,20 +172,23 @@ def build_ogdfe_a7c_v3(av: bytes):
         assert av[row_off + 18] == old_b
         add_guard(row_off, av[row_off:row_off + 4])
         add_site(row_off + 18, bytes([old_b]), bytes([new_b]))
-    for row_idx, exp_b in ((187, 0x01), (189, 0x06)):
-        row_off = a0_off + row_idx * 24
-        assert av[row_off + 18] == exp_b
-        add_guard(row_off + 18, bytes([exp_b]))
 
-    # 2. Front-End 1,344B scaler records (fe_rec_0a, fe_rec_19)
+    # 2. Front-End 1,344B scaler records (fe_rec_0a, fe_rec_19): full 2-byte <H sites
     for base in (0x8B706C, 0x8BC46C):
         add_guard(base + 0x100, av[base + 0x100:base + 0x108])
-        for rel, old_hx, new_hx in FE_REC_TEST17_DELTAS:
-            old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-            assert av[base + rel:base + rel + len(old)] == old, f"fe_rec mismatch @ {hex(base + rel)}"
-            add_site(base + rel, old, new)
+        for rel in FE_REC_U16_RELS:
+            w0 = struct.unpack_from("<H", av, base + rel)[0]
+            if rel in (0x1E4, 0x1EC):
+                w1 = w0 + D // 2
+            elif rel in (0x250, 0x254):
+                w1 = w0 + D // 4
+            elif rel == 0x20E:
+                w1 = (2 * (3392 + D) * 4096 + 2388) // (2 * 2388)
+            else:
+                w1 = w0 + D
+            add_site(base + rel, struct.pack("<H", w0), struct.pack("<H", w1))
 
-    # 3. DFE receiver & link lists (+50 V-shift on a7C; apply +92 delta onto a7C stock words)
+    # 3. DFE receiver & link lists (+50 V-shift on a7C; apply +D delta onto a7C stock words)
     for base, stock_words in (
         (0x8C539C, ((0x14, 3569), (0x44, 3569), (0x74, 3567))),  # dfe_rcv0
         (0x8C69E4, ((0x14, 3569), (0x44, 3569), (0x74, 3567))),  # dfe_rcv1
@@ -205,11 +198,11 @@ def build_ogdfe_a7c_v3(av: bytes):
         add_guard(base, av[base:base + 8])
         for rel, w_stock in stock_words:
             old = struct.pack("<H", w_stock)
-            new = struct.pack("<H", w_stock + 92)
+            new = struct.pack("<H", w_stock + D)
             assert av[base + rel:base + rel + 2] == old, f"dfe rcv/lnk stock mismatch @ {hex(base + rel)}"
             add_site(base + rel, old, new)
 
-    # 3b. DFE LnkSGC -> ImgSGC active window-end overlays (0x101df08 / 0x101e048 sub-mode lists: 3555 -> 3647)
+    # 3b. DFE LnkSGC -> ImgSGC active window-end overlays (0x101df08 / 0x101e048 sub-mode lists: 3555 -> 3555 + D)
     for base, reg0, reg1 in (
         (0x8C6F1C, 0xFC0A1350, 0xFC0A1354),
         (0x8C7944, 0xFC0A2350, 0xFC0A2354),
@@ -219,36 +212,42 @@ def build_ogdfe_a7c_v3(av: bytes):
         assert struct.unpack_from("<4I", av, base)[:3] == (reg0, 0x72, reg1)
         assert struct.unpack_from("<H", av, base + 0x0C)[0] == 3555
         add_guard(base, av[base:base + 12])
-        add_site(base + 0x0C, struct.pack("<H", 3555), struct.pack("<H", 3647))
+        add_site(base + 0x0C, struct.pack("<H", 3555), struct.pack("<H", 3555 + D))
 
-    # 4. DFE image generators, output format, mux, ports 5/6/9
+    # 4. DFE image generators, output format, mux, ports 5/6/9: full 2-byte <H sites
     for base in (0x8C0318, 0x8C111C):  # dfe_img0, dfe_img1
         add_guard(base, av[base:base + 8])
-        for rel, old_hx, new_hx in DFE_IMG_TEST17_DELTAS:
-            old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-            assert av[base + rel:base + rel + len(old)] == old
-            add_site(base + rel, old, new)
+        for rel in DFE_IMG_U16_RELS:
+            w0 = struct.unpack_from("<H", av, base + rel)[0]
+            add_site(base + rel, struct.pack("<H", w0), struct.pack("<H", w0 + D))
 
     # dfe_of0
     add_guard(0x8C0BC4, av[0x8C0BC4:0x8C0BC4 + 8])
-    for rel, old_hx, new_hx in ((0x14, "6c", "c8"), (0x24, "6c", "c8"), (0x34, "62", "be"), (0x94, "72fb04", "961d05")):
-        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-        assert av[0x8C0BC4 + rel:0x8C0BC4 + rel + len(old)] == old
+    for rel, w_stock in ((0x14, 3436), (0x24, 3436), (0x34, 3426)):
+        old = struct.pack("<H", w_stock)
+        new = struct.pack("<H", w_stock + D)
+        assert av[0x8C0BC4 + rel:0x8C0BC4 + rel + 2] == old
         add_site(0x8C0BC4 + rel, old, new)
+    of_old = struct.pack("<I", 326514)[:3]
+    of_new = struct.pack("<I", 326514 + 95 * D)[:3]
+    assert av[0x8C0BC4 + 0x94:0x8C0BC4 + 0x97] == of_old
+    add_site(0x8C0BC4 + 0x94, of_old, of_new)
 
     # dfe_mux0
     add_guard(0x8C4290, av[0x8C4290:0x8C4290 + 16])
-    assert av[0x8C4290 + 0x1C:0x8C4290 + 0x1F] == bytes.fromhex("f0ba27")
-    add_site(0x8C4290 + 0x1C, bytes.fromhex("f0ba27"), bytes.fromhex("10cc28"))
+    mux_old = struct.pack("<I", 2603760)[:3]
+    mux_new = struct.pack("<I", 2603760 + 760 * D)[:3]
+    assert av[0x8C4290 + 0x1C:0x8C4290 + 0x1F] == mux_old
+    add_site(0x8C4290 + 0x1C, mux_old, mux_new)
 
-    # dfe_port5/6/9 (+8: 3437 -> 3529 = 0x0d6d -> 0x0dc9)
+    # dfe_port5/6/9 (+8: 3437 -> 3437 + D = 3701)
     for base in (0x8C4F9C, 0x8C5D4C, 0x8C6494):
         add_guard(base, av[base:base + 8])
         assert av[base + 8:base + 12] == bytes.fromhex("6d0d0000")
-        add_site(base + 8, bytes.fromhex("6d0d"), bytes.fromhex("c90d"))
+        add_site(base + 8, struct.pack("<H", 3437), struct.pack("<H", 3437 + D))
 
-    # 5. TV-system-conditional camera-core timing & transfer cycle (tv_sys: 1=NTSC slot 28, 2=PAL slot 27)
-    # NTSC (tv_sys=1): HMAX 836 -> 814 (>761), VMAX 1718 -> 1764, derived 0x26 -> 0x25, dfe_trs_ntsc
+    # 5. TV-system-conditional camera-core timing & transfer cycle (VMAX = 1718 + D // 2 = 1850)
+    # NTSC (tv_sys=1): HMAX 836 -> 776 (>761), VMAX 1718 -> 1850, derived 0x26 -> 0x23, dfe_trs_ntsc
     assert av[0x8CBCD0:0x8CBCD8] == struct.pack("<4H", 836, 0, 1718, 0)
     assert av[0x8CCB98:0x8CCB9C] == struct.pack("<I", 3376)
     add_guard(0x8CBCC4, av[0x8CBCC4:0x8CBCCC], tv_sys=1)
@@ -257,16 +256,16 @@ def build_ogdfe_a7c_v3(av: bytes):
     add_guard(0xEFCCD0, struct.pack("<H", 6302), tv_sys=1)
     add_guard(0xEFCCDA, struct.pack("<H", 6302), tv_sys=1)
     for base in (0x8CBCD0, 0xCCB29C):  # timing_rom_ntsc, timing_rt_ntsc
-        add_site(base + 0, struct.pack("<H", 836), struct.pack("<H", 814), tv_sys=1)
-        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1764), tv_sys=1)
-    add_site(0xCCC080, b"\x26", b"\x25", tv_sys=1)  # timing_derived_ntsc
+        add_site(base + 0, struct.pack("<H", 836), struct.pack("<H", 776), tv_sys=1)
+        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1850), tv_sys=1)
+    add_site(0xCCC080, b"\x26", b"\x23", tv_sys=1)  # timing_derived_ntsc
     add_guard(0x8C3C38, av[0x8C3C38:0x8C3C38 + 8], tv_sys=1)  # dfe_trs_ntsc
-    for rel, old_hx, new_hx in ((0x1C, "6c0d", "c80d"), (0x1E, "4303", "2d03"), (0x96, "6c0d", "c80d")):
-        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-        assert av[0x8C3C38 + rel:0x8C3C38 + rel + len(old)] == old
+    for rel, w_old, w_new in ((0x1C, 3436, 3700), (0x1E, 835, 775), (0x96, 3436, 3700)):
+        old, new = struct.pack("<H", w_old), struct.pack("<H", w_new)
+        assert av[0x8C3C38 + rel:0x8C3C38 + rel + 2] == old
         add_site(0x8C3C38 + rel, old, new, tv_sys=1)
 
-    # PAL (tv_sys=2): HMAX 823 -> 801 (>761), VMAX 1718 -> 1764, derived 0x26 -> 0x25, dfe_trs_pal
+    # PAL (tv_sys=2): HMAX 823 -> 764 (>761), VMAX 1718 -> 1850, derived 0x26 -> 0x23, dfe_trs_pal
     assert av[0x8CC120:0x8CC128] == struct.pack("<4H", 823, 0, 1718, 0)
     assert av[0x8CCB4C:0x8CCB50] == struct.pack("<I", 3376)
     add_guard(0x8CC114, av[0x8CC114:0x8CC11C], tv_sys=2)
@@ -275,13 +274,13 @@ def build_ogdfe_a7c_v3(av: bytes):
     add_guard(0xEFCCBC, struct.pack("<H", 6308), tv_sys=2)
     add_guard(0xEFCCC6, struct.pack("<H", 6308), tv_sys=2)
     for base in (0x8CC120, 0xCCB224):  # timing_rom_pal, timing_rt_pal
-        add_site(base + 0, struct.pack("<H", 823), struct.pack("<H", 801), tv_sys=2)
-        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1764), tv_sys=2)
-    add_site(0xCCC050, b"\x26", b"\x25", tv_sys=2)  # timing_derived_pal
+        add_site(base + 0, struct.pack("<H", 823), struct.pack("<H", 764), tv_sys=2)
+        add_site(base + 4, struct.pack("<H", 1718), struct.pack("<H", 1850), tv_sys=2)
+    add_site(0xCCC050, b"\x26", b"\x23", tv_sys=2)  # timing_derived_pal
     add_guard(0x8C4558, av[0x8C4558:0x8C4558 + 8], tv_sys=2)  # dfe_trs_pal
-    for rel, old_hx, new_hx in ((0x1C, "6c0d", "c80d"), (0x1E, "3603", "2003"), (0x96, "6c0d", "c80d")):
-        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-        assert av[0x8C4558 + rel:0x8C4558 + rel + len(old)] == old
+    for rel, w_old, w_new in ((0x1C, 3436, 3700), (0x1E, 822, 763), (0x96, 3436, 3700)):
+        old, new = struct.pack("<H", w_old), struct.pack("<H", w_new)
+        assert av[0x8C4558 + rel:0x8C4558 + rel + 2] == old
         add_site(0x8C4558 + rel, old, new, tv_sys=2)
 
     # 6. Pure-.text S-Ele Refresh norestart branch & DFELOG_VA (never touch BK4 CamShadow 0x643e7982)
@@ -486,7 +485,7 @@ def main() -> None:
     av_sha, lm_sha = sha256_bytes(av), sha256_bytes(lm)
 
     dg_sites, dg_guards = build_dfediag_a7c(av)
-    og_sites, og_guards = build_ogdfe_a7c_v3(av)
+    og_sites, og_guards = build_ogdfe_a7c_v4(av)
     nr_sites, nr_guards = build_nrmovoff_a7c(av)
     sc_guards, sc_bulks = build_scinetone_gamma_a7c(av)
     oz_sites, oz_guards = build_outsz_a7c(av)
@@ -500,8 +499,8 @@ def main() -> None:
         len(av), len(lm),
     )
     meta_og = emit_mp_header(
-        HERE / "expected_mp_ogdfe_a7c_v3.h",
-        "ogdfe_a7c_v3", av_sha, lm_sha,
+        HERE / "expected_mp_ogdfe_a7c_v4.h",
+        "ogdfe_a7c_v4", av_sha, lm_sha,
         og_sites + [(a, 0, tv, g, b"") for a, tv, g in og_guards],
         [(0, 0, 0, lm[:16], b"")],
         len(av), len(lm),

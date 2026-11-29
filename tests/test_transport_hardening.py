@@ -1,0 +1,673 @@
+#!/usr/bin/env python3
+"""Offline unit/mock tests for transport hardening, privacy, pinning, and recovery."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import importlib
+import io
+import json
+import os
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CLI_DIR = REPO_ROOT / "cli"
+CT1_DIR = REPO_ROOT / "transport" / "camera_tests" / "CT1_usb_first_contact"
+CT6_DIR = REPO_ROOT / "transport" / "camera_tests" / "CT6_memory_read_check"
+
+for p in (CLI_DIR, CT1_DIR, CT6_DIR):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+import ct1_common as c  # noqa: E402
+import ct1_sim  # noqa: E402
+import ct1_stage2_service as s2  # noqa: E402
+import ct6_level1_run as R  # noqa: E402
+
+
+class TestPrivacyAndPinning(unittest.TestCase):
+    def test_print_pnp_masks_instance_id_before_session_log_and_transcript(self) -> None:
+        raw_serial = "SN1234567890SECRET"
+        fake_rows = [
+            {
+                "instance_id": f"USB\\VID_054C&PID_0336\\{raw_serial}",
+                "class": "USBDevice",
+                "name": "Sony USB Device",
+                "service": "WinUSB",
+                "status": "OK",
+            },
+            {"error": "partial listing note"},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            with (
+                mock.patch.object(c, "pnp_sony_devices", return_value=fake_rows),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                with c.Session("pnp_mask_test", write=True, root=td, test="CT1") as sess:
+                    returned = c.print_pnp(sess, "start")
+
+            self.assertEqual(returned[0]["instance_id"], "USB\\VID_054C&PID_0336\\***ET")
+            pnp_events = [e for e in sess.events if e.get("kind") == "pnp"]
+            self.assertEqual(len(pnp_events), 1)
+            self.assertEqual(pnp_events[0]["devices"][0]["instance_id"], "USB\\VID_054C&PID_0336\\***ET")
+
+            transcript_text = (sess.dir / "transcript.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn(raw_serial, transcript_text)
+            self.assertIn("***ET", transcript_text)
+            self.assertNotIn(raw_serial, out.getvalue())
+
+    def test_check_pmca_pins_pinned_json_and_rejects_stray_files(self) -> None:
+        # Real vendored PMCA-RE must pass and match PINNED_JSON_SHA256
+        self.assertEqual(c.check_pmca(), c.PMCA_COMMIT)
+        real_pinned = c.PMCA_ROOT / "PINNED.json"
+        self.assertEqual(c.sha256(real_pinned.read_bytes()), c.PINNED_JSON_SHA256)
+
+        with tempfile.TemporaryDirectory() as td:
+            copy_root = Path(td) / "sony-pmca-re"
+            shutil.copytree(c.PMCA_ROOT, copy_root)
+
+            with mock.patch.object(c, "PMCA_ROOT", copy_root):
+                self.assertEqual(c.check_pmca(), c.PMCA_COMMIT)
+
+                # 1. Stray .so/.pyd/.py or sibling package anywhere under PMCA_ROOT is rejected
+                for stray_rel in (
+                    "pmca/evil.so",
+                    "pmca/evil.pyd",
+                    "pmca/__pycache__/evil.py",
+                    "sibling_pkg/__init__.py",
+                ):
+                    stray = copy_root / stray_rel
+                    stray.parent.mkdir(parents=True, exist_ok=True)
+                    stray.write_bytes(b"stray")
+                    try:
+                        with self.assertRaises(c.StopTest) as ctx:
+                            c.check_pmca()
+                        self.assertIn(stray_rel, str(ctx.exception))
+                    finally:
+                        stray.unlink()
+                        if stray.parent.name == "sibling_pkg":
+                            stray.parent.rmdir()
+
+                # 2. Modifying PINNED.json (even adding whitespace) is rejected by PINNED_JSON_SHA256
+                pj = copy_root / "PINNED.json"
+                orig_bytes = pj.read_bytes()
+                pj.write_bytes(orig_bytes + b"\n")
+                with self.assertRaises(c.StopTest) as ctx_pj:
+                    c.check_pmca()
+                self.assertIn("PINNED.json", str(ctx_pj.exception))
+                pj.write_bytes(orig_bytes)
+                self.assertEqual(c.check_pmca(), c.PMCA_COMMIT)
+
+    def test_requirements_hashes_valid_and_setup_command_enforces_binary_hashes(self) -> None:
+        req_text = (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8")
+        # Join backslash-continued requirement entries and verify every entry has >=1 valid 64-char sha256 hash
+        joined = req_text.replace("\\\n", " ")
+        entries = [ln.strip() for ln in joined.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertEqual(len(entries), 6)
+        total_hashes = 0
+        for entry in entries:
+            self.assertIn("==", entry, f"Unpinned requirement: {entry}")
+            entry_hashes = re.findall(r"--hash=sha256:([0-9a-f]+)", entry)
+            self.assertGreater(len(entry_hashes), 0, f"Missing sha256 hashes on: {entry}")
+            for digest in entry_hashes:
+                self.assertEqual(len(digest), 64, f"Invalid SHA-256 hash length: {digest}")
+            total_hashes += len(entry_hashes)
+        self.assertGreaterEqual(total_hashes, 60)
+
+        # Also verify pip's own parser accepts requirements.txt cleanly when pip is available in the interpreter
+        try:
+            from pip._internal.network.session import PipSession
+            from pip._internal.req import parse_requirements
+        except ImportError:
+            pass
+        else:
+            reqs = list(parse_requirements(str(REPO_ROOT / "requirements.txt"), session=PipSession()))
+            self.assertEqual(len(reqs), 6)
+            for req in reqs:
+                self.assertGreater(len(req.options.get("hashes", {}).get("sha256", [])), 0)
+
+        setup_cmd = (REPO_ROOT / "setup_and_open_mac.command").read_text(encoding="utf-8")
+        self.assertIn("--require-hashes --only-binary=:all:", setup_cmd)
+
+
+class TestStopPhaseAAndInterruptSafety(unittest.TestCase):
+    def test_auth_stop_failure_does_not_print_stop_request_sent(self) -> None:
+        c.use_pmca()
+        from pmca.usb.driver.generic import GenericUsbException
+
+        class _FailingStopSim(ct1_sim.SimDriver):
+            def __init__(self) -> None:
+                super().__init__("senser")
+
+            def vendorRequestOut(self, request, value, index, data=b""):
+                super().vendorRequestOut(request, value, index, data)
+                if (request, value, index) == (1, 0xC800, 0x2855):
+                    raise GenericUsbException("USB control write failed")
+
+        sim = _FailingStopSim()
+        sess = c.Session("stop_fail_test", write=False, test="CT1")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            s2.service_session(sess, sim, lambda _cam: None)
+
+        self.assertIs(sess.results["stop_request_sent"], False)
+        self.assertNotIn("Stop request sent", buf.getvalue())
+        self.assertIn("Stop request failed", buf.getvalue())
+        self.assertTrue(any(e.get("kind") == "usb_vendor_out_failed" for e in sess.events))
+        self.assertTrue(any(e.get("kind") == "stop_request_failed" for e in sess.events))
+
+        # Succeeding stop DOES print "Stop request sent" and sets stop_request_sent=True
+        sim_ok = ct1_sim.SimDriver("senser")
+        sess_ok = c.Session("stop_ok_test", write=False, test="CT1")
+        buf_ok = io.StringIO()
+        with contextlib.redirect_stdout(buf_ok):
+            s2.service_session(sess_ok, sim_ok, lambda _cam: None)
+        self.assertIs(sess_ok.results["stop_request_sent"], True)
+        self.assertIn("Stop request sent", buf_ok.getvalue())
+
+        # CT6 service_session and service_session_multi also detect stop failure
+        lib = b"dummy-lib"
+        for fn in (
+            lambda s, drv: R.service_session(s, drv, lambda _cam: None, lib),
+            lambda s, drv: R.service_session_multi(s, drv, lambda _cam, _g: None),
+        ):
+            sim_ct6_fail = _FailingStopSim()
+            sess_ct6 = c.Session("ct6_stop_fail", write=False, test="CT6")
+            buf_ct6 = io.StringIO()
+            with contextlib.redirect_stdout(buf_ct6):
+                fn(sess_ct6, sim_ct6_fail)
+            self.assertIs(sess_ct6.results["stop_request_sent"], False)
+            self.assertNotIn("Stop request sent", buf_ct6.getvalue())
+
+    def test_phase_a_reraises_guard_refusal_and_emits_battery_pull_on_no_0336(self) -> None:
+        c.use_pmca()
+        sess = c.Session("phase_a_guard", write=False, test="CT1")
+        sim = ct1_sim.SimDriver("msc")
+        with (
+            mock.patch("pmca.usb.sony.SonySenserAuthDevice.authenticate", side_effect=c.GuardRefusal("blocked")),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(c.GuardRefusal),
+        ):
+            s2.phase_a(sess, sim)
+
+        # Early phase_a end + no 054C:0336 -> explicit 10-second battery pull cold boot message
+        fake_handle = mock.Mock(idVendor=0x054C, idProduct=0x0DA5)
+        fake_msc_dev = mock.Mock()
+        fake_msc_dev.getDeviceInfo.return_value = types.SimpleNamespace(manufacturer="Sony", model="DSC")
+        fake_msc_ctx = mock.Mock()
+        fake_msc_ctx.openDevice.return_value = ct1_sim.SimDriver("msc")
+
+        sess2 = c.Session("phase_a_coldboot", write=False, test="CT1")
+
+        def _early_fail_auth(_self):
+            raise RuntimeError("bus drop during phase_a")
+
+        with (
+            mock.patch.object(sys, "platform", "linux"),
+            mock.patch.object(c, "use_pmca"),
+            mock.patch.object(c, "print_pnp", return_value=[]),
+            mock.patch.object(s2, "libusb_devices", return_value=([fake_handle], [])),
+            mock.patch("pmca.usb.driver.generic.libusb.MscContext", return_value=fake_msc_ctx),
+            mock.patch("pmca.usb.MscDevice", return_value=fake_msc_dev),
+            mock.patch("pmca.usb.sony.isSonyMscCamera", return_value=True),
+            mock.patch("pmca.usb.sony.SonySenserAuthDevice.authenticate", side_effect=_early_fail_auth),
+            mock.patch.object(s2, "wait_for_service_device", return_value=None),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(c.StopTest) as cm,
+        ):
+            s2.connect(sess2)
+
+        msg = str(cm.exception).lower()
+        self.assertIn("10-second battery pull", msg)
+        self.assertIn("cold boot", msg)
+        self.assertIn("cable replug", msg)
+
+    def test_ct6_keyboard_interrupt_during_upload_runs_remove_and_stop(self) -> None:
+        c.use_pmca()
+        lib = b"HARDENING-CTRL-C-TEST-LIB"
+        sha = c.sha256(lib)
+        dev_info = b"<DeviceInfo/>"
+
+        class _CtrlCSim(ct1_sim.SimDriver):
+            def __init__(self) -> None:
+                super().__init__("senser", rules=R.rules_for(lib, sha))
+                self.fs = {"/usr/share/pmbp/DeviceInfo.xml": dev_info}
+
+            def _handle(self, pfunc, body):
+                name = c.classify_service_packet(pfunc, body, self.rules)
+                st = lambda v: v.to_bytes(4, "little")
+                if name == "SET_FILE_PATH":
+                    p = body[5:].decode()
+                    self._path = p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
+                    return 0, st(R.ST_OK)
+                path, self._path = self._path, None
+                if name == "GET_FILE2":
+                    return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
+                if name == "SET_FILE2":
+                    # Simulate libJit.so written on camera right before Ctrl+C during dlopen
+                    self.fs[path] = body[7:]
+                    raise KeyboardInterrupt("user pressed Ctrl+C")
+                if name == "FILE_DELETE2":
+                    if path in self.fs:
+                        del self.fs[path]
+                        return 0, st(R.ST_OK)
+                    return 0, st(R.ST_REMOVE_FAILED)
+                raise AssertionError(name)
+
+        sim = _CtrlCSim()
+        saved_sha, saved_known, saved_known_answer = R.LIB_SHA256, R.KNOWN_LIBS, R.known_answer
+        R.LIB_SHA256 = sha
+        R.KNOWN_LIBS = {sha: "ctrlc_test"}
+
+        def _fake_known_answer(session, camera):
+            there, data = R.read(camera, R.KNOWN_PATH)
+            assert there and data == dev_info
+
+        R.known_answer = _fake_known_answer
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                sess = c.Session("ctrlc_test", write=True, root=td, test="CT6")
+                with (
+                    contextlib.redirect_stdout(io.StringIO()),
+                    self.assertRaises(KeyboardInterrupt),
+                ):
+                    with sess:
+                        R.service_session(sess, sim, lambda cam: R.body_run(sess, cam, lib), lib)
+
+                self.assertEqual(sess.status, "failed")
+                self.assertTrue(sess.results["ct6"].get("interrupted"))
+                self.assertIs(sess.results["ct6"].get("library_on_camera_after"), False)
+                self.assertNotIn(R.LIB_PATH.decode(), sim.fs)
+                self.assertEqual(sim.vendor_requests[-1][:3], (1, 0xC800, 0x2855))
+                self.assertIs(sess.results.get("stop_request_sent"), True)
+                self.assertIn("FILE_DELETE2", R.sent(sess))
+                self.assertTrue(any(e.get("kind") == "interrupted" for e in sess.events))
+                manifest = json.loads((sess.dir / "manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["status"], "failed")
+                self.assertIn("KeyboardInterrupt", manifest["error"])
+        finally:
+            R.LIB_SHA256, R.KNOWN_LIBS, R.known_answer = saved_sha, saved_known, saved_known_answer
+
+    def test_session_exit_and_standalone_cli_exit_codes(self) -> None:
+        # Default Session preserves StopTest suppression for studio_step_run.py compatibility
+        stopped_reason = None
+        with contextlib.redirect_stdout(io.StringIO()):
+            with c.Session("compat_stop", write=False, test="CT6") as sess:
+                try:
+                    raise c.StopTest("expected stop")
+                except c.StopTest as exc:
+                    stopped_reason = str(exc)
+                    raise
+        self.assertEqual(stopped_reason, "expected stop")
+        self.assertEqual(sess.status, "stopped")
+
+        # Opt-in raise_on_stop=True propagates StopTest
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(c.StopTest):
+                with c.Session("opt_in_stop", write=False, test="CT6", raise_on_stop=True) as sess_opt:
+                    raise c.StopTest("propagate me")
+        self.assertEqual(sess_opt.status, "stopped")
+
+        # Standalone ct1_stage2_service.main() exits non-zero on stopped session
+        real_sess = c.Session("stage2_service", write=False)
+        with (
+            mock.patch.object(sys, "argv", ["ct1_stage2_service.py", "--go", "--firmware-shown", c.EXPECTED_FIRMWARE]),
+            mock.patch.object(s2, "live", side_effect=c.StopTest("no camera")),
+            mock.patch.object(c, "Session", return_value=real_sess),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            with self.assertRaises(SystemExit) as cm_s2:
+                s2.main()
+        self.assertEqual(cm_s2.exception.code, 1)
+        self.assertEqual(real_sess.status, "stopped")
+
+        # Standalone ct6_level1_run.main() exits non-zero on stopped session
+        fake_lib = b"fake-lib"
+        fake_sha = c.sha256(fake_lib)
+        fake_ct6_sess = c.Session("level1_run", write=False, test="CT6")
+        with (
+            mock.patch.object(
+                sys,
+                "argv",
+                ["ct6_level1_run.py", "--go", "--firmware-shown", c.EXPECTED_FIRMWARE, "--library-sha256", fake_sha],
+            ),
+            mock.patch.object(R, "library", return_value=fake_lib),
+            mock.patch.object(R, "refusals", return_value=[]),
+            mock.patch.object(R, "selftest", return_value=[]),
+            mock.patch.object(s2, "connect", side_effect=c.StopTest("no camera")),
+            mock.patch.object(c, "print_pnp", return_value=[]),
+            mock.patch("time.sleep"),
+            mock.patch.object(c, "Session", return_value=fake_ct6_sess),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            saved_sha = R.LIB_SHA256
+            try:
+                with self.assertRaises(SystemExit) as cm_ct6:
+                    # main() overwrites R.LIB_SHA256 from LIBS[1], so patch LIBS[1]
+                    with mock.patch.dict(R.LIBS, {1: ("libJit_level1.so", fake_sha)}):
+                        R.main()
+            finally:
+                R.LIB_SHA256 = saved_sha
+        self.assertEqual(cm_ct6.exception.code, 1)
+        self.assertEqual(fake_ct6_sess.status, "stopped")
+
+
+class TestMacosResetUnmountAndAutoMount(unittest.TestCase):
+    def test_first_msc_contact_retries_with_bomsr_and_clear_halt_on_macos(self) -> None:
+        c.use_pmca()
+        from pmca.usb.driver.generic import GenericUsbException
+
+        class _FakeBackend:
+            def __init__(self) -> None:
+                self.ctrl_calls: list[tuple[int, int, int]] = []
+                self.clear_halt_calls: list[int] = []
+
+            def classInterfaceRequestOut(self, req: int, val: int, idx: int, data: bytes = b"") -> None:
+                self.ctrl_calls.append((req, val, idx))
+
+            def clearHalt(self, ep: int) -> None:
+                self.clear_halt_calls.append(ep)
+
+        inner = types.SimpleNamespace(backend=_FakeBackend(), epIn=[0x81], epOut=[0x02])
+        expected_info = types.SimpleNamespace(manufacturer="Sony", model="DSC")
+
+        # 1. Succeeds on 2nd retry after two GenericUsbException failures
+        calls = {"n": 0}
+
+        def _flaky_info():
+            calls["n"] += 1
+            if calls["n"] <= 2:
+                raise GenericUsbException("MSC timeout")
+            return expected_info
+
+        fake_msc_dev = mock.Mock()
+        fake_msc_dev.getDeviceInfo.side_effect = _flaky_info
+        sess = c.Session("msc_retry_ok", write=False, test="CT1")
+        with (
+            mock.patch.object(sys, "platform", "darwin"),
+            mock.patch("pmca.usb.MscDevice", return_value=fake_msc_dev),
+            mock.patch("time.sleep") as mock_sleep,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            info = s2.first_msc_contact(sess, inner)
+
+        self.assertIs(info, expected_info)
+        self.assertEqual(calls["n"], 3)
+        self.assertEqual(inner.backend.ctrl_calls, [(0xFF, 0, 0), (0xFF, 0, 0)])
+        self.assertEqual(inner.backend.clear_halt_calls, [0x81, 0x02, 0x81, 0x02])
+        self.assertEqual(mock_sleep.call_args_list, [mock.call(2), mock.call(2)])
+
+        # 2. Exhausts all 3 retry attempts and re-raises
+        inner2 = types.SimpleNamespace(backend=_FakeBackend(), epIn=[0x81], epOut=[0x02])
+        fake_msc_fail = mock.Mock()
+        fake_msc_fail.getDeviceInfo.side_effect = GenericUsbException("persistent stall")
+        sess_fail = c.Session("msc_retry_fail", write=False, test="CT1")
+        with (
+            mock.patch.object(sys, "platform", "darwin"),
+            mock.patch("pmca.usb.MscDevice", return_value=fake_msc_fail),
+            mock.patch("time.sleep") as mock_sleep2,
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(GenericUsbException),
+        ):
+            s2.first_msc_contact(sess_fail, inner2)
+
+        self.assertEqual(fake_msc_fail.getDeviceInfo.call_count, 4)
+        self.assertEqual(len(inner2.backend.ctrl_calls), 3)
+        self.assertEqual(mock_sleep2.call_args_list, [mock.call(2), mock.call(2), mock.call(2)])
+
+        # 3. TimeoutError on darwin also triggers BOMSR + clear_halt + retry; non-darwin does not retry
+        inner3 = types.SimpleNamespace(backend=_FakeBackend(), epIn=[0x81], epOut=[0x02])
+        to_calls = {"n": 0}
+
+        def _timeout_once():
+            to_calls["n"] += 1
+            if to_calls["n"] == 1:
+                raise TimeoutError("timed out")
+            return expected_info
+
+        fake_msc_to = mock.Mock()
+        fake_msc_to.getDeviceInfo.side_effect = _timeout_once
+        with (
+            mock.patch.object(sys, "platform", "darwin"),
+            mock.patch("pmca.usb.MscDevice", return_value=fake_msc_to),
+            mock.patch("time.sleep"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertIs(s2.first_msc_contact(c.Session("msc_to", write=False), inner3), expected_info)
+        self.assertEqual(inner3.backend.ctrl_calls, [(0xFF, 0, 0)])
+
+        inner_win = types.SimpleNamespace(backend=_FakeBackend(), epIn=[0x81], epOut=[0x02])
+        fake_msc_win = mock.Mock()
+        fake_msc_win.getDeviceInfo.side_effect = GenericUsbException("win err")
+        with (
+            mock.patch.object(sys, "platform", "win32"),
+            mock.patch("pmca.usb.MscDevice", return_value=fake_msc_win),
+            self.assertRaises(GenericUsbException),
+        ):
+            s2.first_msc_contact(c.Session("msc_win", write=False), inner_win)
+        self.assertEqual(inner_win.backend.ctrl_calls, [])
+
+    def test_unmount_sony_disks_runs_mdutil_off_and_retries_when_root(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            vols_root = Path(td) / "Volumes"
+            sony_vol = vols_root / "Untitled"
+            (sony_vol / "PRIVATE" / "M4ROOT").mkdir(parents=True)
+            other_vol = vols_root / "Macintosh HD"
+            other_vol.mkdir(parents=True)
+
+            ioreg_rows = [{"instance_id": "USB 054C:0DA5 at 0x01000000", "class": "8", "name": "DSC",
+                           "service": "IOUSBMassStorage", "status": None, "disks": ["disk99"]}]
+
+            run_calls: list[list[str]] = []
+
+            def _fake_run(cmd, **_kwargs):
+                run_calls.append(list(cmd))
+                if cmd[:2] == ["diskutil", "unmountDisk"]:
+                    if sum(1 for c_ in run_calls if c_[:2] == ["diskutil", "unmountDisk"]) == 1:
+                        return subprocess.CompletedProcess(cmd, 1, "", "Volume Untitled on disk99 failed to unmount")
+                    return subprocess.CompletedProcess(cmd, 0, "Unmount of all volumes on disk99 was successful", "")
+                if cmd[:3] == ["mdutil", "-i", "off"]:
+                    return subprocess.CompletedProcess(cmd, 0, "Indexing disabled.", "")
+                raise AssertionError(cmd)
+
+            sess = c.Session("unmount_ok", write=False, test="CT1")
+            with (
+                mock.patch.object(sys, "platform", "darwin"),
+                mock.patch.object(c, "VOLUMES_ROOT", vols_root),
+                mock.patch.object(c, "ioreg_sony_devices", return_value=ioreg_rows),
+                mock.patch("os.geteuid", return_value=0),
+                mock.patch("subprocess.run", side_effect=_fake_run),
+                mock.patch("time.sleep") as mock_sleep,
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                c.unmount_sony_disks(sess)
+
+            self.assertEqual(
+                run_calls,
+                [
+                    ["diskutil", "unmountDisk", "/dev/disk99"],
+                    ["mdutil", "-i", "off", str(sony_vol)],
+                    ["diskutil", "unmountDisk", "/dev/disk99"],
+                ],
+            )
+            mock_sleep.assert_called_once_with(2)
+            self.assertTrue(any(e.get("kind") == "mdutil_off" for e in sess.events))
+
+            # When euid != 0, mdutil is NOT invoked and StopTest is raised
+            run_calls_nonroot: list[list[str]] = []
+
+            def _fail_diskutil(cmd, **_kwargs):
+                run_calls_nonroot.append(list(cmd))
+                return subprocess.CompletedProcess(cmd, 1, "", "busy")
+
+            sess_nonroot = c.Session("unmount_nonroot", write=False, test="CT1")
+            with (
+                mock.patch.object(sys, "platform", "darwin"),
+                mock.patch.object(c, "VOLUMES_ROOT", vols_root),
+                mock.patch.object(c, "ioreg_sony_devices", return_value=ioreg_rows),
+                mock.patch("os.geteuid", return_value=501),
+                mock.patch("subprocess.run", side_effect=_fail_diskutil),
+                self.assertRaises(c.StopTest),
+            ):
+                c.unmount_sony_disks(sess_nonroot)
+
+            self.assertEqual(run_calls_nonroot, [["diskutil", "unmountDisk", "/dev/disk99"]])
+
+            # When root and retry also fails, raises StopTest after exactly 1 retry
+            run_calls_still_fail: list[list[str]] = []
+
+            def _still_fail(cmd, **_kwargs):
+                run_calls_still_fail.append(list(cmd))
+                if cmd[:2] == ["diskutil", "unmountDisk"]:
+                    return subprocess.CompletedProcess(cmd, 1, "", "still busy")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            sess_fail2 = c.Session("unmount_still_fail", write=False, test="CT1")
+            with (
+                mock.patch.object(sys, "platform", "darwin"),
+                mock.patch.object(c, "VOLUMES_ROOT", vols_root),
+                mock.patch.object(c, "ioreg_sony_devices", return_value=ioreg_rows),
+                mock.patch("os.geteuid", return_value=0),
+                mock.patch("subprocess.run", side_effect=_still_fail),
+                mock.patch("time.sleep"),
+                self.assertRaises(c.StopTest),
+            ):
+                c.unmount_sony_disks(sess_fail2)
+
+            self.assertEqual(
+                run_calls_still_fail,
+                [
+                    ["diskutil", "unmountDisk", "/dev/disk99"],
+                    ["mdutil", "-i", "off", str(sony_vol)],
+                    ["diskutil", "unmountDisk", "/dev/disk99"],
+                ],
+            )
+
+    def test_ct6_auto_mounts_on_0x10000004_when_guard_permits_and_unmounts_in_finally(self) -> None:
+        c.use_pmca()
+        # Earlier tests in unittest discover may call studio_step_run.use(), which
+        # monkey-patches R.known_answer in-place. Reload ct6_level1_run cleanly and
+        # restore prior attributes afterward.
+        prev_attrs = {
+            name: getattr(R, name)
+            for name in ("LEVEL", "DESIGN", "LIB", "LIB_SHA256", "KNOWN_LIBS",
+                         "known_answer", "check_result", "run_helper", "make_sim")
+        }
+        importlib.reload(R)
+        lib = b"HARDENING-AUTOMOUNT-LIB"
+        sha = c.sha256(lib)
+        dev_info = b"<DeviceInfo>6.02</DeviceInfo>"
+        result_bytes = b"readcheck 1 level 1\neuid 0\n== done, bytes written before this line: 30\n"
+
+        class _MountSim(ct1_sim.SimDriver):
+            def __init__(self, allow_mount: bool, sticky_unmounted: bool = False) -> None:
+                super().__init__("senser", rules=R.rules_for(lib, sha, allow_mount=allow_mount))
+                self.fs = {"/usr/share/pmbp/DeviceInfo.xml": dev_info}
+                self.mounted = False
+                self.sticky_unmounted = sticky_unmounted
+                self.mount_calls: list[bytes] = []
+
+            def _handle(self, pfunc, body):
+                name = c.classify_service_packet(pfunc, body, self.rules)
+                st = lambda v: v.to_bytes(4, "little")
+                if name == "JIRITSU_MOUNT":
+                    payload = bytes(body[4:])
+                    self.mount_calls.append(payload)
+                    if payload == R.MOUNT_WORK_AREA and not self.sticky_unmounted:
+                        self.mounted = True
+                    elif payload == R.UNMOUNT_WORK_AREA:
+                        self.mounted = False
+                    return 0, st(R.ST_OK)
+                if name == "SET_FILE_PATH":
+                    p = body[5:].decode()
+                    self._path = p if p.startswith("/tmp/jiritsu") else posixpath.normpath("/tmp/jiritsu/" + p)
+                    return 0, st(R.ST_OK)
+                path, self._path = self._path, None
+                if not self.mounted:
+                    return 0, st(R.WORK_AREA_UNMOUNTED)
+                if name == "GET_FILE2":
+                    return (0, st(R.ST_OK) + self.fs[path]) if path in self.fs else (0, st(R.ST_NO_FILE))
+                if name == "SET_FILE2":
+                    self.fs[path] = body[7:]
+                    self.fs["/tmp_wbshd/readcheck_result.txt"] = result_bytes
+                    return 0, st(R.ST_OK)
+                if name == "FILE_DELETE2":
+                    del self.fs[path]
+                    return 0, st(R.ST_OK)
+                raise AssertionError(name)
+
+        saved_sha, saved_known, saved_extract = R.LIB_SHA256, R.KNOWN_LIBS, R.known_answer
+        R.LIB_SHA256 = sha
+        R.KNOWN_LIBS = {sha: "automount_test"}
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                fake_ext = Path(td) / "ext"
+                known_target = fake_ext / R.KNOWN_FILE
+                known_target.parent.mkdir(parents=True)
+                known_target.write_bytes(dev_info)
+
+                with mock.patch.object(c, "EXTRACTED", fake_ext):
+                    # 1. allow_mount=True, not pre-mounted -> auto-mounts on 0x10000004, succeeds, unmounts in finally
+                    sim_ok = _MountSim(allow_mount=True)
+                    sess_ok = c.Session("automount_ok", write=False, test="CT6")
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        R.service_session(
+                            sess_ok,
+                            sim_ok,
+                            lambda cam: R.body_run(sess_ok, cam, lib),
+                            lib,
+                            allow_mount=True,
+                        )
+                    self.assertEqual(sim_ok.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+                    self.assertFalse(sim_ok.mounted)
+                    self.assertTrue(any(e.get("kind") == "auto_mount_on_0x10000004" for e in sess_ok.events))
+
+                    # 2. allow_mount=False -> guard forbids JIRITSU_MOUNT -> stops without mounting
+                    sim_no = _MountSim(allow_mount=False)
+                    sess_no = c.Session("automount_forbidden", write=False, test="CT6")
+                    with (
+                        contextlib.redirect_stdout(io.StringIO()),
+                        self.assertRaises(c.StopTest) as cm_no,
+                    ):
+                        R.service_session(
+                            sess_no,
+                            sim_no,
+                            lambda cam: R.body_run(sess_no, cam, lib),
+                            lib,
+                            allow_mount=False,
+                        )
+                    self.assertIn("0x10000004", str(cm_no.exception))
+                    self.assertEqual(sim_no.mount_calls, [])
+
+                    # 3. One-shot only: if still 0x10000004 after mount, stops and still unmounts in finally
+                    sim_sticky = _MountSim(allow_mount=True, sticky_unmounted=True)
+                    sess_sticky = c.Session("automount_sticky", write=False, test="CT6")
+                    with (
+                        contextlib.redirect_stdout(io.StringIO()),
+                        self.assertRaises(c.StopTest) as cm_sticky,
+                    ):
+                        R.service_session(
+                            sess_sticky,
+                            sim_sticky,
+                            lambda cam: R.body_run(sess_sticky, cam, lib),
+                            lib,
+                            allow_mount=True,
+                        )
+                    self.assertIn("0x10000004", str(cm_sticky.exception))
+                    self.assertEqual(sim_sticky.mount_calls, [R.MOUNT_WORK_AREA, R.UNMOUNT_WORK_AREA])
+        finally:
+            for name, val in prev_attrs.items():
+                setattr(R, name, val)
+
+
+if __name__ == "__main__":
+    unittest.main()

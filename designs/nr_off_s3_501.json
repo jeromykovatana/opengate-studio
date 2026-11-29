@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "design": "nr_off_s3_501",
+  "build": "a7s3_501",
+  "version_txt": "39183_16.2026041504",
+  "camera": "ILCE-7SM3 (a7S III), firmware 5.01",
+  "title": "Spatial + Temporal Movie Noise Reduction Off (volatile cp RAM)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "cp_bounds": {
+    "load_base": "0x108000",
+    "ram_end": "0x106a7e0",
+    "cp_lo": "0xc0000",
+    "cp_hi": "0x2100000"
+  },
+  "artifact_sha256": {
+    "cp_image": "63122fceaeed8934258dba414bb215e4fc48631860eb6537e1b0c84cbe5d6843"
+  },
+  "dead_end_analysis": null,
+  "patches": [
+    {
+      "id": "NR-OFF-temporal",
+      "binary": "runtime_bss",
+      "ram_address": "0x145f41c",
+      "byte_address": "0x145f41d",
+      "length": 4,
+      "old": "00000000",
+      "new": "00010000",
+      "runtime_bss_word": true,
+      "lacks_file_preimage_note": "Zero-initialized coprocessor BSS word (> ram_end); paired with .text preimage guards",
+      "note": "CamNrv movie sequence setup +0xad debug byte = 1 -> zeros (acm, dnr2, dnr3) -> CamNrv::SetMode mode 1 (temporal NRV OFF)"
+    },
+    {
+      "id": "NR-OFF-spatial",
+      "binary": "runtime_bss",
+      "ram_address": "0x1a47d38",
+      "byte_address": "0x1a47d39",
+      "length": 4,
+      "old": "00000000",
+      "new": "00010000",
+      "runtime_bss_word": true,
+      "lacks_file_preimage_note": "Zero-initialized coprocessor BSS word (> ram_end); paired with .text preimage guards",
+      "note": "CAMNRS::job_YC_CalcParam CamNrOnOff developer switch [0x1a47c28+0x111] = 1 -> clears [r6+0..0x13] spatial NR enables"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0x30ac48",
+      "ram_address": "0x412c48",
+      "length": 16,
+      "bytes": "4ff270322044c0f2451292f8ad20032a",
+      "note": "temporal .text preimage guard"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x21ef86",
+      "ram_address": "0x326f86",
+      "length": 16,
+      "bytes": "02298bf8390002d001291bd001bb059b",
+      "note": "spatial .text preimage guard"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x70ef4e",
+      "ram_address": "0x816f4e",
+      "length": 16,
+      "bytes": "96f8111105f6a84006f5387332460ff7",
+      "note": "spatial .text preimage guard"
+    }
+  ]
+}

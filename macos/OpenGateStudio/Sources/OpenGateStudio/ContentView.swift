@@ -14,7 +14,7 @@ public struct ContentView: View {
                 Divider()
             }
 
-            if let pinRes = appState.pinResult, !pinRes.ok {
+            if appState.pinResult != nil, !appState.pinsVerifiedForAllOrSelected {
                 pinMismatchBanner
                 Divider()
             }
@@ -201,9 +201,16 @@ public struct ContentView: View {
                 }
 
                 if let pinRes = appState.pinResult {
-                    Text("\(pinRes.checkedFiles) signed kit files checked.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if verified && !pinRes.ok {
+                        let bodyLabel = appState.selectedBody?.displayName ?? appState.selectedBodyId
+                        Text("\(bodyLabel) kit verified (\(pinRes.checkedFiles) total kit files checked; another body has a pin mismatch).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("\(pinRes.checkedFiles) signed kit files checked.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 HStack(spacing: 8) {
@@ -274,10 +281,11 @@ public struct ContentView: View {
     }
 
     private var pinMismatchBanner: some View {
-        HStack(spacing: 10) {
+        let bodyLabel = appState.selectedBody?.displayName ?? appState.selectedBodyId
+        return HStack(spacing: 10) {
             Image(systemName: "exclamationmark.shield.fill")
                 .foregroundStyle(.orange)
-            Text("Kit SHA-256 verification failed. Live USB operations are locked until kit files pass verification.")
+            Text("Kit SHA-256 verification failed for \(bodyLabel). Live USB operations for this camera are locked until kit files pass verification.")
                 .font(.callout.weight(.medium))
             Spacer()
             Button("Inspect Pins…") {

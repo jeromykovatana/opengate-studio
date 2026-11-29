@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "pack_id": "pal25_hevc",
+  "label": "PAL 25p HEVC 10-bit (XAVC S 4K 25p 100M -> HEVC 4:2:0 10-bit)",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "bodies": {
+    "fx3_702": {
+      "apply_steps": [
+        "Y19"
+      ],
+      "putback_steps": [
+        "Y20"
+      ],
+      "design": "pal25_hevc_fx3_702",
+      "steps": {
+        "Y19": {
+          "file": "libJit_fx3_Y19.so",
+          "sha256": "e93f9db19f52e7446b4f68aeb77b9d25790214c84c5c7c4cab6ddc47676b64b7",
+          "size": 21360,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 10-bit pal25_hevc_fx3_702"
+        },
+        "Y20": {
+          "file": "libJit_fx3_Y20.so",
+          "sha256": "aa089fc35660177455c0d50849107e72004759783f1bfb3efec48af51eaa82f9",
+          "size": 21344,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 10-bit pal25_hevc_fx3_702"
+        }
+      }
+    },
+    "a7s3_501": {
+      "apply_steps": [
+        "Y19"
+      ],
+      "putback_steps": [
+        "Y20"
+      ],
+      "design": "pal25_hevc_s3_501",
+      "steps": {
+        "Y19": {
+          "file": "libJit_s3_Y19.so",
+          "sha256": "d985ab86d08cba303ab94ed9f7767957603150c673f08c560eb755f08690f0e9",
+          "size": 21360,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 10-bit pal25_hevc_s3_501"
+        },
+        "Y20": {
+          "file": "libJit_s3_Y20.so",
+          "sha256": "eea8be3867e6ed5edc9f29fb7fb5d6be8b96b6907393b8f0dc864d44c40f1a7f",
+          "size": 21344,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 10-bit pal25_hevc_s3_501"
+        }
+      }
+    },
+    "zve1_202": {
+      "apply_steps": [
+        "Y19"
+      ],
+      "putback_steps": [
+        "Y20"
+      ],
+      "design": "pal25_hevc_zv_202",
+      "steps": {
+        "Y19": {
+          "file": "libJit_zv_Y19.so",
+          "sha256": "8af4bb49ffe57f1aa1e3596b340887b196248ea0822e99c2517ad46bc1ff7334",
+          "size": 21360,
+          "level": 19,
+          "summary": "Apply PAL 25p HEVC 10-bit pal25_hevc_zv_202"
+        },
+        "Y20": {
+          "file": "libJit_zv_Y20.so",
+          "sha256": "85339d7e935f3f88978f66be4ec48294ce66fec4351ad2ee109de18d28eeb728",
+          "size": 21344,
+          "level": 20,
+          "summary": "Put back PAL 25p HEVC 10-bit pal25_hevc_zv_202"
+        }
+      }
+    }
+  }
+}

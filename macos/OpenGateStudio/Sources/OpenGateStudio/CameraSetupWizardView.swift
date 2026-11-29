@@ -256,6 +256,13 @@ public struct CameraSetupWizardView: View {
                     detail: "Flipping the power switch or letting Power Save sleep trigger resets coprocessor RAM back to 16:9 while leaving encoder patches active (mixed_powerswitch). Keep Power Save Start Time = Off, and always pull the battery for >= 10 seconds to restore stock RAM."
                 )
 
+                StudioCallout(
+                    icon: "sdcard.fill",
+                    color: .orange,
+                    title: "Do Not Hot-Swap SD Cards While Active",
+                    detail: "Hot-swapping SD/CFexpress cards while Open-Gate is active can reset coprocessor sensor state (mixed CP/MP RAM). Keep cards inserted while armed; pull the battery >= 10s, swap cards powered off, and re-apply."
+                )
+
                 Divider()
 
                 Toggle(

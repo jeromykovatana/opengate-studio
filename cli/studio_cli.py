@@ -36,16 +36,31 @@ except ImportError:
 BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "a7c_203", "zve10_203")
 OPTIONAL_PACK_ORDER = (
     "mp4_3x2",
+    "hfr_fallback",
     "dfe_diag_guard",
     "movie_nr_off",
     "scinetone_gamma",
     "raster_2560",
     "hdmi32",
+    "hdmi32_pro",
+    "desqueeze_osd",
+    "anamorphic_17_18x",
     "high_bitrate",
+    "high_bitrate_30p",
     "xavc_si",
+    "v60_cardspeed",
+    "pal25_hevc",
+    "nr_off",
+    "burst_zv",
+    "shutter_angle",
+    "cine_ei",
+    "fhd60_3x2",
     "screen_3x2",
     "fx3_playback",
+    "zv_ftp_ram",
+    "wildcard_menu",
 )
+_HFR_CONFLICTS = frozenset({"mp4_3x2", "screen_3x2", "hdmi32", "fhd60_3x2"})
 DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / "opengate_studio_sessions"
 LIVE_PREFLIGHT_TTL_SECONDS = 900
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -373,6 +388,76 @@ def validate_live_preflight_for_apply(
     return True, latest_for_body, "ok"
 
 
+def validate_feature_preflights_for_apply(
+    session_dir: Path,
+    body_id: str,
+    kit_dir: Path,
+    manifest: dict[str, Any],
+    active_packs: list[str],
+    *,
+    now: float | None = None,
+) -> tuple[bool, str]:
+    """Require fresh read-only E18/A18 preflight sessions before live apply of cine_ei/shutter_angle."""
+    req_steps = readonly_preflights_for_packs(manifest, active_packs)
+    if not req_steps:
+        return True, "ok"
+
+    records = _load_sorted_sessions(session_dir)
+    want_manifest_sha = compute_kit_manifest_sha256(kit_dir)
+    dev_info = manifest.get("device_info")
+    want_dev_sha = dev_info.get("sha256") if isinstance(dev_info, dict) else None
+    cur_now = time.time() if now is None else float(now)
+
+    for ro_step in req_steps:
+        rec: dict[str, Any] | None = None
+        for _, _, cand in records:
+            cand_mode = _session_mode(cand)
+            if cand_mode == "mock":
+                return (
+                    False,
+                    f"{ro_step} read-only preflight invalidated by a newer mock run; run fresh {ro_step} preflight",
+                )
+            if cand.get("body_id") != body_id:
+                if cand_mode == "live_usb":
+                    return (
+                        False,
+                        f"{ro_step} read-only preflight invalidated by a newer live session for {cand.get('body_id')}",
+                    )
+                continue
+            if cand.get("kind") == "putback":
+                break
+            if cand.get("kind") == ro_step:
+                rec = cand
+                break
+
+        if rec is None:
+            return False, f"no live {ro_step} read-only preflight session found for selected pack"
+        sid = rec.get("session_id") or "<unknown>"
+        if rec.get("verified") is not True or rec.get("preflight_ok") is not True:
+            return False, f"latest {ro_step} preflight ({sid}) is not verified: {rec.get('verdict')}"
+        if rec.get("state") != "stock":
+            return False, f"latest {ro_step} preflight ({sid}) state is {rec.get('state')!r}, expected 'stock'"
+        if rec.get("pins_ok") is not True or rec.get("manifest_sha256") != want_manifest_sha:
+            return False, f"latest {ro_step} preflight ({sid}) kit pin/manifest mismatch; re-run {ro_step}"
+        cam_id = rec.get("camera_identity")
+        if not isinstance(cam_id, dict) or not want_dev_sha or cam_id.get("device_info_sha256") != want_dev_sha:
+            return False, f"latest {ro_step} preflight ({sid}) DeviceInfo.xml identity mismatch"
+        expires_at = rec.get("expires_at")
+        if not isinstance(expires_at, (int, float)) or isinstance(expires_at, bool) or cur_now > float(expires_at):
+            return False, f"latest {ro_step} preflight ({sid}) has expired; re-run {ro_step}"
+
+    return True, "ok"
+
+
+def readonly_preflights_for_packs(manifest: dict[str, Any], active_packs: list[str]) -> list[str]:
+    readonly = manifest.get("readonly", {})
+    checks: list[str] = []
+    for pack_name, ro_step in (("cine_ei", "E18"), ("shutter_angle", "A18")):
+        if pack_name in active_packs and ro_step in readonly and ro_step not in checks:
+            checks.append(ro_step)
+    return checks
+
+
 def resolve_fused_preset(
     manifest: dict[str, Any],
     kit_dir: Path,
@@ -405,6 +490,27 @@ def resolve_fused_preset(
     return None
 
 
+def _validate_pack_selection(
+    available: dict[str, Any],
+    selected: list[str],
+    *,
+    raw_requested: set[str] | None = None,
+) -> None:
+    """Enforce standalone and mutual-exclusivity rules across optional packs."""
+    for p in selected:
+        meta = available.get(p, {})
+        if meta.get("standalone") is True:
+            if len(selected) > 1 or (raw_requested is not None and "core_open_gate" in raw_requested):
+                raise ValueError(f"Pack {p!r} is standalone and cannot be combined with other packs")
+    for p in selected:
+        conflicts = set(available.get(p, {}).get("conflicts_with") or [])
+        if p == "hfr_fallback":
+            conflicts |= _HFR_CONFLICTS
+        overlap = [other for other in selected if other != p and other in conflicts]
+        if overlap:
+            raise ValueError(f"Pack {p!r} conflicts with {', '.join(overlap)}")
+
+
 def resolve_pack_plan(
     manifest: dict[str, Any],
     action: str,
@@ -415,17 +521,23 @@ def resolve_pack_plan(
     packs = manifest.get("packs", {})
     if action == "apply":
         selected = _parse_packs(packs_arg, packs)
+        if "fhd60_3x2" in selected:
+            return list(packs["fhd60_3x2"]["apply_steps"]), ["fhd60_3x2"]
+
         steps_run: list[str] = list(packs["core_open_gate"]["apply_steps"])
         active_packs = ["core_open_gate"]
 
-        if "mp4_3x2" in packs:
+        if "hfr_fallback" in selected and "hfr_fallback" in packs:
+            steps_run.extend(packs["hfr_fallback"]["apply_steps"])
+            active_packs.append("hfr_fallback")
+        elif "mp4_3x2" in packs:
             if "mp4_3x2" in selected:
                 steps_run.extend(packs["mp4_3x2"]["apply_steps"])
                 active_packs.append("mp4_3x2")
             else:
                 steps_run.extend(packs["mp4_3x2"]["fallback_apply_steps"])
 
-        for p in (x for x in OPTIONAL_PACK_ORDER if x != "mp4_3x2"):
+        for p in (x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2")):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["apply_steps"])
                 active_packs.append(p)
@@ -436,15 +548,30 @@ def resolve_pack_plan(
             selected = _parse_packs(packs_arg, packs)
         else:
             saved = saved_active_packs or []
-            selected = [p for p in saved if p != "core_open_gate" and p in packs] or [
-                p for p in OPTIONAL_PACK_ORDER if p in packs
-            ]
+            saved_opt = [p for p in saved if p != "core_open_gate" and p in packs]
+            if saved_opt:
+                selected = list(dict.fromkeys(saved_opt))
+                _validate_pack_selection(packs, selected)
+            elif "core_open_gate" in saved:
+                selected = []
+            else:
+                selected = [
+                    p
+                    for p in OPTIONAL_PACK_ORDER
+                    if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei")
+                ]
+
+        if "fhd60_3x2" in selected:
+            return list(packs["fhd60_3x2"]["putback_steps"]), []
+
         steps_run = []
-        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x != "mp4_3x2"]):
+        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2")]):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["putback_steps"])
 
-        if "mp4_3x2" in packs:
+        if "hfr_fallback" in selected and "hfr_fallback" in packs:
+            steps_run.extend(packs["hfr_fallback"]["putback_steps"])
+        elif "mp4_3x2" in packs:
             if "mp4_3x2" in selected:
                 steps_run.extend(packs["mp4_3x2"]["putback_steps"])
             else:
@@ -465,7 +592,14 @@ def _require_offline_mode(live_usb: bool) -> dict[str, Any] | None:
     return None
 
 
-def cmd_preflight(body_id: str, mock_state: str | None, session_dir: Path, live_usb: bool) -> tuple[int, dict[str, Any]]:
+def cmd_preflight(
+    body_id: str,
+    mock_state: str | None,
+    session_dir: Path,
+    live_usb: bool,
+    step: str = "check",
+    dry_run: bool = False,
+) -> tuple[int, dict[str, Any]]:
     usb_err = _require_offline_mode(live_usb)
     if usb_err:
         return 1, usb_err
@@ -475,13 +609,36 @@ def cmd_preflight(body_id: str, mock_state: str | None, session_dir: Path, live_
         return 1, {"ok": False, "ready": False, "state": "not_ready", "verdict": f"VERDICT NOT READY (unknown body {body_id})"}
 
     kit_dir, man = manifests[body_id]
+    readonly_map = man.get("readonly", {})
+    if step not in readonly_map:
+        return 1, {
+            "ok": False,
+            "body_id": body_id,
+            "step": step,
+            "ready": False,
+            "state": "not_ready",
+            "verdict": f"VERDICT NOT READY (read-only step {step!r} not supported for {body_id})",
+        }
+
     manifest_sha = compute_kit_manifest_sha256(kit_dir)
     pin_res = verify_body_pins(kit_dir, man)
     if not pin_res["ok"]:
+        if dry_run:
+            return 1, {
+                "ok": False,
+                "dry_run": True,
+                "body_id": body_id,
+                "step": step,
+                "ready": False,
+                "state": "not_ready",
+                "verdict": "VERDICT NOT READY (pin verification failed)",
+                "mismatches": pin_res["mismatches"],
+            }
         sid = _write_session(session_dir, {
-            "kind": "preflight",
+            "kind": "preflight" if step == "check" else step,
             "mode": "mock",
             "body_id": body_id,
+            "step": step,
             "ready": False,
             "verified": False,
             "state": "not_ready",
@@ -492,6 +649,7 @@ def cmd_preflight(body_id: str, mock_state: str | None, session_dir: Path, live_
         return 1, {
             "ok": False,
             "body_id": body_id,
+            "step": step,
             "ready": False,
             "state": "not_ready",
             "verdict": "VERDICT NOT READY (pin verification failed)",
@@ -499,9 +657,60 @@ def cmd_preflight(body_id: str, mock_state: str | None, session_dir: Path, live_
             "mismatches": pin_res["mismatches"],
         }
 
+    if dry_run:
+        entry = readonly_map[step]
+        is_main = step == "check"
+        return 0, {
+            "ok": True,
+            "dry_run": True,
+            "body_id": body_id,
+            "step": step,
+            "readonly": True,
+            "file": entry["file"],
+            "sha256": entry["sha256"],
+            "ready": is_main,
+            "preflight_ok": True,
+            "state": "stock",
+            "verdict": f"DRY RUN READY ({step} read-only verification)",
+        }
+
     eff_state = mock_state if mock_state is not None else _read_mock_state(session_dir, body_id).get("state", "stock")
-    if mock_state is not None:
+    if mock_state is not None and step == "check":
         _write_mock_state(session_dir, body_id, eff_state, [])
+
+    if step in ("E18", "A18"):
+        if eff_state == "stock":
+            pre_ok, out_state, verdict = True, "stock", f"VERDICT READY ({step} stock)"
+        elif eff_state == "applied":
+            pre_ok, out_state, verdict = True, "applied", f"VERDICT READY ({step} applied)"
+        else:
+            pre_ok, out_state, verdict = False, "not_ready", f"VERDICT NOT READY ({step} unexpected RAM state)"
+
+        sid = _write_session(session_dir, {
+            "kind": step,
+            "mode": "mock",
+            "body_id": body_id,
+            "step": step,
+            "readonly": True,
+            "ready": False,
+            "preflight_ok": pre_ok,
+            "verified": bool(pre_ok),
+            "state": out_state,
+            "verdict": verdict,
+            "manifest_sha256": manifest_sha,
+            "pins_ok": True,
+        })
+        return 0, {
+            "ok": True,
+            "body_id": body_id,
+            "step": step,
+            "readonly": True,
+            "ready": False,
+            "preflight_ok": pre_ok,
+            "state": out_state,
+            "verdict": verdict,
+            "session_id": sid,
+        }
 
     if eff_state == "stock":
         ready, out_state, verdict = True, "stock", "VERDICT READY (stock preflight)"
@@ -538,14 +747,22 @@ def _parse_packs(packs_arg: str | None, available: dict[str, Any]) -> list[str]:
             for p in OPTIONAL_PACK_ORDER
             if p in available and available[p].get("default_enabled", True) is not False
         ]
-    requested = [p.strip() for p in packs_arg.split(",") if p.strip()]
+    requested = list(dict.fromkeys(p.strip() for p in packs_arg.split(",") if p.strip()))
     unknown = [p for p in requested if p != "core_open_gate" and p not in available]
     if unknown:
         raise ValueError(f"Unknown pack(s): {', '.join(unknown)}")
-    return [p for p in requested if p != "core_open_gate"]
+    selected = [p for p in requested if p != "core_open_gate"]
+    _validate_pack_selection(available, selected, raw_requested=set(requested))
+    return selected
 
 
-def cmd_apply(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: bool) -> tuple[int, dict[str, Any]]:
+def cmd_apply(
+    body_id: str,
+    packs_arg: str | None,
+    session_dir: Path,
+    live_usb: bool,
+    dry_run: bool = False,
+) -> tuple[int, dict[str, Any]]:
     usb_err = _require_offline_mode(live_usb)
     if usb_err:
         return 1, usb_err
@@ -559,11 +776,6 @@ def cmd_apply(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: 
     if not pin_res["ok"]:
         return 1, {"ok": False, "error": "Pin verification failed", "mismatches": pin_res["mismatches"]}
 
-    last = _latest_preflight_session(session_dir, body_id, mode_filter="mock")
-    if last is None or last.get("ready") is not True:
-        reason = "no preflight session found" if last is None else f"last preflight session ({last.get('session_id')}) is not ready: {last.get('verdict')}"
-        return 1, {"ok": False, "error": f"Refusing apply: {reason}"}
-
     try:
         steps_run, active_packs = resolve_pack_plan(man, "apply", packs_arg)
     except ValueError as err:
@@ -574,6 +786,23 @@ def cmd_apply(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: 
     missing = [s for s in steps_run if s not in steps_map]
     if missing:
         return 1, {"ok": False, "error": f"Steps missing from manifest: {missing}"}
+
+    ro_preflights = readonly_preflights_for_packs(man, active_packs)
+    last = _latest_preflight_session(session_dir, body_id, mode_filter="mock")
+    if dry_run:
+        return 0, {
+            "ok": True,
+            "dry_run": True,
+            "body_id": body_id,
+            "steps_run": steps_run,
+            "active_packs": active_packs,
+            "readonly_preflights": ro_preflights,
+            "preflight_satisfied": bool(last is not None and last.get("ready") is True),
+        }
+
+    if last is None or last.get("ready") is not True:
+        reason = "no preflight session found" if last is None else f"last preflight session ({last.get('session_id')}) is not ready: {last.get('verdict')}"
+        return 1, {"ok": False, "error": f"Refusing apply: {reason}"}
 
     _write_mock_state(session_dir, body_id, "applied", active_packs)
     closing_verdict = "VERDICT READY (open gate applied)"
@@ -587,6 +816,7 @@ def cmd_apply(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: 
         "verdict": closing_verdict,
         "active_packs": active_packs,
         "steps_run": steps_run,
+        "readonly_preflights": ro_preflights,
         "manifest_sha256": compute_kit_manifest_sha256(kit_dir),
         "pins_ok": True,
     })
@@ -597,10 +827,17 @@ def cmd_apply(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: 
         "steps_run": steps_run,
         "closing_dump_verdict": closing_verdict,
         "active_packs": active_packs,
+        "readonly_preflights": ro_preflights,
     }
 
 
-def cmd_putback(body_id: str, packs_arg: str | None, session_dir: Path, live_usb: bool) -> tuple[int, dict[str, Any]]:
+def cmd_putback(
+    body_id: str,
+    packs_arg: str | None,
+    session_dir: Path,
+    live_usb: bool,
+    dry_run: bool = False,
+) -> tuple[int, dict[str, Any]]:
     usb_err = _require_offline_mode(live_usb)
     if usb_err:
         return 1, usb_err
@@ -624,6 +861,15 @@ def cmd_putback(body_id: str, packs_arg: str | None, session_dir: Path, live_usb
     missing = [s for s in steps_run if s not in steps_map]
     if missing:
         return 1, {"ok": False, "error": f"Steps missing from manifest: {missing}"}
+
+    if dry_run:
+        return 0, {
+            "ok": True,
+            "dry_run": True,
+            "body_id": body_id,
+            "steps_run": steps_run,
+            "state": "stock",
+        }
 
     _write_mock_state(session_dir, body_id, "stock", [])
     _write_session(session_dir, {
@@ -655,11 +901,21 @@ def _resolve_putback_target_packs(
 ) -> list[str]:
     packs = man.get("packs", {})
     if packs_arg is not None:
-        return ["core_open_gate", *_parse_packs(packs_arg, packs)]
+        selected = _parse_packs(packs_arg, packs)
+        if "fhd60_3x2" in selected:
+            return ["fhd60_3x2"]
+        return ["core_open_gate", *selected]
     saved = saved_active_packs or []
     if saved:
         return list(saved)
-    return ["core_open_gate", *[p for p in OPTIONAL_PACK_ORDER if p in packs]]
+    return [
+        "core_open_gate",
+        *[
+            p
+            for p in OPTIONAL_PACK_ORDER
+            if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei")
+        ],
+    ]
 
 
 def cmd_express_apply(
@@ -1031,6 +1287,8 @@ def cmd_prepare_live_command(
         return 1, {"ok": False, "error": f"Unknown body {body_id!r}"}
 
     _, man = manifests[body_id]
+    if action in ("cineprobe", "E18", "A18") and action not in man.get("readonly", {}):
+        return 1, {"ok": False, "error": f"Read-only step {action!r} is not supported for {body_id}"}
     if packs_arg is not None:
         try:
             _parse_packs(packs_arg, man.get("packs", {}))
@@ -1234,9 +1492,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p_pre = sub.add_parser("preflight", help="Run read-only preflight gate (mock by default)")
     p_pre.add_argument("--body", required=True)
+    p_pre.add_argument("--step", default="check", help="Read-only check step (check, E18, A18)")
     p_pre.add_argument("--mock-camera", action="store_true")
     p_pre.add_argument("--mock-state", choices=("stock", "applied", "mixed_powerswitch"), default=None)
     p_pre.add_argument("--session-dir", type=Path, default=DEFAULT_SESSION_DIR)
+    p_pre.add_argument("--dry-run", action="store_true")
     p_pre.add_argument("--live-usb", action="store_true")
     p_pre.add_argument("--json", action="store_true")
 
@@ -1245,6 +1505,7 @@ def main(argv: list[str] | None = None) -> int:
     p_app.add_argument("--packs", default=None, help="Comma-separated packs (e.g. mp4_3x2,screen_3x2,hdmi32)")
     p_app.add_argument("--mock-camera", action="store_true")
     p_app.add_argument("--session-dir", type=Path, default=DEFAULT_SESSION_DIR)
+    p_app.add_argument("--dry-run", action="store_true")
     p_app.add_argument("--live-usb", action="store_true")
     p_app.add_argument("--json", action="store_true")
 
@@ -1253,6 +1514,7 @@ def main(argv: list[str] | None = None) -> int:
     p_put.add_argument("--packs", default=None)
     p_put.add_argument("--mock-camera", action="store_true")
     p_put.add_argument("--session-dir", type=Path, default=DEFAULT_SESSION_DIR)
+    p_put.add_argument("--dry-run", action="store_true")
     p_put.add_argument("--live-usb", action="store_true")
     p_put.add_argument("--json", action="store_true")
 
@@ -1284,7 +1546,7 @@ def main(argv: list[str] | None = None) -> int:
     p_latest.add_argument("--json", action="store_true")
 
     p_prep = sub.add_parser("prepare-live-command", help="Write executable Terminal .command wrapper without touching USB")
-    p_prep.add_argument("--action", required=True, choices=("preflight", "dump", "apply", "putback", "express-apply", "express-putback"))
+    p_prep.add_argument("--action", required=True, choices=("preflight", "dump", "cineprobe", "E18", "A18", "apply", "putback", "express-apply", "express-putback"))
     p_prep.add_argument("--body", required=True)
     p_prep.add_argument("--packs", default=None)
     p_prep.add_argument("--session-dir", type=Path, default=DEFAULT_SESSION_DIR)
@@ -1381,11 +1643,11 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "verify-pins":
         rc, payload = cmd_verify_pins(args.body)
     elif args.cmd == "preflight":
-        rc, payload = cmd_preflight(args.body, args.mock_state, args.session_dir, args.live_usb)
+        rc, payload = cmd_preflight(args.body, args.mock_state, args.session_dir, args.live_usb, step=args.step, dry_run=args.dry_run)
     elif args.cmd == "apply":
-        rc, payload = cmd_apply(args.body, args.packs, args.session_dir, args.live_usb)
+        rc, payload = cmd_apply(args.body, args.packs, args.session_dir, args.live_usb, dry_run=args.dry_run)
     elif args.cmd == "putback":
-        rc, payload = cmd_putback(args.body, args.packs, args.session_dir, args.live_usb)
+        rc, payload = cmd_putback(args.body, args.packs, args.session_dir, args.live_usb, dry_run=args.dry_run)
     elif args.cmd == "express-apply":
         rc, payload = cmd_express_apply(args.body, args.packs, args.mock_state, args.session_dir, args.live_usb)
     elif args.cmd == "express-putback":

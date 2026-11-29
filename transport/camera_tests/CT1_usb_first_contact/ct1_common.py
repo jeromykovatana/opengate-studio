@@ -26,6 +26,8 @@ REPO = MAP_ROOT.parent                        # .../opengate-studio
 CAMERA_RE = MAP_ROOT / "third_party"
 PMCA_ROOT = CAMERA_RE / "sony-pmca-re"
 PMCA_COMMIT = "a82f5baaa8e9c3d9f28f94699e860fb2e48cc8e0"
+PINNED_JSON_SHA256 = "50a829c8faf3a1846bec8d766efb1c318c2e4b41c0e5ffd18d43e6302e1ca665"
+VOLUMES_ROOT = Path("/Volumes")
 BK4_DIR = CAMERA_RE / "a7iv" / "sony-a7iv-feature-research" / "scripts"
 PRIVATE_ROOT = Path(os.environ.get("OPENGATE_CAMERA_PRIVATE") or (REPO / "sessions" / "camera_private"))
 PREDICTIONS = HERE / "predictions.json"
@@ -54,18 +56,30 @@ def sha256(data):
 # --------------------------------------------------------------------------
 
 def check_pmca():
-    """Return the pinned PMCA-RE commit after confirming the vendored files are the published ones, unmodified (PINNED.json)."""
-    pinned = json.loads((PMCA_ROOT / "PINNED.json").read_text(encoding="utf-8"))
+    """Return the pinned PMCA-RE commit after confirming PINNED.json and every vendored file are unmodified."""
+    pinned_path = PMCA_ROOT / "PINNED.json"
+    if not pinned_path.is_file() or sha256(pinned_path.read_bytes()) != PINNED_JSON_SHA256:
+        raise StopTest("PMCA-RE PINNED.json is missing or modified")
+    pinned = json.loads(pinned_path.read_text(encoding="utf-8"))
     if pinned["commit"] != PMCA_COMMIT:
         raise StopTest("vendored PMCA-RE is %s, expected %s" % (pinned["commit"], PMCA_COMMIT))
     for rel, want in pinned["files"].items():
         path = PMCA_ROOT / rel
         if not path.is_file() or sha256(path.read_bytes()) != want:
             raise StopTest("PMCA-RE file %s is missing or modified" % rel)
-    extra = sorted(p.relative_to(PMCA_ROOT).as_posix() for p in (PMCA_ROOT / "pmca").rglob("*.py")
-                   if p.relative_to(PMCA_ROOT).as_posix() not in pinned["files"])
+    extra = []
+    for p in PMCA_ROOT.rglob("*"):
+        if p.is_dir() and not p.is_symlink():
+            continue
+        rel = p.relative_to(PMCA_ROOT).as_posix()
+        if rel in ("PINNED.json", "LICENSE.txt"):
+            continue
+        if p.parent.name == "__pycache__" and p.suffix == ".pyc" and not p.is_symlink():
+            continue
+        if rel not in pinned["files"]:
+            extra.append(rel)
     if extra:
-        raise StopTest("PMCA-RE folder has files that are not pinned: %s" % ", ".join(extra))
+        raise StopTest("PMCA-RE folder has files that are not pinned: %s" % ", ".join(sorted(extra)))
     return PMCA_COMMIT
 
 
@@ -104,14 +118,16 @@ def use_bk4():
 # --------------------------------------------------------------------------
 
 class Session:
-    def __init__(self, stage, write=True, root=None, test="CT1"):
+    def __init__(self, stage, write=True, root=None, test="CT1", raise_on_stop=False):
         self.stage = stage
         self.test = test
         self.write = write
+        self.raise_on_stop = bool(raise_on_stop)
         self.t0 = time.monotonic()
         self.events = []
         self.files = {}
         self.results = {}
+        self.status = None
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.started_utc = stamp
         self.dir = None
@@ -142,6 +158,7 @@ class Session:
         return self.save_bytes(name, (json.dumps(obj, indent=1) + "\n").encode("utf-8"))
 
     def finish(self, status, error=None):
+        self.status = status
         manifest = {
             "test": self.test,
             "stage": self.stage,
@@ -172,6 +189,8 @@ class Session:
             return False
         status = "stopped" if isinstance(exc, StopTest) else "failed"
         self.finish(status, "%s: %s" % (exc_type.__name__, exc))
+        if self.raise_on_stop:
+            return False
         return isinstance(exc, StopTest)        # a stop rule is a clean end, not a crash
 
 
@@ -240,12 +259,43 @@ def _walk(node):
         yield from _walk(child)
 
 
+def _mask_pnp_rows(rows):
+    masked = []
+    for r in rows:
+        if "error" in r:
+            masked.append(dict(r))
+        else:
+            row = dict(r)
+            if row.get("instance_id"):
+                row["instance_id"] = mask_instance_id(row["instance_id"])
+            masked.append(row)
+    return masked
+
+
+def _sony_mount_volumes():
+    """Return mounted volume paths under VOLUMES_ROOT containing PRIVATE/M4ROOT."""
+    if not VOLUMES_ROOT.is_dir():
+        return []
+    vols = []
+    try:
+        entries = sorted(VOLUMES_ROOT.iterdir())
+    except OSError:
+        return []
+    for vol in entries:
+        try:
+            if vol.is_dir() and (vol / "PRIVATE" / "M4ROOT").is_dir():
+                vols.append(vol)
+        except OSError:
+            continue
+    return vols
+
+
 def unmount_sony_disks(session):
     """macOS: unmount the camera's memory card before its mass-storage driver is taken away, so nothing the Mac was
     writing to the card is cut off. Unmount only: the card is not ejected and nothing is written to it. Stops when
     the camera can't be found in the I/O Registry: its card might still be mounted."""
     rows = ioreg_sony_devices()
-    session.log("pnp", label="before the unmount", devices=rows)
+    session.log("pnp", label="before the unmount", devices=_mask_pnp_rows(rows))
     if not rows or any("error" in r for r in rows):
         raise StopTest("the camera was not found in the macOS I/O Registry, so its memory card could not be unmounted "
                        "(%s). Nothing was sent" % (rows[0]["error"] if rows else "no Sony USB device listed"))
@@ -254,6 +304,19 @@ def unmount_sony_disks(session):
             r = subprocess.run(["diskutil", "unmountDisk", "/dev/" + disk], capture_output=True, text=True, timeout=60)
             text = (r.stdout + r.stderr).strip()
             session.log("unmount", disk=disk, code=r.returncode, out=text)
+            if r.returncode != 0 and sys.platform == "darwin":
+                vols = _sony_mount_volumes()
+                if vols and os.geteuid() == 0:
+                    for vol in vols:
+                        mr = subprocess.run(["mdutil", "-i", "off", str(vol)],
+                                            capture_output=True, text=True, timeout=60)
+                        session.log("mdutil_off", volume=str(vol), code=mr.returncode,
+                                    out=(mr.stdout + mr.stderr).strip())
+                    time.sleep(2)
+                    r = subprocess.run(["diskutil", "unmountDisk", "/dev/" + disk],
+                                       capture_output=True, text=True, timeout=60)
+                    text = (r.stdout + r.stderr).strip()
+                    session.log("unmount", disk=disk, code=r.returncode, out=text, retry=True)
             if r.returncode != 0:
                 raise StopTest("macOS could not unmount the camera's memory card (%s: %s). Close any app showing it "
                                "(Finder, Photos, Image Capture) and run again" % (disk, text))
@@ -261,7 +324,7 @@ def unmount_sony_disks(session):
 
 
 def print_pnp(session, label):
-    rows = pnp_sony_devices()
+    rows = _mask_pnp_rows(pnp_sony_devices())
     session.log("pnp", label=label, devices=rows)
     print("Sony USB devices %s shows (%s):" % (OS_NAME, label))
     for r in rows:
@@ -269,7 +332,7 @@ def print_pnp(session, label):
             print("  (listing failed: %s)" % r["error"])
         else:
             print("  %-34s class=%-10s driver=%-12s %s" % (
-                mask_instance_id(r["instance_id"] or ""), r["class"], r["service"], r["name"]))
+                r.get("instance_id") or "", r["class"], r["service"], r["name"]))
     if not rows:
         print("  none")
     return rows
@@ -442,6 +505,8 @@ class GuardedDriver:
         self._inner = inner
         self._session = session
         self._label = label
+        self.stop_senser_sent = None
+        self.stop_senser_error = None
 
     def getId(self):
         return self._inner.getId()
@@ -483,9 +548,43 @@ class GuardedDriver:
             self._inner.vendorRequestOut(request, value, index, data)
         except NotImplementedError as exc:
             if name == "STOP_SENSER":
+                self.stop_senser_sent = False
+                self.stop_senser_error = "%s: %s" % (type(exc).__name__, exc)
                 self._session.log("senser_stop_unsupported", dev=self._label, error=str(exc))
                 return
             raise StopTest(WINDOWS_SENSER_DRIVER_HELP) from exc
+        except Exception as exc:
+            if name == "STOP_SENSER":
+                self.stop_senser_sent = False
+                self.stop_senser_error = "%s: %s" % (type(exc).__name__, exc)
+                self._session.log("usb_vendor_out_failed", dev=self._label, name=name,
+                                  error=self.stop_senser_error)
+            raise
+        if name == "STOP_SENSER":
+            self.stop_senser_sent = True
+            self.stop_senser_error = None
+
+
+def send_stop_request(session, auth, driver=None):
+    """Send STOP_SENSER via auth.stop() and report accurately whether the USB write succeeded."""
+    stop_exc = None
+    try:
+        auth.stop()
+    except Exception as exc:
+        stop_exc = exc
+    sent = stop_exc is None and getattr(driver, "stop_senser_sent", None) is not False
+    session.results["stop_request_sent"] = sent
+    if sent:
+        session.say("Stop request sent")
+        return True
+    err = (
+        ("%s: %s" % (type(stop_exc).__name__, stop_exc))
+        if stop_exc is not None
+        else (getattr(driver, "stop_senser_error", None) or "USB control transfer failed")
+    )
+    session.log("stop_request_failed", error=err)
+    session.say("Stop request failed (%s)" % err)
+    return False
 
 
 # --------------------------------------------------------------------------

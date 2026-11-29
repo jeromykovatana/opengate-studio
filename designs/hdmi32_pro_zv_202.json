@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "design": "hdmi32_pro_zv_202",
+  "build": "zve1_202",
+  "version_txt": "32000_08.2025101101",
+  "camera": "ZV-E1, firmware 2.02",
+  "title": "HDMI Cinema OSD 3:2 (HDMI Info. Display = On + Cinema OSD rect preservation, volatile cp RAM)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "compatible_with": [
+    "ogsq_zv_v2",
+    "hdmi32_zv_202",
+    "outsz2560_zv_v1",
+    "desqueeze_af_zv_202",
+    "anamorphic_17_18x_zv_202"
+  ],
+  "artifact_sha256": {
+    "cp_image": "8e1ee4c48ee1c94c9edd6fe71f6633b7ba689d71ca4998feb1a421bf7b49de2a"
+  },
+  "cave_range": [
+    "0xc44390",
+    "0xc44478"
+  ],
+  "patches": [
+    {
+      "id": "P16-cave",
+      "binary": "cp_image",
+      "file_off": "0xb3c390",
+      "ram_address": "0xc44390",
+      "length": 232,
+      "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "8188c28831b32ab34b0002eb420c634520d012d84af6ab2ccaf6aa2ca3fb0cc35b0823f00103b2eb030c428802eb5c0222f001024280c38070475fea5c0323f00303b1eb030c018801eb5c0121f0010101808380704700b545f6da60c0f21f000078002802d100f02ff800bd012000bd0fb5fff7f0ff78b150468af671f6012806d017a8fff7bcffbde80f40b1f5869ebde80f40b1f56f9ebde80f40bdf84000b1f5229e0eb50c9902290ad120468af657f6012805d0fff7ceff10b114a8fff79fffbdf854000ebd47f2d000c0f21d100088c0f30c00b0f50c6f18bfb0f5026f0cbf012000207047",
+      "code": true,
+      "note": "hdmi32_pro Thumb-2 HDMI Cinema OSD 3:2 cave (232 B)"
+    },
+    {
+      "id": "P16-osd-area",
+      "binary": "cp_image",
+      "file_off": "0xee074",
+      "ram_address": "0x1f6074",
+      "length": 4,
+      "old": "bdf84000",
+      "new": "4ef2c499",
+      "code": true,
+      "note": "VDF HDMI Cinema OSD + Info Display 3:2 rect (bypass 9/16 squeeze)"
+    },
+    {
+      "id": "P16-osd-c17",
+      "binary": "cp_image",
+      "file_off": "0x5b26bc",
+      "ram_address": "0x6ba6bc",
+      "length": 4,
+      "old": "bdf84400",
+      "new": "89f1baf6",
+      "code": true,
+      "note": "VDF chunk 0x17 HDMI OSD layout 3:2 pillarbox preservation"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0xb3c380",
+      "ram_address": "0xc44380",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xb3c478",
+      "ram_address": "0xc44478",
+      "length": 16,
+      "bytes": "00000000000000000000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xee064",
+      "ram_address": "0x1f6064",
+      "length": 16,
+      "bytes": "001546f00201d8f037f7b9f1040f5bd1"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0xee078",
+      "ram_address": "0x1f6078",
+      "length": 16,
+      "bytes": "002857d10baa5146c4f08ff301283ed1"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x5b26ac",
+      "ram_address": "0x6ba6ac",
+      "length": 16,
+      "bytes": "414614f036fcbdf840100844adf84000"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x5b26c0",
+      "ram_address": "0x6ba6c0",
+      "length": 16,
+      "bytes": "4ff6fc71013008404ff6fe71adf84400"
+    }
+  ]
+}

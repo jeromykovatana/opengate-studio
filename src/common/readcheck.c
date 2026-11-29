@@ -284,6 +284,7 @@ static void copy_file(const char *path, u64 cap)
         if (want > cap - got) want = cap - got;
         if (!want) { puts_("\n!! truncated at "); putnum((i64)cap); puts_(" bytes\n"); break; }
         i64 r = sys_read((int)fd, buf, want);
+        if (r == -21 && got == 0) { puts_("(directory skipped)"); break; }
         if (r < 0) { puts_("\n!! read failed "); putnum(r); puts_("\n"); break; }
         if (r == 0) break;
         put(buf, (u64)r); got += (u64)r;
@@ -320,7 +321,7 @@ static void copy_dir(const char *path, u64 cap_each)
             if (d->reclen == 0) { o = r; break; }
             const char *n = d->name;
             int dot = n[0] == '.' && (n[1] == 0 || (n[1] == '.' && n[2] == 0));
-            if (!dot && count < DIR_ENTRIES_CAP && slen(n) < 64) {
+            if (!dot && d->type != 4 && count < DIR_ENTRIES_CAP && slen(n) < 64) {
                 u64 k = 0; for (; n[k]; k++) names[count][k] = n[k];
                 names[count][k] = 0; count++;
             }
@@ -657,6 +658,9 @@ static u8 *l5_buf;
 #ifdef MULTI_REC
 static struct cp_site l5_recs[N_RECS];     /* the sites after the table's, filled in once the records have been found */
 static u32 l5_variant;                     /* the timing variant all records hold (index into rec_stock / rec_new) */
+static int l5_relaxed;                     /* 1 when invariant geometry matched and runtime timing used relaxed fallback */
+static u8 l5_rec_stock[N_RECS][REC_BYTES];
+static u8 l5_rec_new[N_RECS][REC_BYTES];
 static const struct cp_site *site_at(u64 i) { return i < N_TABLE ? &cp_sites[i] : &l5_recs[i - N_TABLE]; }
 #else
 static struct cp_site l5_rec;              /* the 14th site, filled in once the record has been found */
@@ -723,6 +727,7 @@ static int find_record(void)
         if (l5_recs[r].address + REC > CP_HI) return 1;
     }
     u32 fits = 0, which = 0;
+    l5_relaxed = 0;
     for (u32 v = 0; v < REC_VARIANTS; v++) {
         int all = 1;
         for (u32 r = 0; r < N_RECS && all; r++) {
@@ -731,9 +736,81 @@ static int find_record(void)
         }
         if (all) { fits++; which = v; }
     }
-    if (fits != 1) return 2;
-    l5_variant = which;
-    for (u32 r = 0; r < N_RECS; r++) { l5_recs[r].stock = rec_stock[r][which]; l5_recs[r].changed = rec_new[r][which]; }
+    if (fits == 1) {
+        l5_variant = which;
+        for (u32 r = 0; r < N_RECS; r++) { l5_recs[r].stock = rec_stock[r][which]; l5_recs[r].changed = rec_new[r][which]; }
+        return 0;
+    }
+    if (fits > 1) return 2;
+
+    /* Relaxed runtime timing fallback: every NTSC/PAL-invariant geometry/ratio offset must match 100% (stock or target),
+       and one variant must uniquely best-match the live runtime timing bytes. */
+    static u8 live[N_RECS][REC_BYTES];
+    static u8 rec_inv_stock[N_RECS];
+    static u8 rec_is_inv[N_RECS][REC_BYTES];
+    for (u32 r = 0; r < N_RECS; r++) {
+        if (site_read(&l5_recs[r])) return 1;
+        const u8 *at = l5_buf + (l5_recs[r].address - line_base(&l5_recs[r]));
+        int inv_stock_ok = 1, inv_new_ok = 1;
+        for (u32 k = 0; k < REC_BYTES; k++) {
+            u8 b = at[rec_offs[k]];
+            live[r][k] = b;
+            int inv_s = 1, inv_n = 1;
+            for (u32 v = 1; v < REC_VARIANTS; v++) {
+                if (rec_stock[r][v][k] != rec_stock[r][0][k]) inv_s = 0;
+                if (rec_new[r][v][k] != rec_new[r][0][k]) inv_n = 0;
+            }
+            rec_is_inv[r][k] = (u8)(inv_s && inv_n);
+            if (rec_is_inv[r][k]) {
+                if (b != rec_stock[r][0][k]) inv_stock_ok = 0;
+                if (b != rec_new[r][0][k]) inv_new_ok = 0;
+            }
+        }
+        if (!inv_stock_ok && !inv_new_ok) return 2;
+        rec_inv_stock[r] = (u8)inv_stock_ok;
+    }
+    u32 best_v = 0, best_score = 0, best_var_hits = 0, best_count = 0;
+    for (u32 v = 0; v < REC_VARIANTS; v++) {
+        u32 score = 0, var_hits = 0;
+        for (u32 r = 0; r < N_RECS; r++) {
+            for (u32 k = 0; k < REC_BYTES; k++) {
+                u8 b = live[r][k];
+                if (b == rec_stock[r][v][k] || b == rec_new[r][v][k]) {
+                    score++;
+                    if (!rec_is_inv[r][k]) var_hits++;
+                }
+            }
+        }
+        if (score > best_score) {
+            best_score = score; best_var_hits = var_hits; best_v = v; best_count = 1;
+        } else if (score == best_score) {
+            best_count++;
+        }
+    }
+    if (best_count != 1 || best_var_hits == 0) return 2;
+    l5_variant = best_v;
+    l5_relaxed = 1;
+    for (u32 r = 0; r < N_RECS; r++) {
+        for (u32 k = 0; k < REC_BYTES; k++) {
+            u8 b = live[r][k];
+            u8 sv = rec_stock[r][best_v][k], nv = rec_new[r][best_v][k];
+            if (rec_is_inv[r][k] || b == sv || b == nv) {
+                l5_rec_stock[r][k] = sv;
+                l5_rec_new[r][k] = nv;
+            } else if (sv == nv) {
+                l5_rec_stock[r][k] = b;
+                l5_rec_new[r][k] = b;
+            } else if (rec_inv_stock[r]) {
+                l5_rec_stock[r][k] = b;
+                l5_rec_new[r][k] = nv;
+            } else {
+                l5_rec_stock[r][k] = sv;
+                l5_rec_new[r][k] = b;
+            }
+        }
+        l5_recs[r].stock = l5_rec_stock[r];
+        l5_recs[r].changed = l5_rec_new[r];
+    }
     return 0;
 }
 #else
@@ -792,6 +869,7 @@ static void level5(void)
     if (found == 2) { puts_("!! the stored records hold neither timing variant (" REC_VARIANTS_TEXT ") throughout; nothing is written\n"); goto out; }
     for (u32 r = 0; r < N_RECS; r++) { say_site("stored record", &l5_recs[r]); puts_("mode "); puts_(rec_mode_text[r]); puts_("\n"); }
     puts_("the stored records are the "); puts_(rec_variant_name[l5_variant]); puts_(" variant; "); putnum(REC_BYTES); puts_(" bytes of each are a site\n");
+    if (l5_relaxed) puts_("note: stored records matched invariant geometry + runtime timing fallback\n");
 #else
     if (find_record()) { puts_("!! the stored record was not found where the pointers lead; nothing is written\n"); goto out; }
     say_site("stored record of mode " MODE_TEXT " at", &l5_rec); puts_(REC_BYTES_TEXT " of its bytes are a site\n");
@@ -807,6 +885,7 @@ static void level5(void)
         else { puts_("!! holds neither the stock nor the new bytes; nothing is written\n"); goto out; }
     }
     if (!todo) { puts_("NOTHING TO DO: every site already holds the target bytes\n"); goto out; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); goto out; }
 
     puts_("pass 2: write, and read each site back\n");
     int failed = 0;
@@ -815,6 +894,7 @@ static void level5(void)
         if (site_read(s)) { say_site("site", s); puts_("!! read failed\n"); failed = 1; break; }
         if (site_holds(s, TO(s))) continue;                          /* was already there in pass 1 */
         say_site("site", s);
+        if (!site_holds(s, FROM(s))) { puts_("!! no longer holds the bytes it held in pass 1\n"); failed = 1; break; }
         done[i] = 1;                                                 /* from here on it counts as touched */
         if (site_write(s, TO(s))) { puts_("!! write failed\n"); failed = 1; break; }
         if (site_read(s) || !site_holds(s, TO(s))) { puts_("!! not as written on read-back\n"); failed = 1; break; }
@@ -1500,6 +1580,7 @@ static void level13(void)
         else { puts_("!! holds neither the file's nor the new bytes; nothing is written\n"); goto out; }
     }
     if (!todo) { puts_("NOTHING TO DO: every site already holds the target bytes\n"); goto out; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); goto out; }
 
     puts_("pass 2: write, and read each site back\n");
     int failed = 0;
@@ -1658,10 +1739,16 @@ static void level16(void)
         else { puts_("!! holds neither the earlier nor the new bytes; nothing is written\n"); goto out; }
     }
     if (!todo) { puts_("NOTHING TO DO: every site already holds the target bytes\n"); goto out; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); goto out; }
 
     puts_("pass 2: write, and read each site back\n");
     int failed = 0;
+#ifdef WORDS_ORDERED                       /* ram_words is in apply order (cave before branch hooks): put back runs in reverse */
+    for (u64 k = 0; k < N_WORDS && !failed; k++) {
+        u64 i = (LEVEL == 16) ? k : (N_WORDS - 1 - k);
+#else
     for (u64 i = 0; i < N_WORDS && !failed; i++) {
+#endif
         const struct ram_word *s = &words[i];
         int st = word_state(s);
         if (st == 3) { say_word("site", s); puts_("!! read failed\n"); failed = 1; break; }
@@ -1684,7 +1771,12 @@ static void level16(void)
 
     puts_("undo: every site this run touched gets its earlier bytes back\n");
     int left = 0;
+#ifdef WORDS_ORDERED                       /* undo runs opposite to the writes: branch hooks out before the cave they target */
+    for (u64 k = 0; k < N_WORDS; k++) {
+        u64 i = (LEVEL == 16) ? (N_WORDS - 1 - k) : k;
+#else
     for (u64 i = 0; i < N_WORDS; i++) {
+#endif
         const struct ram_word *s = &words[i];
         if (!done[i]) continue;
         say_word("undo", s);
@@ -2429,6 +2521,7 @@ static void mp_run(volatile u8 *av, int fd, int pm, u64 lo, u64 hi)
     if (!mp_pass1("lm", mp_lm, n_lm, mp_do_lm, (const volatile u8 *)lo, 0, hi - lo, -1, &n_todo)) return;
     puts_("checks passed: every guard is as in the file, every site holds one of the two sets of bytes, and the kernel's own view of av-cam.bin equals the mapping\n");
     if (!n_todo) { puts_("NOTHING TO DO: every site already holds the target bytes (" MP_VERB ")\n"); return; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); return; }
 
     for (u64 i = 0; i < n_av && !failed; i++) {
         const struct mp_site *e = &mp_av[i];
@@ -2690,6 +2783,7 @@ static void ad_run(volatile u8 *code, volatile u8 *data, int fd)
     ad_sync(code);                                     /* the probe: on the sites as they are, before anything is written */
     puts_("cache maintenance at the code sites: allowed (run once before any write)\n");
     if (!n_todo) { puts_("NOTHING TO DO: every site already holds the target bytes (" AD_VERB ")\n"); return; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); return; }
 #if LEVEL == 29
     ok = ad_write("code", ad_code, AD_NC, ad_do_c, code, AD_CODE_PAGE, fd);
     ad_sync(code);
@@ -2933,6 +3027,7 @@ static void level24(void)
     if (!vc_pass1((int)fd, &n_todo)) { sys_close((int)fd); return; }
     puts_("checks passed: in every copy every guard is as in the file, every site holds one of the two sets of bytes, and the kernel's own view equals the mapping\n");
     if (!n_todo) { puts_("NOTHING TO DO: every site already holds the target bytes (" VC_VERB ")\n"); sys_close((int)fd); return; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); sys_close((int)fd); return; }
     for (u32 c = 0; c < vc_n && !failed; c++)
         for (u64 i = 0; i < VCD_NENT && !failed; i++) {
             const struct vcd_ent *e = &vcd_ents[i];

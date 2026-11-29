@@ -261,7 +261,7 @@ public struct ModularPackDescriptor: Identifiable {
         case "core_open_gate":
             let coreSubtitle: String
             if bodyId == "a7c_203" {
-                coreSubtitle = "Enables DFE-matched 3:2 open-gate readout (+92 lines, NTSC/PAL auto-detect) squeezed into 3840x2160 XAVC S 4K."
+                coreSubtitle = "Enables DFE-matched full 6000x4000 3:2 open-gate readout (NTSC/PAL auto-detect) squeezed into 3840x2160 XAVC S 4K."
             } else if bodyId == "zve10_203" {
                 coreSubtitle = "Enables full 6000x4000 3:2 sensor readout squeezed into 3840x2160 XAVC S 4K (1.185x post vertical de-squeeze)."
             } else {
@@ -314,6 +314,22 @@ public struct ModularPackDescriptor: Identifiable {
                 icon: "film.stack",
                 tier: .recommended
             )
+        case "anamorphic_3x2":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Native 3:2 Auto-Desqueeze MP4 & Gyro",
+                subtitle: "Tags squeezed 3840x2160 open-gate clips with 3:2 auto-desqueeze container/VPRF metadata and NonRealTimeMeta XML aspectRatio=\"3:2\" while preserving Sony rtmd gyro.",
+                icon: "film.stack",
+                tier: .recommended
+            )
+        case "hfr_fallback":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "HFR 16:9 Auto-Fallback (50p / 60p / 120p)",
+                subtitle: "3840x2560 3:2 at 24p/25p/30p with seamless 16:9 fallback at 50p/60p/120p & S35 (replaces mp4_3x2, screen_3x2, hdmi32).",
+                icon: "arrow.triangle.2.circlepath",
+                tier: .experimental
+            )
         case "screen_3x2":
             let screenTitle: String
             switch bodyId {
@@ -347,12 +363,116 @@ public struct ModularPackDescriptor: Identifiable {
                 icon: "speedometer",
                 tier: .experimental
             )
+        case "high_bitrate_30p":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "High-Bitrate 30p Long-GOP (200M / 300M)",
+                subtitle: "Unlocks 200M / 300M Long-GOP 29.97p profiles in XAVC HS 4K and XAVC S 4K.",
+                icon: "gauge.with.dots.needle.67percent",
+                tier: .experimental
+            )
         case "xavc_si":
             return ModularPackDescriptor(
                 id: packId,
                 title: "XAVC S-I All-Intra 3:2",
                 subtitle: "Enables 3:2 open-gate recording in XAVC S-I intra-frame mode (24p / 25p / 30p).",
                 icon: "waveform.path.ecg.rectangle",
+                tier: .experimental
+            )
+        case "fhd60_3x2":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "2K 50p / 60p 3:2 Binned Open Gate (Standalone)",
+                subtitle: "Experimental 1920x1280 3:2 binned readout at 50p/59.94p (standalone — replaces 4K open-gate packs).",
+                icon: "rectangle.3.group",
+                tier: .experimental
+            )
+        case "v60_cardspeed":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "V60 SD Card Unlock (All-Intra)",
+                subtitle: "Lowers XAVC S-I minimum media-speed gate (600/1350 -> 400 Mbps) for V60 UHS-II SD cards.",
+                icon: "sdcard",
+                tier: .experimental
+            )
+        case "pal25_hevc":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "PAL 25p HEVC 10-bit",
+                subtitle: "Patches XAVC S 4K 25p 100M in volatile RAM to record HEVC 4:2:0 10-bit.",
+                icon: "film",
+                tier: .experimental
+            )
+        case "nr_off":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Spatial + Temporal NR Off",
+                subtitle: "Bypasses internal coprocessor spatial and temporal noise reduction.",
+                icon: "sparkles.rectangle.stack",
+                tier: .experimental
+            )
+        case "desqueeze_osd":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "De-Squeeze AF & HDMI Tracking Overlays",
+                subtitle: "Scales AF and tracking boxes accurately during anamorphic de-squeeze on LCD & HDMI.",
+                icon: "viewfinder.rectangular",
+                tier: .experimental
+            )
+        case "anamorphic_17_18x":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "1.7x / 1.8x Anamorphic De-Squeeze",
+                subtitle: "Maps 1.3x/2.0x de-squeeze menu options to adaptive 1.7x/1.8x across LCD & HDMI.",
+                icon: "aspectratio.fill",
+                tier: .experimental
+            )
+        case "hdmi32_pro":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "HDMI Cinema OSD 3:2 + VDF Info",
+                subtitle: "Preserves 3:2 Cinema OSD bounds cleanly when HDMI Info. Display is On.",
+                icon: "tv.and.mediabox",
+                tier: .experimental
+            )
+        case "burst_zv":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "ZV-E1 Continuous Hi+ 80 ms Burst (~12.5 fps)",
+                subtitle: "Reduces ZV-E1 Continuous Hi+ RAW burst interval from 100 ms to 80 ms (~12.5 fps, 14-bit ARW).",
+                icon: "camera.shutter.button",
+                tier: .experimental
+            )
+        case "shutter_angle":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Synthetic Shutter Angle + HUD (C1 Toggle)",
+                subtitle: "19 cinema shutter angles (360°–5.6°) with live OSD degree readout and C1 toggle in Movie Manual-Tv.",
+                icon: "dial.medium",
+                tier: .experimental
+            )
+        case "cine_ei":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Cine EI / Quick (Base ISO 800/12800)",
+                subtitle: "Enables Cine EI / Cine EI Quick and dual Base ISO 800/12800 in volatile RAM with BK4 ≤ 1 clamp.",
+                icon: "film",
+                tier: .experimental
+            )
+        case "zv_ftp_ram":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Experimental ZV-E1 FTP PID RAM Unlock",
+                subtitle: "Experimental COW .rodata/PT_LOAD[1] FTP PID RAM unlock (run Zprobe first; cold boot restores).",
+                icon: "network",
+                tier: .experimental
+            )
+        case "wildcard_menu":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Experimental Wildcard Op-Customize Slot",
+                subtitle: "Experimental unlinked RAM Stage-1/Stage-2 Operation Customize slot 17 loader (cold boot restores).",
+                icon: "list.bullet.rectangle",
                 tier: .experimental
             )
         case "fx3_playback":

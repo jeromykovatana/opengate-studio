@@ -221,6 +221,56 @@ class ClipCheckTests(unittest.TestCase):
             self.assertTrue(gd_nat["ready_for_gyroflow"], gd_nat)
             self.assertTrue(gd_nat["ready_for_catalyst"], gd_nat)
 
+    def test_fhd60_3x2_and_hfr_fallback_clip_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p_fhd_hevc = root / "FHD60_HEVC.MP4"
+            x_fhd_hevc = root / "FHD60_HEVCM01.XML"
+            xml_fhd_hevc = bcc.build_synthetic_xml(1920, 1280, "hvc1", "59.940p")
+            p_fhd_hevc.write_bytes(
+                bcc.build_synthetic_mp4(1920, 1280, "hvc1", 60000, 1001, hvcc_level_idc=153, embedded_xml=xml_fhd_hevc)
+            )
+            x_fhd_hevc.write_text(xml_fhd_hevc, encoding="utf8")
+            rep1, _ = bcc.inspect_clip(p_fhd_hevc, expect="open-gate", body="s3")
+            self.assertTrue(rep1["ok"], rep1)
+            self.assertEqual(rep1["display_aspect"], "3:2")
+            self.assertEqual(rep1["fps"], "59.940p")
+            self.assertTrue(rep1["vprf_3x2"])
+            self.assertTrue(rep1["xml_3x2"])
+
+            p_fhd_avc = root / "FHD50_AVC.MP4"
+            p_fhd_avc.write_bytes(bcc.build_synthetic_mp4(1920, 1280, "avc1", 50000, 1000, avcc_level_idc=51))
+            rep2, _ = bcc.inspect_clip(p_fhd_avc, expect="open-gate", body="fx3")
+            self.assertTrue(rep2["ok"], rep2)
+            self.assertEqual(rep2["fps"], "50.000p")
+            self.assertFalse(rep2["avc_l51_mb_warning"])
+
+            p_low_lvl = root / "FHD60_LOW_LVL.MP4"
+            p_low_lvl.write_bytes(bcc.build_synthetic_mp4(1920, 1280, "avc1", 60000, 1001, avcc_level_idc=41))
+            rep_low, _ = bcc.inspect_clip(p_low_lvl, expect="open-gate", body="zve1")
+            self.assertFalse(rep_low["ok"])
+            self.assertTrue(any("L5.0" in msg for msg in rep_low["issues"]), rep_low["issues"])
+
+            p_4k60 = root / "UHD60_OG.MP4"
+            p_4k60.write_bytes(bcc.build_synthetic_mp4(3840, 2560, "hvc1", 60000, 1001))
+            rep_4k60, _ = bcc.inspect_clip(p_4k60, expect="open-gate", body="s3")
+            self.assertFalse(rep_4k60["ok"])
+            p_2k24 = root / "FHD24_OG.MP4"
+            p_2k24.write_bytes(bcc.build_synthetic_mp4(1920, 1280, "hvc1", 24000, 1001))
+            rep_2k24, _ = bcc.inspect_clip(p_2k24, expect="open-gate", body="s3")
+            self.assertFalse(rep_2k24["ok"])
+
+            bdir = root / "hfr_batch"
+            bdir.mkdir()
+            (bdir / "A_4K60_FB.MP4").write_bytes(bcc.build_synthetic_mp4(3840, 2160, "hvc1", 60000, 1001))
+            (bdir / "B_1080_120_FB.MP4").write_bytes(bcc.build_synthetic_mp4(1920, 1080, "hvc1", 120000, 1001))
+            (bdir / "C_2K60_OG.MP4").write_bytes(bcc.build_synthetic_mp4(1920, 1280, "hvc1", 60000, 1001, hvcc_level_idc=153))
+            batch = bcc.inspect_directory(bdir, expect="auto", body="fx3")
+            self.assertTrue(batch["ok"], batch)
+            self.assertEqual(batch["clips_scanned"], 3)
+            self.assertEqual(batch["clips_passed"], 3)
+            self.assertEqual([c["expected_mode"] for c in batch["clips"]], ["stock", "stock", "open-gate"])
+
 
 class StudioCliTests(unittest.TestCase):
     def test_list_bodies_and_verify_pins(self) -> None:
@@ -423,6 +473,106 @@ class StudioCliTests(unittest.TestCase):
                 chk_sh = subprocess.run(["bash", "-n", str(cmd_file)], capture_output=True, text=True)
                 self.assertEqual(chk_sh.returncode, 0, chk_sh.stderr)
 
+    def test_tracks_1_to_3_apply_putback_and_exclusivity(self) -> None:
+        import studio_cli
+
+        loaded = studio_cli._load_manifests()
+
+        for body_id in ("zve1_202", "a7s3_501", "fx3_702"):
+            _, man = loaded[body_id]
+
+            def_steps, def_active = studio_cli.resolve_pack_plan(man, "apply", None)
+            self.assertNotIn("hfr_fallback", def_active)
+            self.assertNotIn("high_bitrate_30p", def_active)
+            self.assertNotIn("fhd60_3x2", def_active)
+            self.assertNotIn("R16", def_steps)
+            self.assertNotIn("T19", def_steps)
+            self.assertNotIn("K5", def_steps)
+
+            def_put, _ = studio_cli.resolve_pack_plan(man, "putback", None, saved_active_packs=[])
+            for forbidden in ("R17", "R20", "K6", "K17", "K20", "K30"):
+                self.assertNotIn(forbidden, def_put)
+
+            for bad_combo in (
+                "fhd60_3x2,mp4_3x2",
+                "fhd60_3x2,hfr_fallback",
+                "fhd60_3x2,high_bitrate_30p",
+                "fhd60_3x2,core_open_gate",
+                "hfr_fallback,mp4_3x2",
+                "hfr_fallback,screen_3x2",
+                "hfr_fallback,hdmi32",
+            ):
+                with self.assertRaises(ValueError, msg=f"{body_id} {bad_combo}"):
+                    studio_cli.resolve_pack_plan(man, "apply", bad_combo)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                rc_pre, pre = run_cli(
+                    "preflight", "--body", body_id, "--mock-camera", "--mock-state", "stock",
+                    "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_pre, 0)
+                self.assertTrue(pre["ready"])
+
+                rc_bad, bad_res = run_cli(
+                    "apply", "--body", body_id, "--packs", "hfr_fallback,screen_3x2",
+                    "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertNotEqual(rc_bad, 0)
+                self.assertFalse(bad_res["ok"])
+                rc_prep_bad, _ = run_cli(
+                    "prepare-live-command", "--action", "apply", "--body", body_id,
+                    "--packs", "fhd60_3x2,mp4_3x2", "--session-dir", tmp, "--json",
+                )
+                self.assertNotEqual(rc_prep_bad, 0)
+
+                rc_hfr, app_hfr = run_cli(
+                    "apply", "--body", body_id, "--packs", "hfr_fallback,high_bitrate_30p,xavc_si",
+                    "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_hfr, 0, app_hfr)
+                self.assertEqual(app_hfr["active_packs"], ["core_open_gate", "hfr_fallback", "high_bitrate_30p", "xavc_si"])
+                self.assertIn("R16", app_hfr["steps_run"])
+                self.assertIn("R19", app_hfr["steps_run"])
+                self.assertIn("T19", app_hfr["steps_run"])
+                self.assertIn("I19", app_hfr["steps_run"])
+                self.assertNotIn("V19", app_hfr["steps_run"])
+                self.assertNotIn("L19", app_hfr["steps_run"])
+
+                rc_hfr_put, put_hfr = run_cli(
+                    "putback", "--body", body_id, "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_hfr_put, 0, put_hfr)
+                self.assertIn("I20", put_hfr["steps_run"])
+                self.assertIn("T20", put_hfr["steps_run"])
+                self.assertIn("R20", put_hfr["steps_run"])
+                self.assertIn("R17", put_hfr["steps_run"])
+
+                rc_pre2, _ = run_cli(
+                    "preflight", "--body", body_id, "--mock-camera", "--mock-state", "stock",
+                    "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_pre2, 0)
+                rc_fhd, app_fhd = run_cli(
+                    "apply", "--body", body_id, "--packs", "fhd60_3x2",
+                    "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_fhd, 0, app_fhd)
+                self.assertEqual(app_fhd["active_packs"], ["fhd60_3x2"])
+                self.assertEqual(app_fhd["steps_run"], ["K5", "K16", "K29", "K19"])
+
+                rc_fhd_put, put_fhd = run_cli(
+                    "putback", "--body", body_id, "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_fhd_put, 0, put_fhd)
+                self.assertEqual(put_fhd["steps_run"], ["K20", "K30", "K17", "K6"])
+
+                rc_fhd_put_exp, put_fhd_exp = run_cli(
+                    "putback", "--body", body_id, "--packs", "fhd60_3x2",
+                    "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_fhd_put_exp, 0, put_fhd_exp)
+                self.assertEqual(put_fhd_exp["steps_run"], ["K20", "K30", "K17", "K6"])
+
 
 class UsbTransportAndLiveOrchestratorTests(unittest.TestCase):
     @staticmethod
@@ -522,11 +672,34 @@ class UsbTransportAndLiveOrchestratorTests(unittest.TestCase):
         self.assertEqual(ssr.step_level("I19"), 919)
         self.assertEqual(ssr.step_level("P29"), 1029)
         self.assertEqual(ssr.step_level("P30"), 1030)
+        new_steps = (
+            "R16", "R17", "R19", "R20", "T19", "T20",
+            "K5", "K6", "K16", "K17", "K29", "K30", "K19", "K20",
+            "M19", "M20", "Y19", "Y20", "N16", "N17", "D16", "D17", "X16", "X17", "P16", "P17",
+            "A19", "A20", "E19", "E20",
+        )
+        new_levels = [ssr.step_level(s) for s in new_steps]
+        self.assertEqual(len(new_levels), len(set(new_levels)))
+        self.assertEqual(ssr.step_level("R16"), 1316)
+        self.assertEqual(ssr.step_level("T19"), 1419)
+        self.assertEqual(ssr.step_level("K29"), 1529)
+        self.assertEqual(ssr.step_level("Y19"), 1619)
+        self.assertEqual(ssr.step_level("Zprobe"), 104)
+        self.assertEqual(ssr.step_level("A18"), 105)
+        self.assertEqual(ssr.step_level("E18"), 106)
+        self.assertEqual(ssr.step_level("A19"), 2219)
+        self.assertEqual(ssr.step_level("E19"), 2319)
 
         for body_id in ("zve1_202", "a7s3_501", "fx3_702"):
-            steps = ["check", "dump", "V19", "H16", "B19", "I19"]
+            steps = [
+                "check", "dump", "V19", "H16", "B19", "I19",
+                "R16", "R19", "T19", "K5", "K16", "K29", "K19",
+                "M19", "Y19", "N16", "D16", "X16", "P16",
+            ]
             if body_id == "fx3_702":
                 steps.extend(["P29", "P30"])
+            if body_id == "zve1_202":
+                steps.extend(["G16", "Zprobe", "Z19", "Z20", "A18", "A19", "A20", "E18", "E19", "E20"])
             for which in steps:
                 proc = subprocess.run(
                     [TRANSPORT_PYTHON, "-B", str(STEP_RUN), "--body", body_id, which, "--selftest"],
@@ -536,13 +709,14 @@ class UsbTransportAndLiveOrchestratorTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, f"{body_id} {which} failed:\n{proc.stderr}\n{proc.stdout}")
                 self.assertIn("guard refuses all 15 forbidden packet classes", proc.stdout)
 
-        for which in ("P29", "P30"):
+        for which in ("P29", "P30", "K29", "K30", "Zprobe", "Z19", "Z20", "A18", "A19", "E18", "E19"):
+            dry_body = "fx3_702" if which.startswith("P") else ("zve1_202" if which[0] in ("Z", "A", "E") else "a7s3_501")
             dry = subprocess.run(
-                [TRANSPORT_PYTHON, "-B", str(STEP_RUN), "--body", "fx3_702", which, "--dry-run"],
+                [TRANSPORT_PYTHON, "-B", str(STEP_RUN), "--body", dry_body, which, "--dry-run"],
                 capture_output=True,
                 text=True,
             )
-            self.assertEqual(dry.returncode, 0, f"fx3_702 {which} --dry-run failed:\n{dry.stderr}\n{dry.stdout}")
+            self.assertEqual(dry.returncode, 0, f"{dry_body} {which} --dry-run failed:\n{dry.stderr}\n{dry.stdout}")
             self.assertIn("SET_FILE_PATH", dry.stdout)
 
         # Verify P29/P30 write-result parsing including level 29/30 UNDO INCOMPLETE format (no leading !!)
@@ -695,6 +869,15 @@ class UsbTransportAndLiveOrchestratorTests(unittest.TestCase):
                     proc = subprocess.run(args, capture_output=True, text=True)
                     self.assertEqual(proc.returncode, 0, f"{body_id} {action} dry-run failed:\n{proc.stderr}\n{proc.stdout}")
                     self.assertIn("Dry run only: nothing was sent to any device.", proc.stdout)
+                for extra_packs in ("hfr_fallback,high_bitrate_30p,v60_cardspeed,pal25_hevc,nr_off", "fhd60_3x2"):
+                    for action in ("apply", "putback"):
+                        proc_ex = subprocess.run(
+                            [TRANSPORT_PYTHON, "-B", str(LIVE_APPLY), action, "--body", body_id, "--packs", extra_packs, "--session-dir", tmp, "--dry-run"],
+                            capture_output=True,
+                            text=True,
+                        )
+                        self.assertEqual(proc_ex.returncode, 0, f"{body_id} {action} {extra_packs} dry-run failed:\n{proc_ex.stderr}\n{proc_ex.stdout}")
+                        self.assertIn("Dry run only: nothing was sent to any device.", proc_ex.stdout)
 
             # run_live_terminal.sh --dry-run bypasses sudo cleanly
             if TRANSPORT_PYTHON == str(REPO_ROOT / ".venv" / "bin" / "python") or (REPO_ROOT.parent / ".venv" / "bin" / "python").is_file():
@@ -2173,6 +2356,175 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
             self.skipTest("unicorn not installed in this Python interpreter")
         self._run_arm32_roundtrip("a7c_203", "a7c", "a7c")
         self._run_arm32_roundtrip("zve10_203", "zve10", "zve10")
+
+
+class Phase2HardeningAndPacksTests(unittest.TestCase):
+    def test_log_truncation_and_pcie_eisdir_do_not_break_applied_dump_verdict(self) -> None:
+        import studio_step_run as ssr
+
+        base = UsbTransportAndLiveOrchestratorTests._build_synthetic_readonly_report(
+            "zve1_202", "dump", mode="applied"
+        ).decode("utf8")
+        # Inject realistic diagnostic preamble (/proc/driver/pcie directory skip + AccessLog truncation
+        # containing a raw '== summary' line inside the dumped file payload before '== end ').
+        preamble = (
+            "== dir /proc/driver/pcie\n"
+            "== file /proc/driver/pcie/dev0\n"
+            "(directory skipped)\n"
+            "== end 0 bytes\n"
+            "== file /log/AccessLog.txt\n"
+            "fake == summary line in raw log\n"
+            "== summary\n"
+            "!! truncated at 2048 bytes\n"
+            "== end 2048 bytes\n"
+        )
+        poisoned = base.replace("== file /proc/version\n", preamble + "== file /proc/version\n", 1)
+        res = ssr.parse_readonly_result("zve1_202", "dump", poisoned.encode("utf8"))
+        self.assertTrue(res["s3"]["ready"], res["s3"])
+        self.assertEqual(res["s3"]["verdict"], "VERDICT READY (open gate applied)")
+        self.assertEqual(res["s3"]["problem_lines"], [])
+        self.assertIn("!! truncated at 2048 bytes", res["s3"]["diagnostic_problem_lines"])
+
+        # A '!! truncated at ...' inside == summary (outside /log/*) MUST fail closed
+        fail_closed = base.replace("== summary\n", "== summary\n!! truncated at 2048 bytes\n", 1)
+        res_bad = ssr.parse_readonly_result("zve1_202", "dump", fail_closed.encode("utf8"))
+        self.assertFalse(res_bad["s3"]["ready"])
+        self.assertEqual(res_bad["s3"]["verdict"], "VERDICT NOT READY")
+
+    def test_strict_nothing_written_and_mount_retry_and_wildcard_steps(self) -> None:
+        import studio_step_run as ssr
+        import ct1_common as c
+
+        nw_ok = ssr.parse_write_result(
+            "L5",
+            "ogsq",
+            b"readcheck 1 level 5\n== level 5\n!! guard mismatch; nothing is written.\n== done, bytes written before this line: 0\n",
+        )
+        self.assertEqual(nw_ok["s3"]["outcome"], "NOTHING WRITTEN")
+        self.assertFalse(nw_ok["s3"]["ok"])
+
+        # Missing '!!' or missing '== done' must remain UNKNOWN, never NOTHING WRITTEN
+        nw_trunc = ssr.parse_write_result(
+            "L5",
+            "ogsq",
+            b"readcheck 1 level 5\n== level 5\n!! nothing is written\n",
+        )
+        self.assertEqual(nw_trunc["s3"]["outcome"], "UNKNOWN")
+        nw_nobang = ssr.parse_write_result(
+            "L5",
+            "ogsq",
+            b"readcheck 1 level 5\n== level 5\nnothing is written\n== done, bytes written before this line: 0\n",
+        )
+        self.assertEqual(nw_nobang["s3"]["outcome"], "UNKNOWN")
+
+        # known_answer_for one-shot 0x10000004 auto-mount retry
+        kit_dir, man = ssr.load_body_manifest("a7c_203")
+        cfg = ssr.BODY_CONFIG["a7c_203"]
+        dev_info = (kit_dir / "DeviceInfo.xml").read_bytes()
+        lib_bytes = (kit_dir / man["readonly"]["check"]["file"]).read_bytes()
+        rules = ssr.R.rules_for(lib_bytes, ssr.R.c.sha256(lib_bytes), allow_mount=True, result_paths=ssr._body_result_paths("a7c_203"))
+        sim = ssr._BaseSimCamera(rules=rules, dev_info=dev_info, allow_mount=True)
+        c.use_pmca()
+        sess = c.Session("test_mount_retry", write=False, test="CT6")
+
+        def _mount_check(cam: object, guard: object) -> None:
+            del guard
+            ssr.known_answer_for(sess, cam, kit_dir, man, cfg)
+
+        ssr.R.service_session_multi(sess, sim, _mount_check, allow_mount=True, result_paths=ssr._body_result_paths("a7c_203"))
+        self.assertEqual(sim.mount_calls, [ssr.R.MOUNT_WORK_AREA, ssr.R.UNMOUNT_WORK_AREA])
+
+        # Zprobe / Z19 / Z20 parsing + single-session batch roundtrip
+        zp_ok = ssr.parse_readonly_result("zve1_202", "Zprobe", b"ZV_WILDCARD_PROBE_RO_V1\nAPPFW_BASE=0x1000\nRESULT=PROBE_OK\n")
+        self.assertTrue(zp_ok["s3"]["ready"])
+        zp_bad = ssr.parse_readonly_result("zve1_202", "Zprobe", b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=ABORT_MAPS_MISSING\n")
+        self.assertFalse(zp_bad["s3"]["ready"])
+
+        z19_ok = ssr.parse_write_result("Z19", "zv_ftp_ram", b"ZV_FTP_RAM_V1\nRESULT=APPLY_OK feature=zv_ftp_pid_ram\n")
+        self.assertTrue(z19_ok["s3"]["ok"])
+        z20_ok = ssr.parse_write_result("Z20", "wildcard_menu", b"ZV_WILDCARD_STAGE2_V1 self=/tmp_wbshd/libWcStage2.so\nRESULT=APPLY_OK\n")
+        self.assertTrue(z20_ok["s3"]["ok"])
+        z20_ab = ssr.parse_write_result("Z20", "wildcard_menu", b"ZV_WILDCARD_STAGE2_V1 self=x\nRESULT=ABORT_VIS_PREIMAGE\n")
+        self.assertFalse(z20_ab["s3"]["ok"])
+        self.assertEqual(z20_ab["s3"]["outcome"], "NOTHING WRITTEN")
+
+        _, zv_man = ssr.load_body_manifest("zve1_202")
+        zp_pins, _ = ssr.step_pins(zv_man)
+        zv_kit = REPO_ROOT / "kits" / "zve1_202"
+        batch_libs = {sid: (zv_kit / zp_pins[sid][0]).read_bytes() for sid in ("Zprobe", "Z19", "Z20")}
+        sim_zv = ssr.make_sim_multi(batch_libs, body_id="zve1_202")
+        res_zv = ssr.run_batch_single_session(
+            "zve1_202",
+            ["Zprobe", "Z19", "Z20"],
+            "2.02",
+            writes_memory=True,
+            sim_driver=sim_zv,
+            settle_seconds=0.0,
+        )
+        self.assertTrue(res_zv["ok"], res_zv)
+        self.assertEqual(res_zv["steps_run"], ["Zprobe", "Z19", "Z20"])
+
+    def test_phase1_packs_resolution_and_reloc_guard(self) -> None:
+        import studio_cli
+
+        sys.path.insert(0, str(REPO_ROOT / "src" / "common"))
+        import reloc_guard
+
+        # All manifested helpers in kits/ must pass reloc_guard with zero absolute relocations and <= 65520 B
+        for kit_dir in sorted((REPO_ROOT / "kits").iterdir()):
+            man_path = kit_dir / "manifest.json"
+            if not man_path.is_file():
+                continue
+            man = json.loads(man_path.read_text(encoding="utf8"))
+            for sec in ("readonly", "steps"):
+                for sid, entry in man.get(sec, {}).items():
+                    so_path = kit_dir / entry["file"]
+                    res = reloc_guard.assert_no_abs_relocs(so_path)
+                    self.assertTrue(res["ok"], f"{kit_dir.name} {sid}: {res}")
+
+        loaded = studio_cli._load_manifests()
+        for body_id in ("zve1_202", "a7s3_501", "fx3_702"):
+            _, man = loaded[body_id]
+            for pid in ("v60_cardspeed", "pal25_hevc", "nr_off", "desqueeze_osd", "anamorphic_17_18x", "hdmi32_pro"):
+                self.assertIn(pid, man["packs"], f"{body_id} missing {pid}")
+                with self.assertRaises(ValueError):
+                    studio_cli.resolve_pack_plan(man, "apply", f"fhd60_3x2,{pid}")
+
+            with tempfile.TemporaryDirectory() as tmp:
+                rc_pre, _ = run_cli("preflight", "--body", body_id, "--mock-camera", "--mock-state", "stock", "--session-dir", tmp, "--json")
+                self.assertEqual(rc_pre, 0)
+                rc_app, app = run_cli(
+                    "apply", "--body", body_id,
+                    "--packs", "mp4_3x2,v60_cardspeed,pal25_hevc,nr_off,desqueeze_osd,anamorphic_17_18x,hdmi32_pro",
+                    "--mock-camera", "--session-dir", tmp, "--json",
+                )
+                self.assertEqual(rc_app, 0, app)
+                for step in ("M19", "Y19", "N16", "D16", "X16", "P16"):
+                    self.assertIn(step, app["steps_run"], f"{body_id} {step}")
+
+        # zve1_202 also carries burst_zv, shutter_angle, cine_ei, zv_ftp_ram, wildcard_menu
+        _, zv_man = loaded["zve1_202"]
+        for zv_pack, want_step in (
+            ("burst_zv", "G16"),
+            ("shutter_angle", "A19"),
+            ("cine_ei", "E19"),
+            ("zv_ftp_ram", "Z19"),
+            ("wildcard_menu", "Z20"),
+        ):
+            steps, _ = studio_cli.resolve_pack_plan(zv_man, "apply", zv_pack)
+            self.assertIn(want_step, steps)
+            with self.assertRaises(ValueError):
+                studio_cli.resolve_pack_plan(zv_man, "apply", f"fhd60_3x2,{zv_pack}")
+
+        import studio_step_run as ssr
+        self.assertTrue(ssr.parse_readonly_result("zve1_202", "A18", b"shutter_angle_zv_202 level=A18\nOK: A18 readcheck PASSED (stock)\n")["s3"]["ready"])
+        self.assertFalse(ssr.parse_readonly_result("zve1_202", "A18", b"shutter_angle_zv_202 level=A18\nERR: A18 unexpected bytes\n")["s3"]["ready"])
+        self.assertTrue(ssr.parse_readonly_result("zve1_202", "E18", b"cineei_zv_202 level=E18\nREADCHECK_OK nids_nz=3 undo_applied=0\n")["s3"]["ready"])
+        self.assertFalse(ssr.parse_readonly_result("zve1_202", "E18", b"cineei_zv_202 level=E18\nERR: cave read failed\n")["s3"]["ready"])
+        self.assertTrue(ssr.parse_write_result("A19", "shutter_angle", b"shutter_angle_zv_202 level=A19\nOK: A19 Shutter Angle applied (180 deg active)\n")["s3"]["ok"])
+        self.assertEqual(ssr.parse_write_result("A20", "shutter_angle", b"shutter_angle_zv_202 level=A20\nOK: A20 already stock\n")["s3"]["outcome"], "NOTHING TO DO")
+        self.assertEqual(ssr.parse_write_result("E19", "cine_ei", b"cineei_zv_202 level=E19\nERR: pre-apply guard mismatch\n")["s3"]["outcome"], "NOTHING WRITTEN")
+        self.assertEqual(ssr.parse_write_result("E20", "cine_ei", b"cineei_zv_202 level=E20\nPUTBACK_OK\n")["s3"]["outcome"], "DONE")
 
 
 if __name__ == "__main__":

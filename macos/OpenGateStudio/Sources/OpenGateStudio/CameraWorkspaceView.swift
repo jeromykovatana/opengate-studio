@@ -141,6 +141,15 @@ public struct CameraWorkspaceView: View {
                 detail: "Open-Gate is active without the experimental FX3 Playback patch. Avoid playing back 3:2 clips in-camera; if Unable to Display appears, do not retry."
             )
         }
+
+        if stage == .applied {
+            StudioCallout(
+                icon: "sdcard.fill",
+                color: .orange,
+                title: "Do Not Hot-Swap SD Cards While Active",
+                detail: "Opening the card door or hot-swapping SD/CFexpress cards while Open-Gate is loaded can reset coprocessor sensor state (mixed CP/MP RAM). Leave the card inserted; pull the battery >= 10s, swap cards powered off, and re-apply."
+            )
+        }
     }
 
     // MARK: - Single Checklist Card
@@ -348,6 +357,11 @@ public struct CameraWorkspaceView: View {
         let isBionzX = appState.selectedBodyId == "a7c_203" || appState.selectedBodyId == "zve10_203"
         switch appState.activePackPreset {
         case .safeDaily:
+            if appState.selectedBodyId == "a7c_203" {
+                return appState.selectedPacks.contains("anamorphic_3x2")
+                    ? "6000x4000 3:2 readout · Auto-desqueeze MP4 & Gyro"
+                    : "6000x4000 3:2 readout in XAVC S 4K 24p"
+            }
             if isBionzX {
                 return "6000x4000 3:2 readout in XAVC S 4K 24p"
             }
@@ -690,7 +704,27 @@ public struct CameraWorkspaceView: View {
     }
 
     private var visibleModularPackIds: [String] {
-        let bodyExclusive: Set<String> = ["fx3_playback", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma"]
+        let bodyExclusive: Set<String> = [
+            "fx3_playback",
+            "anamorphic_3x2",
+            "dfe_diag_guard",
+            "movie_nr_off",
+            "scinetone_gamma",
+            "hfr_fallback",
+            "high_bitrate_30p",
+            "fhd60_3x2",
+            "v60_cardspeed",
+            "pal25_hevc",
+            "nr_off",
+            "desqueeze_osd",
+            "anamorphic_17_18x",
+            "hdmi32_pro",
+            "burst_zv",
+            "shutter_angle",
+            "cine_ei",
+            "zv_ftp_ram",
+            "wildcard_menu",
+        ]
         let isBionzX = appState.selectedBodyId == "a7c_203" || appState.selectedBodyId == "zve10_203"
         return AppState.modularPackOrder.filter { packId in
             if isBionzX, let packs = appState.selectedBody?.packs {
@@ -703,18 +737,22 @@ public struct CameraWorkspaceView: View {
     private var requiredCorePackRow: some View {
         let desc = ModularPackDescriptor.descriptor(for: "core_open_gate", bodyId: appState.selectedBodyId)
         let steps = appState.selectedBody?.packs["core_open_gate"]?.applySteps.joined(separator: " -> ") ?? "L13 -> L5 -> L16"
+        let bypassedByStandalone = appState.isPackEnabled("fhd60_3x2")
 
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: desc.icon)
                 .font(.title3)
-                .foregroundStyle(.blue)
+                .foregroundStyle(bypassedByStandalone ? Color.secondary : Color.blue)
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(desc.title)
                         .font(.callout.weight(.semibold))
-                    StudioStatusPill("Always Included", color: .blue)
+                    StudioStatusPill(
+                        bypassedByStandalone ? "Bypassed (Standalone 2K 60p)" : "Always Included",
+                        color: bypassedByStandalone ? .secondary : .blue
+                    )
                 }
                 Text(desc.subtitle)
                     .font(.caption)
@@ -733,6 +771,7 @@ public struct CameraWorkspaceView: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)
         }
+        .opacity(bypassedByStandalone ? 0.55 : 1.0)
     }
 
     private func modularPackRow(packId: String) -> some View {

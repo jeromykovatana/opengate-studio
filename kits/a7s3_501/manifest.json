@@ -110,162 +110,488 @@
         "I20"
       ],
       "summary": "Orthogonal delta unlocking XAVC S-I All-Intra 3840x2560 at 23.98p/25p/29.97p"
+    },
+    "hfr_fallback": {
+      "label": "HFR 16:9 Auto-Fallback (24p-30p 3:2 + 50p/60p/120p 16:9)",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "mp4_3x2",
+        "screen_3x2",
+        "hdmi32",
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "R16",
+        "R19"
+      ],
+      "putback_steps": [
+        "R20",
+        "R17"
+      ],
+      "summary": "Seamless 3:2 at <=30p and automatic stock 16:9 fallback at 50p/60p/120p (replaces mp4_3x2, screen_3x2, hdmi32)"
+    },
+    "high_bitrate_30p": {
+      "label": "High-Bitrate Long-GOP 29.97p (200M/300M)",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "T19"
+      ],
+      "putback_steps": [
+        "T20"
+      ],
+      "summary": "Upgrades 13 XAVC HS/S Long-GOP 29.97p profiles to 200M/300M"
+    },
+    "fhd60_3x2": {
+      "label": "Experimental 1920x1280 2K 50p/59.94p 3:2 Open Gate",
+      "required": false,
+      "default_enabled": false,
+      "standalone": true,
+      "apply_steps": [
+        "K5",
+        "K16",
+        "K29",
+        "K19"
+      ],
+      "putback_steps": [
+        "K20",
+        "K30",
+        "K17",
+        "K6"
+      ],
+      "summary": "Standalone experimental 1920x1280 2K 50p/59.94p 3:2 binned open-gate mode (0x0ae0)"
+    },
+    "v60_cardspeed": {
+      "label": "V60 SD Card Unlock (All-Intra)",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "summary": "Lowers V90 card-speed threshold (600/1350 -> 400 Mbps) for XAVC S-I on V60 UHS-II cards"
+    },
+    "pal25_hevc": {
+      "label": "PAL 25p HEVC 10-bit",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "Y19"
+      ],
+      "putback_steps": [
+        "Y20"
+      ],
+      "summary": "Patches XAVC S 4K 25p 100M slot in-RAM to HEVC 4:2:0 10-bit"
+    },
+    "nr_off": {
+      "label": "Spatial + Temporal NR Off",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "N16"
+      ],
+      "putback_steps": [
+        "N17"
+      ],
+      "summary": "Disables internal spatial and temporal noise reduction for cleaner grain"
+    },
+    "desqueeze_osd": {
+      "label": "De-Squeeze AF & HDMI Tracking Overlays",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "D16"
+      ],
+      "putback_steps": [
+        "D17"
+      ],
+      "summary": "Corrects AF/tracking box geometry on de-squeezed LCD and HDMI outputs"
+    },
+    "anamorphic_17_18x": {
+      "label": "1.7x / 1.8x Anamorphic De-Squeeze",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "X16"
+      ],
+      "putback_steps": [
+        "X17"
+      ],
+      "summary": "Maps anamorphic 1.3x/2.0x presets to adaptive 1.7x/1.8x de-squeeze across LCD and HDMI"
+    },
+    "hdmi32_pro": {
+      "label": "HDMI Cinema OSD 3:2 + VDF Info",
+      "required": false,
+      "default_enabled": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "P16"
+      ],
+      "putback_steps": [
+        "P17"
+      ],
+      "summary": "Enables Cinema OSD 3:2 layout preservation when HDMI Info. Display is On"
     }
   },
   "steps": {
     "L5": {
       "file": "libJit_s3_L5.so",
-      "sha256": "371ded6d9cb66e8d8b26b582c2af171b9dd31c235bc6a2c4ffc8037d6e108947",
-      "size": 37472,
+      "sha256": "da865004a5e4a064b20b2aaa3cc035cbee28a208509015c793abeb42d7d76abd",
+      "size": 43136,
       "level": 5,
       "summary": "Apply dual-mode sensor open-gate ogsq_s3_v6 (0x8c0 + 0x820, NTSC/PAL MULTI_REC, 40 cells + 2 stored records)"
     },
     "L6": {
       "file": "libJit_s3_L6.so",
-      "sha256": "1fdd3296387814c1fc577fad439059447c362e2eddbff20e7310b63a93707ac1",
-      "size": 37488,
+      "sha256": "e7d29182150a5e1d2bf4f8d33b65d18274371675df4c119ab24da9335ae3496d",
+      "size": 43136,
       "level": 6,
       "summary": "Put back dual-mode sensor open-gate ogsq_s3_v6"
     },
     "L16": {
       "file": "libJit_s3_L16.so",
-      "sha256": "ff206663b7df61ef6e20d182bbefba3e5341f2ddf1df588ffb38123f70eadc67",
-      "size": 16232,
+      "sha256": "eb5f55e9e3161714a7035a4760737f016befa3410cdf3ca5d29527f902728766",
+      "size": 16376,
       "level": 16,
       "summary": "Apply coprocessor output size outsz2560_s3_v1 (3840x2160 -> 3840x2560)"
     },
     "L17": {
       "file": "libJit_s3_L17.so",
-      "sha256": "b56744396d5035c3862b276c4e9a85e950c0bbe890accd849bb8102fee0533ba",
-      "size": 16232,
+      "sha256": "28c7bc25e5097c5ddbd12e1ef5e4a7ffaac7b2caafa55c7b93a271f03289b6f5",
+      "size": 16392,
       "level": 17,
       "summary": "Put back coprocessor output size outsz2560_s3_v1"
     },
     "L19": {
       "file": "libJit_s3_L19.so",
-      "sha256": "b87e5fb342be98d50d8a01beb93d8ffc0bdaf205d4caa19844b4cf966947b216",
-      "size": 28024,
+      "sha256": "1eb4a0ccf8aa09a9a3f9bba0153e26455ceccd80f34b26cc08954121c1817d98",
+      "size": 28152,
       "level": 19,
       "summary": "Apply 23.98p/25p/29.97p data-only encoder tables ogfile2560_hs_s_s3_nometa (149 av-cam + 4 libmpr)"
     },
     "L20": {
       "file": "libJit_s3_L20.so",
-      "sha256": "526c85a73e37d763d4529c73ca3a36333eac323468b0b64c1b5432f7a0238583",
-      "size": 28000,
+      "sha256": "400b182b3a707a3c3b20c647bf6586e8a1df3533f78968612be5e83ce2276754",
+      "size": 28184,
       "level": 20,
       "summary": "Put back 23.98p/25p/29.97p data-only encoder tables ogfile2560_hs_s_s3_nometa"
     },
     "V19": {
       "file": "libJit_s3_V19.so",
-      "sha256": "99d99617e53bf8e3d5a9618ef82a0c6b25abcd3dd16e7018340cca7bd4f90e04",
-      "size": 29000,
+      "sha256": "adbe96500c91f711af69eaf5b3a27e04d6b2b462d1691a68b31b50fc7886bf99",
+      "size": 29144,
       "level": 19,
       "summary": "Apply 23.98p/25p/29.97p encoder + native 3:2 MP4 container/NRT/playback ogfile2560_hs_s_s3_v3 (149 av-cam + 12 libmpr)"
     },
     "V20": {
       "file": "libJit_s3_V20.so",
-      "sha256": "2217e5ea39158875ffbe8cb285bb55f30d487f3ca99cbe2681c107cb3252d94a",
-      "size": 29000,
+      "sha256": "3b03e636aa5e547a548a25339d328a506dd25c0cc94969877c046be0948a49b5",
+      "size": 29144,
       "level": 20,
       "summary": "Put back 23.98p/25p/29.97p encoder + native 3:2 MP4 container/NRT/playback ogfile2560_hs_s_s3_v3"
     },
     "S16": {
       "file": "libJit_s3_S16.so",
-      "sha256": "ffd20cf41d5bf2bc2376ef97f1d78dd1c9e4e307c4f1f4949d8af60e2de46333",
-      "size": 16936,
+      "sha256": "0dcedb11be72039b486c4a507c775d1c375980d34400205fae7fe307d237fd03",
+      "size": 17080,
       "level": 16,
       "summary": "Apply 3:2 LCD/EVF ratio & focus frames lcdratio32_s3_v1 (14 words)"
     },
     "S17": {
       "file": "libJit_s3_S17.so",
-      "sha256": "1f3afee9fd04b0fa90a6455a8b8c65f108c348c6c4336339da9409a586d317fc",
-      "size": 16936,
+      "sha256": "ea38360315efcbec5cdfd9d95eaece271700e93ea9e4661bdfbdb3801936cfb7",
+      "size": 17096,
       "level": 17,
       "summary": "Put back 3:2 LCD/EVF ratio & focus frames lcdratio32_s3_v1"
     },
     "C19": {
       "file": "libJit_s3_C19.so",
-      "sha256": "3a90cc6e280826c7f3aa70eb4aedef40aca63eb7c5b59957d9b6a6cfd88bde0f",
-      "size": 24368,
+      "sha256": "e8320964126bbc9af7e2dc95c73af05ee949513605edf31c40fd99eee5ec96f0",
+      "size": 24600,
       "level": 19,
       "summary": "Apply C3 preview aspect cycling routine lcdcycle_s3_v3 (appFw.so)"
     },
     "C20": {
       "file": "libJit_s3_C20.so",
-      "sha256": "9de9a4924d4bfc8a2c253168e13c121732dc9868f9a2f350c9eb97b4816ae069",
-      "size": 24392,
+      "sha256": "f96dda0983d0543845f1bb546cf055113465e0695bfd422f93dbf46b3df39ea7",
+      "size": 24584,
       "level": 20,
       "summary": "Put back C3 preview aspect cycling routine lcdcycle_s3_v3"
     },
     "H16": {
       "file": "libJit_s3_H16.so",
-      "sha256": "7803f8dc4ada404cbb3a4ebf60ea20e10eedf87f12b7c0b5cfa5cf44b7030a11",
-      "size": 17048,
+      "sha256": "d28b12828c61f30cf94c403dea0a4d132b68578a29aa83efd5631733735deac2",
+      "size": 17208,
       "level": 16,
       "summary": "Apply 3:2 pillarboxed HDMI & anamorphic de-squeeze hdmi32_s3_501 (28 cpapp words)"
     },
     "H17": {
       "file": "libJit_s3_H17.so",
-      "sha256": "39533ce5e9d20fff7040723e96d4ad7c973c8b962363ea7b6b46d268e9cf893e",
-      "size": 17064,
+      "sha256": "e69194ff319be2fd494b6ca872ee2a1f4f8935e1eb3b1b386a90c5c6a1ed976c",
+      "size": 17208,
       "level": 17,
       "summary": "Put back 3:2 pillarboxed HDMI & anamorphic de-squeeze hdmi32_s3_501"
     },
     "B19": {
       "file": "libJit_s3_B19.so",
-      "sha256": "07afc62ff0fcfe6f3f207d90ed88e4b84e0edb1fd7c6a2ae02e9a4bc8c5888ba",
-      "size": 26504,
+      "sha256": "f2d15fb71bc056266cc5ccc5bbbeb9befe976e302f2eabcdb6d4eaa38ed1fd7c",
+      "size": 26688,
       "level": 19,
       "summary": "Apply 200M/300M high-bitrate Long-GOP overlay og_highbitrate_s3_501 (108 av-cam sites)"
     },
     "B20": {
       "file": "libJit_s3_B20.so",
-      "sha256": "f1d6a368322019d19411948e74edba6ced6cf4f56dc95a2ebec1f825b72f218f",
-      "size": 26504,
+      "sha256": "b6ccdf8179f6615f6ee58494aeaa5549bfaa5b89e889145a9e0776c2c8f93b43",
+      "size": 26696,
       "level": 20,
       "summary": "Put back 200M/300M high-bitrate Long-GOP overlay og_highbitrate_s3_501"
     },
     "I19": {
       "file": "libJit_s3_I19.so",
-      "sha256": "12ea26beab58616a91add9aaff44abae7dd639309715a7dae39783c1cdfa4aea",
-      "size": 24776,
+      "sha256": "be8fd51d4f5cfe1ec4c605ef45658b3ee7274813aa7fda8cb5003832c4439854",
+      "size": 24920,
       "level": 19,
       "summary": "Apply orthogonal XAVC S-I 3840x2560 (23.98p/25p/29.97p) delta og_xavcsi_addon_s3_501 (60 av-cam + 2 libmpr, incl. +0x56 dual-core split)"
     },
     "I20": {
       "file": "libJit_s3_I20.so",
-      "sha256": "9f9155559bd9c9864bb1dbb9d5c01256268f48a94d85ba07af8820a249294025",
-      "size": 24776,
+      "sha256": "89fbf1ff8ad3605fa19ce4649f943464b4c428278f29adf72f67596c9dfec603",
+      "size": 24920,
       "level": 20,
       "summary": "Put back orthogonal XAVC S-I 3840x2560 (23.98p/25p/29.97p) delta og_xavcsi_addon_s3_501"
     },
     "Q19": {
       "file": "libJit_s3_Q19.so",
-      "sha256": "b247072218de50e431687f0cc783f04fb757623ade0126287edd0ba0d040a25d",
-      "size": 56288,
+      "sha256": "9415c133e020b7e04d668d9cde04661dd6818847c29ba541ca0c52c3f66a275e",
+      "size": 47312,
       "level": 19,
       "summary": "Fused Safe Daily single-pass apply (L5/L6 + L16/S16 + V19 + C19)"
     },
     "Q20": {
       "file": "libJit_s3_Q20.so",
-      "sha256": "837e280abdbbfeb197f0929cea1d00c1c7d8dc34de17fe0d7762188ead60f729",
-      "size": 56160,
+      "sha256": "31e3d5ecbaa7624cfbddf7b9120f06d569c9a110edf71782159a22bf58ab1dbf",
+      "size": 47168,
       "level": 20,
       "summary": "Fused Safe Daily single-pass put back (C20 + V20 + S17/L17 + L6)"
     },
     "F19": {
       "file": "libJit_s3_F19.so",
-      "sha256": "862b669adbf29deabc97b3c776b2b5e02469fa01c958b344f0d715b217976bc4",
-      "size": 61008,
+      "sha256": "0b626b00293631ede7d318e260da35bea4a332d4d4d4568bd1e07bd1dd28a06d",
+      "size": 52032,
       "level": 19,
       "summary": "Fused Cinema Full single-pass apply (L5/L6 + L16/S16/H16 + V19/B19/I19 + C19)"
     },
     "F20": {
       "file": "libJit_s3_F20.so",
-      "sha256": "561570dbe98d134d3c021415ff5118e8401d16bcac50f224f4efcd65039308a3",
-      "size": 60880,
+      "sha256": "47a6bad3afed4f582bb325f8a5527b20e3609ae9cc3d8840dc65379204518024",
+      "size": 51888,
       "level": 20,
       "summary": "Fused Cinema Full single-pass put back (C20 + I20/B20/V20 + H17/S17/L17 + L6)"
+    },
+    "R16": {
+      "file": "libJit_s3_R16.so",
+      "sha256": "ea86640badb3c0c3bff49fbc8c1a70151356b990aad4f4fab93715726b5d4782",
+      "size": 17496,
+      "level": 16,
+      "summary": "Apply HFR 16:9 auto-fallback coprocessor trampolines hfr_fallback_s3_501 (54 words, ordered)"
+    },
+    "R17": {
+      "file": "libJit_s3_R17.so",
+      "sha256": "acf88f71d6607cdbd4cdf90571bfd4e3fda022577c4ecd3c43705ffc9b6ac0fb",
+      "size": 17496,
+      "level": 17,
+      "summary": "Put back HFR 16:9 auto-fallback coprocessor trampolines hfr_fallback_s3_501"
+    },
+    "R19": {
+      "file": "libJit_s3_R19.so",
+      "sha256": "d1d44f50974f4a04b64b14a0ab098e83b9d097d6e5905a32112933a14df4c85a",
+      "size": 29280,
+      "level": 19,
+      "summary": "Apply HFR 16:9 auto-fallback main-processor tables + libmpr trampolines hfr_fallback_s3_501 (ordered)"
+    },
+    "R20": {
+      "file": "libJit_s3_R20.so",
+      "sha256": "59268fdae5619d7cc4b2c74a36e03c75ddaa908c8b1c3d08aa6d715a693fa4b1",
+      "size": 29296,
+      "level": 20,
+      "summary": "Put back HFR 16:9 auto-fallback main-processor tables + libmpr trampolines hfr_fallback_s3_501"
+    },
+    "T19": {
+      "file": "libJit_s3_T19.so",
+      "sha256": "43124a8f96a9fda172c6e5760e1d079f161dfeafa2404e8c728b50bda30f7ad9",
+      "size": 23320,
+      "level": 19,
+      "summary": "Apply 29.97p 200M/300M high-bitrate Long-GOP overlay og_highbitrate_30p_s3_501 (52 av-cam sites)"
+    },
+    "T20": {
+      "file": "libJit_s3_T20.so",
+      "sha256": "3054691715fbb9979152ecfbcdd37cd051f75ee1c482cfb18467eb7c4fc06b5b",
+      "size": 23328,
+      "level": 20,
+      "summary": "Put back 29.97p 200M/300M high-bitrate Long-GOP overlay og_highbitrate_30p_s3_501"
+    },
+    "K5": {
+      "file": "libJit_s3_K5.so",
+      "sha256": "afa9f2262a2ea2f15af736957d88a84301469a293138593ee4054c947e3355f5",
+      "size": 26288,
+      "level": 5,
+      "summary": "Apply 2K 50p/59.94p 3:2 sensor tables + 0x0ae0 stored record og_fhd60_3x2_s3_501 (11 cpapp sites)"
+    },
+    "K6": {
+      "file": "libJit_s3_K6.so",
+      "sha256": "7292106e7b984e109a210b5bde6f460fb9f732e5226a96c455ccc9ab8c56e0e7",
+      "size": 26304,
+      "level": 6,
+      "summary": "Put back 2K 50p/59.94p 3:2 sensor tables + 0x0ae0 stored record og_fhd60_3x2_s3_501"
+    },
+    "K16": {
+      "file": "libJit_s3_K16.so",
+      "sha256": "7c6bcaac6ad007b57cf758d6913c9654bd43feec599403370313de192f745807",
+      "size": 17368,
+      "level": 16,
+      "summary": "Apply 2K 50p/59.94p 3:2 coprocessor Size5/display trampolines og_fhd60_3x2_s3_501 (54 words, ordered)"
+    },
+    "K17": {
+      "file": "libJit_s3_K17.so",
+      "sha256": "4a902de3e939992ea49350731bcf6db115500a84c6f5afe87f421b0b31c4692e",
+      "size": 17368,
+      "level": 17,
+      "summary": "Put back 2K 50p/59.94p 3:2 coprocessor Size5/display trampolines og_fhd60_3x2_s3_501"
+    },
+    "K29": {
+      "file": "libJit_s3_K29.so",
+      "sha256": "ccfb164714aa48f16703051d37d3d8268ff093bc26b8ce89b7d6389780c07714",
+      "size": 24672,
+      "level": 29,
+      "summary": "Apply 2K 50p/59.94p 3:2 av-cam A0-unit code + A3-clip data pages og_fhd60_3x2_s3_501"
+    },
+    "K30": {
+      "file": "libJit_s3_K30.so",
+      "sha256": "3245329f254fc924de1b8ffe8a9c41d4b1fe253fe0b00a3b8e8b4223984994c9",
+      "size": 24664,
+      "level": 30,
+      "summary": "Put back 2K 50p/59.94p 3:2 av-cam A0-unit code + A3-clip data pages og_fhd60_3x2_s3_501"
+    },
+    "K19": {
+      "file": "libJit_s3_K19.so",
+      "sha256": "ac585aa2e53bd93ece54fe1a0ab9dd5bdf7060e6c12e082ae75fc1ba4a8e55fe",
+      "size": 26656,
+      "level": 19,
+      "summary": "Apply 2K 50p/59.94p 3:2 av-cam A1/A2 profiles + libmpr trampolines og_fhd60_3x2_s3_501 (ordered)"
+    },
+    "K20": {
+      "file": "libJit_s3_K20.so",
+      "sha256": "276431a2b7ef2784093c0a50136169a382c3f469833133d3effca2f20516bf30",
+      "size": 26672,
+      "level": 20,
+      "summary": "Put back 2K 50p/59.94p 3:2 av-cam A1/A2 profiles + libmpr trampolines og_fhd60_3x2_s3_501"
+    },
+    "M19": {
+      "file": "libJit_s3_M19.so",
+      "sha256": "c9b8c70fe9af63ea4d8f82fc02f80112658576102514de2a7bb7cd9f06ae3368",
+      "size": 20696,
+      "level": 19,
+      "summary": "Apply V60 card-speed unlock v60_cardspeed_s3_501 (600/1350 -> 400 Mbps)"
+    },
+    "M20": {
+      "file": "libJit_s3_M20.so",
+      "sha256": "1d9f7f02f1411a77ea7c40b599a05b0a6dd4720718f70c0a134dadd569d0bca9",
+      "size": 20720,
+      "level": 20,
+      "summary": "Put back V60 card-speed unlock v60_cardspeed_s3_501 (600/1350 -> 400 Mbps)"
+    },
+    "N16": {
+      "file": "libJit_s3_N16.so",
+      "sha256": "21ae1882d6121f979c9858f1c9cf843bb1a95d3b3f2380e703cb4a5512d5ab7b",
+      "size": 16712,
+      "level": 16,
+      "summary": "Apply Spatial + Temporal NR Off (nr_off_s3_501)"
+    },
+    "N17": {
+      "file": "libJit_s3_N17.so",
+      "sha256": "41b94e11ebcadefa53e6f310b18931b07217b4be5fb6568ef9c36ef6b44dd001",
+      "size": 16760,
+      "level": 17,
+      "summary": "Put back Spatial + Temporal NR Off (nr_off_s3_501)"
+    },
+    "D16": {
+      "file": "libJit_s3_D16.so",
+      "sha256": "2fe89b379dea5870ef99e6d876eb6aad06ae3f53b5582deee8fb746f961663b8",
+      "size": 18088,
+      "level": 16,
+      "summary": "Apply De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_s3_501)"
+    },
+    "D17": {
+      "file": "libJit_s3_D17.so",
+      "sha256": "f3c5a73e1b731e1b32aadcdfcab622851ca9283849b332242671c2e1b8825bc3",
+      "size": 18088,
+      "level": 17,
+      "summary": "Put back De-Squeeze AF + HDMI AF/Tracking overlays (desqueeze_af_s3_501)"
+    },
+    "X16": {
+      "file": "libJit_s3_X16.so",
+      "sha256": "8efb763dcc212d1b55d699df3aea5e600808681d21a766dc64b26abdc9de998a",
+      "size": 17736,
+      "level": 16,
+      "summary": "Apply 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_s3_501)"
+    },
+    "X17": {
+      "file": "libJit_s3_X17.so",
+      "sha256": "83297460e20f6fb2c3ffcfbd38281b7e420d0829322e2d0107eec8ebefa64d95",
+      "size": 17720,
+      "level": 17,
+      "summary": "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_s3_501)"
+    },
+    "P16": {
+      "file": "libJit_s3_P16.so",
+      "sha256": "eb210dc0214c0e6bbf2a03f5f36b67f252789fcffaff61c9ff2372902a7ade46",
+      "size": 17640,
+      "level": 16,
+      "summary": "Apply HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_s3_501)"
+    },
+    "P17": {
+      "file": "libJit_s3_P17.so",
+      "sha256": "04101edfc2f1a2a1c71c557defa9c4a330c8fd1fa885beda82f626c9c73929ef",
+      "size": 17640,
+      "level": 17,
+      "summary": "Put back HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_s3_501)"
+    },
+    "Y19": {
+      "file": "libJit_s3_Y19.so",
+      "sha256": "d985ab86d08cba303ab94ed9f7767957603150c673f08c560eb755f08690f0e9",
+      "size": 21360,
+      "level": 19,
+      "summary": "Apply PAL 25p HEVC 10-bit pal25_hevc_s3_501 (XAVC S 4K 25p -> HEVC 10-bit)"
+    },
+    "Y20": {
+      "file": "libJit_s3_Y20.so",
+      "sha256": "eea8be3867e6ed5edc9f29fb7fb5d6be8b96b6907393b8f0dc864d44c40f1a7f",
+      "size": 21344,
+      "level": 20,
+      "summary": "Put back PAL 25p HEVC 10-bit pal25_hevc_s3_501"
     }
   },
   "fused_presets": {

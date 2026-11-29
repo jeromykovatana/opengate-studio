@@ -12,7 +12,7 @@
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 225,
+  "av_sites": 226,
   "lm_sites": 40,
   "av_guards": [
     "lm_hdr",
@@ -94,9 +94,9 @@
       "lm_guards": 1
     },
     "core_open_gate": {
-      "design": "ogdfe_a7c_v3",
-      "av_sites": 200,
-      "av_guards": 42,
+      "design": "ogdfe_a7c_v4",
+      "av_sites": 201,
+      "av_guards": 43,
       "av_bulks": 0,
       "lm_sites": 0,
       "lm_guards": 1

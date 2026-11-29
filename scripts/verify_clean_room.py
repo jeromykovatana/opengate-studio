@@ -56,6 +56,8 @@ ALLOWED_DEFINED_SYMBOLS = {
     "__TMC_END__",
     "_GLOBAL_OFFSET_TABLE_",
     "JNI_OnLoad",
+    "jiritsu_main",
+    "_init_jit",
 }
 
 

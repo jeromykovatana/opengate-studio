@@ -1,0 +1,1752 @@
+{
+  "name": "cineei_zv_202",
+  "target": {
+    "model": "ILCE-ZV-E1",
+    "firmware": "2.02",
+    "binary": "firmwares/zve1/ghidra_targets/appFw.so",
+    "sha256": "88146fa5f5844b45de9f20ab5f1750aa6e821e10658af37f88ce7d4d76a833f8"
+  },
+  "safety": {
+    "volatile_ram_only": true,
+    "bk4_clamped_max": 1,
+    "emmc_or_nvram_writes": 0,
+    "drm_or_license_patches": 0
+  },
+  "reservations": {
+    "cave_start": "0x17d4000",
+    "cave_end": "0x17d5000",
+    "cave_size": 4096,
+    "overlapping_rela_count": 171,
+    "all_r_type_257": true,
+    "bss_start": "0x9691e00",
+    "bss_end": "0x9691f00",
+    "bss_size": 256,
+    "cave_used_bytes": 368,
+    "disjoint_from": {
+      "shutter_angle_cave": "0x17d2000..0x17d3fff",
+      "shutter_angle_bss": "0x09691f00..0x09691fff",
+      "lcdcycle_zv_v1_cave": "0x17d5fe8..0x17d65bf",
+      "lcdcycle_zv_v1_hook": "0x1f7c61c"
+    }
+  },
+  "cave": {
+    "va": "0x17d4000",
+    "size": 368,
+    "expected_hex": "01010000cb0100000000000000000000c09722050000000001010000cb0100000000000000000000989922050000000001010000cb0100000000000000000000689b22050000000001010000cb0100000000000000000000389d22050000000001010000cb0100000000000000000000089f22050000000001010000cb0100000000000000000000d8a022050000000001010000cb0100000000000000000000a8a222050000000001010000cb010000000000000000000078a422050000000001010000cb010000000000000000000048a622050000000001010000cb010000000000000000000018a822050000000001010000cb0100000000000000000000e8a922050000000001010000cb0100000000000000000000b8ab22050000000001010000cb010000000000000000000088ad22050000000001010000cb010000000000000000000070af22050000000001010000cb0100000000000000000000c0b022050000000001010000cb010000",
+    "patch_hex": "bf0600716900005429008052a96f00b960ab7514e903152a3f0500714900005429008052090000b9d64b3d147f0600716900005429008052a93f00b955ab7514e903132a3f0500714900005429008052090000b94b004d147f0600716900005429008052a93f00b94aab7514e903132a3f0500714900005429008052090000b9bf701514091040b93fa51571810000545f0400714900005422008052220000b998701514091040b93fa51571810000545f0400714900005422008052220000b953701514691240b93fa51571a10000549f0600716900005429008052a92f00b92cab7514e903142a6a1240b95fa51571810000543f0500714900005429008052090000b963b15914693e40b93f090071600000543f0d0071e1000054aa3303f04af940b9e00080526b0280525f0500716001801a605200b9dcab6214695a40b93f090071600000543f0d0071e1000054aa3303f04af940b9e00080526b0280525f0500716001801a606a00b9f8a96214"
+  },
+  "hooks": [
+    {
+      "name": "bk4_clamp_2726efc",
+      "va": "0x2726f70",
+      "island_va": "0x17d4000",
+      "island_size": 20,
+      "link": true,
+      "expected": "885f3894",
+      "patch": "24b4c297"
+    },
+    {
+      "name": "pu_clamp_2726efc",
+      "va": "0x2726f7c",
+      "island_va": "0x17d4014",
+      "island_size": 24,
+      "link": false,
+      "expected": "150000b9",
+      "patch": "26b4c217"
+    },
+    {
+      "name": "bk4_clamp_2b140f4",
+      "va": "0x2b14170",
+      "island_va": "0x17d402c",
+      "island_size": 20,
+      "link": true,
+      "expected": "08ab2894",
+      "patch": "afffb297"
+    },
+    {
+      "name": "pu_clamp_2b140f4",
+      "va": "0x2b1417c",
+      "island_va": "0x17d4040",
+      "island_size": 24,
+      "link": false,
+      "expected": "130000b9",
+      "patch": "b1ffb217"
+    },
+    {
+      "name": "bk4_clamp_1d3030c",
+      "va": "0x1d3036c",
+      "island_va": "0x17d4058",
+      "island_size": 20,
+      "link": true,
+      "expected": "893a6094",
+      "patch": "3b8fea97"
+    },
+    {
+      "name": "pu_clamp_1d3030c",
+      "va": "0x1d30378",
+      "island_va": "0x17d406c",
+      "island_size": 24,
+      "link": false,
+      "expected": "130000b9",
+      "patch": "3d8fea17"
+    },
+    {
+      "name": "pu_clamp_1d302d8",
+      "va": "0x1d302fc",
+      "island_va": "0x17d4084",
+      "island_size": 32,
+      "link": false,
+      "expected": "220000b9",
+      "patch": "628fea17"
+    },
+    {
+      "name": "pu_clamp_1d301e4",
+      "va": "0x1d30208",
+      "island_va": "0x17d40a4",
+      "island_size": 32,
+      "link": false,
+      "expected": "220000b9",
+      "patch": "a78fea17"
+    },
+    {
+      "name": "bk4_clamp_2e4064c",
+      "va": "0x2e40680",
+      "island_va": "0x17d40c4",
+      "island_size": 32,
+      "link": true,
+      "expected": "c4f91b94",
+      "patch": "914ea697"
+    },
+    {
+      "name": "pu_clamp_2e4064c",
+      "va": "0x2e4068c",
+      "island_va": "0x17d40e4",
+      "island_size": 36,
+      "link": false,
+      "expected": "140000b9",
+      "patch": "964ea617"
+    },
+    {
+      "name": "step8_seq_set_iso_speed_rate",
+      "va": "0x307f0a4",
+      "island_va": "0x17d4108",
+      "island_size": 52,
+      "link": false,
+      "expected": "605200b9",
+      "patch": "19549d17"
+    },
+    {
+      "name": "step8_seq_set_manual_exposure",
+      "va": "0x307e948",
+      "island_va": "0x17d413c",
+      "island_size": 52,
+      "link": false,
+      "expected": "606a00b9",
+      "patch": "fd559d17"
+    }
+  ],
+  "ui_col13_patches": [
+    {
+      "group": "ui_log_shooting",
+      "desc": "Log Shooting: Cine EI Quick (0x229)",
+      "node_va": "0x55396a8",
+      "va": "0x55396de",
+      "pid": "0x229",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_log_shooting",
+      "desc": "Log Shooting: Cine EI (0x22a)",
+      "node_va": "0x5539760",
+      "va": "0x5539796",
+      "pid": "0x22a",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_base_iso",
+      "desc": "Base ISO menu parent (0x3b24)",
+      "node_va": "0x5497920",
+      "va": "0x5497956",
+      "pid": "0xffffffff",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_base_iso",
+      "desc": "Base ISO item[0] 800 (0x68e)",
+      "node_va": "0x545a978",
+      "va": "0x545a9ae",
+      "pid": "0x68e",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_base_iso",
+      "desc": "Base ISO item[2] 12800 (0x690)",
+      "node_va": "0x545aae8",
+      "va": "0x545ab1e",
+      "pid": "0x690",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_base_iso",
+      "desc": "Base ISO item[3] Switch/Auto (0x691)",
+      "node_va": "0x545aba0",
+      "va": "0x545abd6",
+      "pid": "0x691",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "Exposure Index menu parent (0x3b27)",
+      "node_va": "0x554fcd0",
+      "va": "0x554fd06",
+      "pid": "0xffffffff",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[1] (0x699)",
+      "node_va": "0x5505318",
+      "va": "0x550534e",
+      "pid": "0x699",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[2] (0x69a)",
+      "node_va": "0x55053d0",
+      "va": "0x5505406",
+      "pid": "0x69a",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[3] (0x69b)",
+      "node_va": "0x5505488",
+      "va": "0x55054be",
+      "pid": "0x69b",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[4] (0x69c)",
+      "node_va": "0x5505540",
+      "va": "0x5505576",
+      "pid": "0x69c",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[5] (0x69d)",
+      "node_va": "0x55055f8",
+      "va": "0x550562e",
+      "pid": "0x69d",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[6] (0x69e)",
+      "node_va": "0x55056b0",
+      "va": "0x55056e6",
+      "pid": "0x69e",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[7] (0x69f)",
+      "node_va": "0x5505768",
+      "va": "0x550579e",
+      "pid": "0x69f",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[8] (0x6a0)",
+      "node_va": "0x5505820",
+      "va": "0x5505856",
+      "pid": "0x6a0",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[9] (0x6a1)",
+      "node_va": "0x55058d8",
+      "va": "0x550590e",
+      "pid": "0x6a1",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[10] (0x6a2)",
+      "node_va": "0x5505990",
+      "va": "0x55059c6",
+      "pid": "0x6a2",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[11] (0x6a3)",
+      "node_va": "0x5505a48",
+      "va": "0x5505a7e",
+      "pid": "0x6a3",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[12] (0x6a4)",
+      "node_va": "0x5505b00",
+      "va": "0x5505b36",
+      "pid": "0x6a4",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[13] (0x6a5)",
+      "node_va": "0x5505bb8",
+      "va": "0x5505bee",
+      "pid": "0x6a5",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[14] (0x6a6)",
+      "node_va": "0x5505c70",
+      "va": "0x5505ca6",
+      "pid": "0x6a6",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[15] (0x6a7)",
+      "node_va": "0x5505d28",
+      "va": "0x5505d5e",
+      "pid": "0x6a7",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[16] (0x6a8)",
+      "node_va": "0x5505de0",
+      "va": "0x5505e16",
+      "pid": "0x6a8",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[17] (0x6a9)",
+      "node_va": "0x5505e98",
+      "va": "0x5505ece",
+      "pid": "0x6a9",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[18] (0x6aa)",
+      "node_va": "0x5505f50",
+      "va": "0x5505f86",
+      "pid": "0x6aa",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[19] (0x6ab)",
+      "node_va": "0x5506008",
+      "va": "0x550603e",
+      "pid": "0x6ab",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[20] (0x6ac)",
+      "node_va": "0x55060c0",
+      "va": "0x55060f6",
+      "pid": "0x6ac",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[21] (0x6ad)",
+      "node_va": "0x5506178",
+      "va": "0x55061ae",
+      "pid": "0x6ad",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[22] (0x6ae)",
+      "node_va": "0x5506230",
+      "va": "0x5506266",
+      "pid": "0x6ae",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[23] (0x6af)",
+      "node_va": "0x55062e8",
+      "va": "0x550631e",
+      "pid": "0x6af",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[24] (0x6b0)",
+      "node_va": "0x55063a0",
+      "va": "0x55063d6",
+      "pid": "0x6b0",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei",
+      "desc": "EI item[25] (0x6b1)",
+      "node_va": "0x5506458",
+      "va": "0x550648e",
+      "pid": "0x6b1",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Base 800 menu parent (0x3b28)",
+      "node_va": "0x5547a00",
+      "va": "0x5547a36",
+      "pid": "0xffffffff",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[1] (0x6b3)",
+      "node_va": "0x54fdd38",
+      "va": "0x54fdd6e",
+      "pid": "0x6b3",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[2] (0x6b4)",
+      "node_va": "0x54fddf0",
+      "va": "0x54fde26",
+      "pid": "0x6b4",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[3] (0x6b5)",
+      "node_va": "0x54fdea8",
+      "va": "0x54fdede",
+      "pid": "0x6b5",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[4] (0x6b6)",
+      "node_va": "0x54fdf60",
+      "va": "0x54fdf96",
+      "pid": "0x6b6",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[5] (0x6b7)",
+      "node_va": "0x54fe018",
+      "va": "0x54fe04e",
+      "pid": "0x6b7",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[6] (0x6b8)",
+      "node_va": "0x54fe0d0",
+      "va": "0x54fe106",
+      "pid": "0x6b8",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[7] (0x6b9)",
+      "node_va": "0x54fe188",
+      "va": "0x54fe1be",
+      "pid": "0x6b9",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[8] (0x6ba)",
+      "node_va": "0x54fe240",
+      "va": "0x54fe276",
+      "pid": "0x6ba",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[9] (0x6bb)",
+      "node_va": "0x54fe2f8",
+      "va": "0x54fe32e",
+      "pid": "0x6bb",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[10] (0x6bc)",
+      "node_va": "0x54fe3b0",
+      "va": "0x54fe3e6",
+      "pid": "0x6bc",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[11] (0x6bd)",
+      "node_va": "0x54fe468",
+      "va": "0x54fe49e",
+      "pid": "0x6bd",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[12] (0x6be)",
+      "node_va": "0x54fe520",
+      "va": "0x54fe556",
+      "pid": "0x6be",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_low",
+      "desc": "EI Low item[13] (0x6bf)",
+      "node_va": "0x54fe5d8",
+      "va": "0x54fe60e",
+      "pid": "0x6bf",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI Base 12800 menu parent (0x3b29)",
+      "node_va": "0x554fd90",
+      "va": "0x554fdc6",
+      "pid": "0xffffffff",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[7] (0x6c7)",
+      "node_va": "0x5506a18",
+      "va": "0x5506a4e",
+      "pid": "0x6c7",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[8] (0x6c8)",
+      "node_va": "0x5506ad0",
+      "va": "0x5506b06",
+      "pid": "0x6c8",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[9] (0x6c9)",
+      "node_va": "0x5506b88",
+      "va": "0x5506bbe",
+      "pid": "0x6c9",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[10] (0x6ca)",
+      "node_va": "0x5506c40",
+      "va": "0x5506c76",
+      "pid": "0x6ca",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[11] (0x6cb)",
+      "node_va": "0x5506cf8",
+      "va": "0x5506d2e",
+      "pid": "0x6cb",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[12] (0x6cc)",
+      "node_va": "0x5506db0",
+      "va": "0x5506de6",
+      "pid": "0x6cc",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[13] (0x6cd)",
+      "node_va": "0x5506e68",
+      "va": "0x5506e9e",
+      "pid": "0x6cd",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[14] (0x6ce)",
+      "node_va": "0x5506f20",
+      "va": "0x5506f56",
+      "pid": "0x6ce",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[15] (0x6cf)",
+      "node_va": "0x5506fd8",
+      "va": "0x550700e",
+      "pid": "0x6cf",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[16] (0x6d0)",
+      "node_va": "0x5507090",
+      "va": "0x55070c6",
+      "pid": "0x6d0",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[17] (0x6d1)",
+      "node_va": "0x5507148",
+      "va": "0x550717e",
+      "pid": "0x6d1",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[18] (0x6d2)",
+      "node_va": "0x5507200",
+      "va": "0x5507236",
+      "pid": "0x6d2",
+      "expected": "00",
+      "patch": "01"
+    },
+    {
+      "group": "ui_ei_high",
+      "desc": "EI High item[19] (0x6d3)",
+      "node_va": "0x55072b8",
+      "va": "0x55072ee",
+      "pid": "0x6d3",
+      "expected": "00",
+      "patch": "01"
+    }
+  ],
+  "haita_pred_patches": [
+    {
+      "pid": "0x229",
+      "va": "0x4ff7fd8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x22a",
+      "va": "0x4ff7ff0",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x569",
+      "va": "0x4ffcdd8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x613",
+      "va": "0x4ffddc8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x61b",
+      "va": "0x4ffde88",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x620",
+      "va": "0x4ffdf00",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x621",
+      "va": "0x4ffdf18",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x622",
+      "va": "0x4ffdf30",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x623",
+      "va": "0x4ffdf48",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x624",
+      "va": "0x4ffdf60",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x690",
+      "va": "0x4ffe980",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x69c",
+      "va": "0x4ffeaa0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x69d",
+      "va": "0x4ffeab8",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x69e",
+      "va": "0x4ffead0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x69f",
+      "va": "0x4ffeae8",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a2",
+      "va": "0x4ffeb30",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a3",
+      "va": "0x4ffeb48",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a4",
+      "va": "0x4ffeb60",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a6",
+      "va": "0x4ffeb90",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a7",
+      "va": "0x4ffeba8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a8",
+      "va": "0x4ffebc0",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6a9",
+      "va": "0x4ffebd8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6aa",
+      "va": "0x4ffebf0",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6ab",
+      "va": "0x4ffec08",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6ac",
+      "va": "0x4ffec20",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6ad",
+      "va": "0x4ffec38",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6af",
+      "va": "0x4ffec68",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b0",
+      "va": "0x4ffec80",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b1",
+      "va": "0x4ffec98",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b3",
+      "va": "0x4ffecc8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b4",
+      "va": "0x4ffece0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b8",
+      "va": "0x4ffed40",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6b9",
+      "va": "0x4ffed58",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6ba",
+      "va": "0x4ffed70",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6bb",
+      "va": "0x4ffed88",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6bc",
+      "va": "0x4ffeda0",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6bd",
+      "va": "0x4ffedb8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6bf",
+      "va": "0x4ffede8",
+      "orig_fn": "0x28f8dbc",
+      "expected": "bc8d8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6c7",
+      "va": "0x4ffeea8",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6c8",
+      "va": "0x4ffeec0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6ca",
+      "va": "0x4ffeef0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6cb",
+      "va": "0x4ffef08",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6cd",
+      "va": "0x4ffef38",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6cf",
+      "va": "0x4ffef68",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6d1",
+      "va": "0x4ffef98",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6d2",
+      "va": "0x4ffefb0",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    },
+    {
+      "pid": "0x6d3",
+      "va": "0x4ffefc8",
+      "orig_fn": "0x28f8e50",
+      "expected": "508e8f0200000000",
+      "patch": "488e8f0200000000"
+    }
+  ],
+  "haita_runtime": {
+    "nid_targets": [
+      {
+        "pid": "0x229",
+        "nid": 302,
+        "cnt_va": "0x7df80c8"
+      },
+      {
+        "pid": "0x569",
+        "nid": 812,
+        "cnt_va": "0x7df88c0"
+      },
+      {
+        "pid": "0x613",
+        "nid": 2319,
+        "cnt_va": "0x7dfa04c"
+      },
+      {
+        "pid": "0x61b",
+        "nid": 1994,
+        "cnt_va": "0x7df9b38"
+      },
+      {
+        "pid": "0x620",
+        "nid": 816,
+        "cnt_va": "0x7df88d0"
+      },
+      {
+        "pid": "0x621",
+        "nid": 1300,
+        "cnt_va": "0x7df9060"
+      },
+      {
+        "pid": "0x622",
+        "nid": 1297,
+        "cnt_va": "0x7df9054"
+      },
+      {
+        "pid": "0x623",
+        "nid": 1298,
+        "cnt_va": "0x7df9058"
+      },
+      {
+        "pid": "0x624",
+        "nid": 1299,
+        "cnt_va": "0x7df905c"
+      },
+      {
+        "pid": "0x68e",
+        "nid": 2861,
+        "cnt_va": "0x7dfa8c4"
+      },
+      {
+        "pid": "0x691",
+        "nid": 2839,
+        "cnt_va": "0x7dfa86c"
+      },
+      {
+        "pid": "0x699",
+        "nid": 2866,
+        "cnt_va": "0x7dfa8d8"
+      },
+      {
+        "pid": "0x69a",
+        "nid": 2867,
+        "cnt_va": "0x7dfa8dc"
+      },
+      {
+        "pid": "0x69b",
+        "nid": 2847,
+        "cnt_va": "0x7dfa88c"
+      },
+      {
+        "pid": "0x6a0",
+        "nid": 2857,
+        "cnt_va": "0x7dfa8b4"
+      },
+      {
+        "pid": "0x6a1",
+        "nid": 2858,
+        "cnt_va": "0x7dfa8b8"
+      },
+      {
+        "pid": "0x6a3",
+        "nid": 2943,
+        "cnt_va": "0x7dfaa0c"
+      },
+      {
+        "pid": "0x6a4",
+        "nid": 2953,
+        "cnt_va": "0x7dfaa34"
+      },
+      {
+        "pid": "0x6a5",
+        "nid": 2860,
+        "cnt_va": "0x7dfa8c0"
+      },
+      {
+        "pid": "0x6a7",
+        "nid": 2139,
+        "cnt_va": "0x7df9d7c"
+      },
+      {
+        "pid": "0x6a8",
+        "nid": 2157,
+        "cnt_va": "0x7df9dc4"
+      },
+      {
+        "pid": "0x6a9",
+        "nid": 2119,
+        "cnt_va": "0x7df9d2c"
+      },
+      {
+        "pid": "0x6aa",
+        "nid": 2954,
+        "cnt_va": "0x7dfaa38"
+      },
+      {
+        "pid": "0x6ab",
+        "nid": 2561,
+        "cnt_va": "0x7dfa414"
+      },
+      {
+        "pid": "0x6ac",
+        "nid": 2979,
+        "cnt_va": "0x7dfaa9c"
+      },
+      {
+        "pid": "0x6ad",
+        "nid": 2982,
+        "cnt_va": "0x7dfaaa8"
+      },
+      {
+        "pid": "0x6ae",
+        "nid": 2864,
+        "cnt_va": "0x7dfa8d0"
+      },
+      {
+        "pid": "0x6b3",
+        "nid": 2955,
+        "cnt_va": "0x7dfaa3c"
+      },
+      {
+        "pid": "0x6b4",
+        "nid": 2388,
+        "cnt_va": "0x7dfa160"
+      },
+      {
+        "pid": "0x6b5",
+        "nid": 2902,
+        "cnt_va": "0x7dfa968"
+      },
+      {
+        "pid": "0x6b6",
+        "nid": 2903,
+        "cnt_va": "0x7dfa96c"
+      },
+      {
+        "pid": "0x6b7",
+        "nid": 2904,
+        "cnt_va": "0x7dfa970"
+      },
+      {
+        "pid": "0x6b8",
+        "nid": 2111,
+        "cnt_va": "0x7df9d0c"
+      },
+      {
+        "pid": "0x6ba",
+        "nid": 2891,
+        "cnt_va": "0x7dfa93c"
+      },
+      {
+        "pid": "0x6bb",
+        "nid": 2892,
+        "cnt_va": "0x7dfa940"
+      },
+      {
+        "pid": "0x6bd",
+        "nid": 2543,
+        "cnt_va": "0x7dfa3cc"
+      },
+      {
+        "pid": "0x6be",
+        "nid": 2906,
+        "cnt_va": "0x7dfa978"
+      },
+      {
+        "pid": "0x6bf",
+        "nid": 2110,
+        "cnt_va": "0x7df9d08"
+      },
+      {
+        "pid": "0x6c9",
+        "nid": 2848,
+        "cnt_va": "0x7dfa890"
+      },
+      {
+        "pid": "0x6ca",
+        "nid": 2092,
+        "cnt_va": "0x7df9cc0"
+      },
+      {
+        "pid": "0x6cb",
+        "nid": 2080,
+        "cnt_va": "0x7df9c90"
+      },
+      {
+        "pid": "0x6cc",
+        "nid": 2907,
+        "cnt_va": "0x7dfa97c"
+      },
+      {
+        "pid": "0x6cd",
+        "nid": 2081,
+        "cnt_va": "0x7df9c94"
+      },
+      {
+        "pid": "0x6ce",
+        "nid": 2837,
+        "cnt_va": "0x7dfa864"
+      },
+      {
+        "pid": "0x6cf",
+        "nid": 2082,
+        "cnt_va": "0x7df9c98"
+      },
+      {
+        "pid": "0x6d0",
+        "nid": 2083,
+        "cnt_va": "0x7df9c9c"
+      },
+      {
+        "pid": "0x6d1",
+        "nid": 2084,
+        "cnt_va": "0x7df9ca0"
+      },
+      {
+        "pid": "0x6d2",
+        "nid": 2085,
+        "cnt_va": "0x7df9ca4"
+      },
+      {
+        "pid": "0x6d3",
+        "nid": 2086,
+        "cnt_va": "0x7df9ca8"
+      }
+    ],
+    "flag_spans": [
+      {
+        "pid": "0x229",
+        "va": "0x7e405bc",
+        "len": 4,
+        "bit_base": 0
+      },
+      {
+        "pid": "0x22a",
+        "va": "0x7e405e4",
+        "len": 2,
+        "bit_base": 4
+      },
+      {
+        "pid": "0x569",
+        "va": "0x7e496fc",
+        "len": 4,
+        "bit_base": 6
+      },
+      {
+        "pid": "0x613",
+        "va": "0x7e4ae94",
+        "len": 2,
+        "bit_base": 10
+      },
+      {
+        "pid": "0x61b",
+        "va": "0x7e4b00c",
+        "len": 2,
+        "bit_base": 12
+      },
+      {
+        "pid": "0x620",
+        "va": "0x7e4b115",
+        "len": 2,
+        "bit_base": 14
+      },
+      {
+        "pid": "0x621",
+        "va": "0x7e4b135",
+        "len": 26,
+        "bit_base": 16
+      },
+      {
+        "pid": "0x622",
+        "va": "0x7e4b16d",
+        "len": 26,
+        "bit_base": 42
+      },
+      {
+        "pid": "0x623",
+        "va": "0x7e4b1a5",
+        "len": 26,
+        "bit_base": 68
+      },
+      {
+        "pid": "0x624",
+        "va": "0x7e4b1dd",
+        "len": 26,
+        "bit_base": 94
+      },
+      {
+        "pid": "0x68e",
+        "va": "0x7e4c0a4",
+        "len": 1,
+        "bit_base": 120
+      },
+      {
+        "pid": "0x690",
+        "va": "0x7e4c0e4",
+        "len": 2,
+        "bit_base": 121
+      },
+      {
+        "pid": "0x691",
+        "va": "0x7e4c104",
+        "len": 1,
+        "bit_base": 123
+      },
+      {
+        "pid": "0x699",
+        "va": "0x7e4c214",
+        "len": 1,
+        "bit_base": 124
+      },
+      {
+        "pid": "0x69a",
+        "va": "0x7e4c234",
+        "len": 1,
+        "bit_base": 125
+      },
+      {
+        "pid": "0x69b",
+        "va": "0x7e4c254",
+        "len": 1,
+        "bit_base": 126
+      },
+      {
+        "pid": "0x69c",
+        "va": "0x7e4c274",
+        "len": 5,
+        "bit_base": 127
+      },
+      {
+        "pid": "0x69d",
+        "va": "0x7e4c29c",
+        "len": 3,
+        "bit_base": 132
+      },
+      {
+        "pid": "0x69e",
+        "va": "0x7e4c2bc",
+        "len": 2,
+        "bit_base": 135
+      },
+      {
+        "pid": "0x69f",
+        "va": "0x7e4c2dc",
+        "len": 2,
+        "bit_base": 137
+      },
+      {
+        "pid": "0x6a0",
+        "va": "0x7e4c2fc",
+        "len": 1,
+        "bit_base": 139
+      },
+      {
+        "pid": "0x6a1",
+        "va": "0x7e4c31c",
+        "len": 1,
+        "bit_base": 140
+      },
+      {
+        "pid": "0x6a2",
+        "va": "0x7e4c33c",
+        "len": 2,
+        "bit_base": 141
+      },
+      {
+        "pid": "0x6a3",
+        "va": "0x7e4c35c",
+        "len": 3,
+        "bit_base": 143
+      },
+      {
+        "pid": "0x6a4",
+        "va": "0x7e4c37c",
+        "len": 9,
+        "bit_base": 146
+      },
+      {
+        "pid": "0x6a5",
+        "va": "0x7e4c3a4",
+        "len": 1,
+        "bit_base": 155
+      },
+      {
+        "pid": "0x6a6",
+        "va": "0x7e4c3c4",
+        "len": 2,
+        "bit_base": 156
+      },
+      {
+        "pid": "0x6a7",
+        "va": "0x7e4c3e4",
+        "len": 5,
+        "bit_base": 158
+      },
+      {
+        "pid": "0x6a8",
+        "va": "0x7e4c40c",
+        "len": 4,
+        "bit_base": 163
+      },
+      {
+        "pid": "0x6a9",
+        "va": "0x7e4c434",
+        "len": 2,
+        "bit_base": 167
+      },
+      {
+        "pid": "0x6aa",
+        "va": "0x7e4c454",
+        "len": 3,
+        "bit_base": 169
+      },
+      {
+        "pid": "0x6ab",
+        "va": "0x7e4c474",
+        "len": 2,
+        "bit_base": 172
+      },
+      {
+        "pid": "0x6ac",
+        "va": "0x7e4c494",
+        "len": 2,
+        "bit_base": 174
+      },
+      {
+        "pid": "0x6ad",
+        "va": "0x7e4c4b4",
+        "len": 16,
+        "bit_base": 176
+      },
+      {
+        "pid": "0x6ae",
+        "va": "0x7e4c4e4",
+        "len": 1,
+        "bit_base": 192
+      },
+      {
+        "pid": "0x6af",
+        "va": "0x7e4c504",
+        "len": 4,
+        "bit_base": 193
+      },
+      {
+        "pid": "0x6b0",
+        "va": "0x7e4c52c",
+        "len": 27,
+        "bit_base": 197
+      },
+      {
+        "pid": "0x6b1",
+        "va": "0x7e4c564",
+        "len": 27,
+        "bit_base": 224
+      },
+      {
+        "pid": "0x6b3",
+        "va": "0x7e4c5d4",
+        "len": 27,
+        "bit_base": 251
+      },
+      {
+        "pid": "0x6b4",
+        "va": "0x7e4c60c",
+        "len": 2,
+        "bit_base": 278
+      },
+      {
+        "pid": "0x6b5",
+        "va": "0x7e4c62c",
+        "len": 1,
+        "bit_base": 280
+      },
+      {
+        "pid": "0x6b6",
+        "va": "0x7e4c64c",
+        "len": 1,
+        "bit_base": 281
+      },
+      {
+        "pid": "0x6b7",
+        "va": "0x7e4c66c",
+        "len": 1,
+        "bit_base": 282
+      },
+      {
+        "pid": "0x6b8",
+        "va": "0x7e4c68c",
+        "len": 2,
+        "bit_base": 283
+      },
+      {
+        "pid": "0x6b9",
+        "va": "0x7e4c6ac",
+        "len": 3,
+        "bit_base": 285
+      },
+      {
+        "pid": "0x6ba",
+        "va": "0x7e4c6cc",
+        "len": 3,
+        "bit_base": 288
+      },
+      {
+        "pid": "0x6bb",
+        "va": "0x7e4c6ec",
+        "len": 3,
+        "bit_base": 291
+      },
+      {
+        "pid": "0x6bc",
+        "va": "0x7e4c70c",
+        "len": 4,
+        "bit_base": 294
+      },
+      {
+        "pid": "0x6bd",
+        "va": "0x7e4c734",
+        "len": 2,
+        "bit_base": 298
+      },
+      {
+        "pid": "0x6be",
+        "va": "0x7e4c754",
+        "len": 1,
+        "bit_base": 300
+      },
+      {
+        "pid": "0x6bf",
+        "va": "0x7e4c774",
+        "len": 3,
+        "bit_base": 301
+      },
+      {
+        "pid": "0x6c7",
+        "va": "0x7e4c884",
+        "len": 2,
+        "bit_base": 304
+      },
+      {
+        "pid": "0x6c8",
+        "va": "0x7e4c8a4",
+        "len": 3,
+        "bit_base": 306
+      },
+      {
+        "pid": "0x6c9",
+        "va": "0x7e4c8c4",
+        "len": 1,
+        "bit_base": 309
+      },
+      {
+        "pid": "0x6ca",
+        "va": "0x7e4c8e4",
+        "len": 2,
+        "bit_base": 310
+      },
+      {
+        "pid": "0x6cb",
+        "va": "0x7e4c904",
+        "len": 4,
+        "bit_base": 312
+      },
+      {
+        "pid": "0x6cc",
+        "va": "0x7e4c92c",
+        "len": 1,
+        "bit_base": 316
+      },
+      {
+        "pid": "0x6cd",
+        "va": "0x7e4c94c",
+        "len": 9,
+        "bit_base": 317
+      },
+      {
+        "pid": "0x6ce",
+        "va": "0x7e4c974",
+        "len": 1,
+        "bit_base": 326
+      },
+      {
+        "pid": "0x6cf",
+        "va": "0x7e4c994",
+        "len": 2,
+        "bit_base": 327
+      },
+      {
+        "pid": "0x6d0",
+        "va": "0x7e4c9b4",
+        "len": 1,
+        "bit_base": 329
+      },
+      {
+        "pid": "0x6d1",
+        "va": "0x7e4c9d4",
+        "len": 3,
+        "bit_base": 330
+      },
+      {
+        "pid": "0x6d2",
+        "va": "0x7e4c9f4",
+        "len": 2,
+        "bit_base": 333
+      },
+      {
+        "pid": "0x6d3",
+        "va": "0x7e4ca14",
+        "len": 2,
+        "bit_base": 335
+      },
+      {
+        "pid": "0x569",
+        "va": "0x7e49700",
+        "len": 1,
+        "bit_base": 337
+      }
+    ]
+  },
+  "verified_re": {
+    "bk4_hooks": [
+      {
+        "name": "bk4_clamp_set_log_shooting_main",
+        "fn": "0x2726efc",
+        "hook_va": "0x2726f70",
+        "expected": "885f3894",
+        "insn": "bl #0x353ed90",
+        "pu_store_va": "0x2726f7c",
+        "pu_store_insn": "str w21, [x0]",
+        "pu_store_expected": "150000b9"
+      },
+      {
+        "name": "bk4_clamp_2b140f4",
+        "fn": "0x2b140f4",
+        "hook_va": "0x2b14170",
+        "expected": "08ab2894",
+        "insn": "bl #0x353ed90",
+        "pu_store_va": "0x2b1417c",
+        "pu_store_insn": "str w19, [x0]",
+        "pu_store_expected": "130000b9"
+      },
+      {
+        "name": "bk4_clamp_1d3030c",
+        "fn": "0x1d3030c",
+        "hook_va": "0x1d3036c",
+        "expected": "893a6094",
+        "insn": "bl #0x353ed90",
+        "pu_store_va": "0x1d30378",
+        "pu_store_insn": "str w19, [x0]",
+        "pu_store_expected": "130000b9"
+      },
+      {
+        "name": "pu_store_clamp_1d302d8",
+        "fn": "0x1d302d8",
+        "hook_va": "0x1d302fc",
+        "expected": "220000b9",
+        "insn": "str w2, [x1]"
+      },
+      {
+        "name": "pu_store_clamp_1d301e4",
+        "fn": "0x1d301e4",
+        "hook_va": "0x1d30208",
+        "expected": "220000b9",
+        "insn": "str w2, [x1]"
+      },
+      {
+        "name": "bk4_clamp_2e4064c",
+        "fn": "0x2e4064c",
+        "hook_va": "0x2e40680",
+        "expected": "c4f91b94",
+        "insn": "bl #0x353ed90",
+        "pu_store_va": "0x2e4068c",
+        "pu_store_insn": "str w20, [x0]",
+        "pu_store_expected": "140000b9"
+      }
+    ],
+    "layer3": {
+      "step4_native": [
+        "0x226c4dc",
+        "0x2445f74"
+      ],
+      "step6_native": {
+        "fn": "0x1c4d434",
+        "calls_log_and_baseiso": true
+      },
+      "step8_hooks": [
+        {
+          "name": "step8_seq_set_iso_speed_rate",
+          "fn": "0x307efbc",
+          "hook_va": "0x307f0a4",
+          "expected": "605200b9",
+          "insn": "str w0, [x19, #0x50]",
+          "log_struct_off": "0x3c",
+          "iso_struct_off": "0x50"
+        },
+        {
+          "name": "step8_seq_set_manual_exposure",
+          "fn": "0x307e818",
+          "hook_va": "0x307e948",
+          "expected": "606a00b9",
+          "insn": "str w0, [x19, #0x68]",
+          "log_struct_off": "0x58",
+          "iso_struct_off": "0x68"
+        }
+      ],
+      "iso_enum_800": 7,
+      "iso_enum_12800": 19
+    }
+  }
+}

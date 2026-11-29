@@ -398,4 +398,89 @@ struct QuickReapplyTests {
             ) == .runPreflightThenSafeDailyApply
         )
     }
+
+    @Test("Per-body pinsVerified prefers selectedBodyId status over unrelated failing bodies")
+    func testPerBodyPinsVerifiedPrefersSelectedBody() {
+        let partialPinResult = VerifyPinsResult(
+            ok: false,
+            checkedFiles: 80,
+            bodies: [
+                "zve1_202": BodyPinVerification(ok: false, checkedFiles: 65, issues: ["WIP helper mismatch"]),
+                "a7c_203": BodyPinVerification(ok: true, checkedFiles: 15, issues: []),
+            ]
+        )
+
+        // Selected a7c_203 is verified even though global ok is false due to zve1_202 WIP files.
+        let a7cPinsOk = QuickReapplyPlanner.pinsVerified(
+            pinResult: partialPinResult,
+            selectedBodyId: "a7c_203",
+            selectedBodyPinsOk: true
+        )
+        #expect(a7cPinsOk == true)
+
+        // Selected zve1_202 must remain blocked.
+        let zve1PinsOk = QuickReapplyPlanner.pinsVerified(
+            pinResult: partialPinResult,
+            selectedBodyId: "zve1_202",
+            selectedBodyPinsOk: true
+        )
+        #expect(zve1PinsOk == false)
+
+        // Missing body falls back to pinResult.ok.
+        #expect(
+            QuickReapplyPlanner.pinsVerified(
+                pinResult: partialPinResult,
+                selectedBodyId: "fx3_702",
+                selectedBodyPinsOk: true
+            ) == false
+        )
+
+        // Nil pinResult falls back to selectedBodyPinsOk ?? false.
+        #expect(
+            QuickReapplyPlanner.pinsVerified(
+                pinResult: nil,
+                selectedBodyId: "a7c_203",
+                selectedBodyPinsOk: true
+            ) == true
+        )
+        #expect(
+            QuickReapplyPlanner.pinsVerified(
+                pinResult: nil,
+                selectedBodyId: "a7c_203",
+                selectedBodyPinsOk: nil
+            ) == false
+        )
+
+        // End-to-end QuickReapplyPlanner with a7c_203 unblocked selects anamorphic_3x2 Safe Daily.
+        let liveA7cStock = LatestSessionResult(
+            ok: true,
+            found: true,
+            bodyId: "a7c_203",
+            sessionId: "session_a7c_stock",
+            kind: "preflight",
+            mode: "live_usb",
+            ready: true,
+            verified: true,
+            state: "stock",
+            verdict: "VERDICT READY (stock preflight)"
+        )
+        #expect(
+            QuickReapplyPlanner.plan(
+                pinsVerified: a7cPinsOk,
+                selectedBodyId: "a7c_203",
+                offlineMockCamera: false,
+                latestSession: liveA7cStock,
+                resultSource: .liveInApp
+            ) == .readyForSafeDailyApply(packs: ["anamorphic_3x2"])
+        )
+        #expect(
+            QuickReapplyPlanner.plan(
+                pinsVerified: zve1PinsOk,
+                selectedBodyId: "zve1_202",
+                offlineMockCamera: false,
+                latestSession: liveA7cStock,
+                resultSource: .liveInApp
+            ) == .blockedPinsUnverified
+        )
+    }
 }

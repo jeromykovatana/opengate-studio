@@ -213,6 +213,110 @@ def _safe_daily_putback_steps(manifest: dict[str, Any]) -> list[str]:
     return ordered
 
 
+def _build_track_qualification_trials(body_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
+    """Build structured Trial A/B/C hardware qualification protocols for Tracks 1-3."""
+    packs = manifest.get("packs") or {}
+    hb30 = packs.get("high_bitrate_30p") or {}
+    hfr = packs.get("hfr_fallback") or {}
+    fhd60 = packs.get("fhd60_3x2") or {}
+
+    return {
+        "trial_a_track2": {
+            "trial_id": "trial_a_track2_30p_25p",
+            "track": "Track 2",
+            "risk_level": "lowest_risk",
+            "title": "Trial A (Lowest Risk): 29.97p NTSC & 25p PAL 3840x2560 + high_bitrate_30p (T19/T20)",
+            "packs": ["core_open_gate", "mp4_3x2", "screen_3x2", "high_bitrate_30p"],
+            "apply_steps": list(hb30.get("apply_steps") or ["T19"]),
+            "putback_steps": list(hb30.get("putback_steps") or ["T20"]),
+            "preconditions": [
+                "SteadyShot OFF and Lens OSS OFF (avoids 0x2820/0x28c0 cropped routing and IBIS warp)",
+                "S&Q, APS-C (S35), Proxy, Clear Image Zoom OFF",
+                "Cold-boot (>=10s battery pull) into Stills mode for Gate 2A preflight",
+            ],
+            "expected_outputs": [
+                {
+                    "system": "NTSC",
+                    "fps": "29.970p",
+                    "width": 3840,
+                    "height": 2560,
+                    "aspect": "3:2",
+                    "predicted_rtmd_0xe40e_ms": 12.344,
+                    "avc_l51_mb_warning": False,
+                },
+                {
+                    "system": "PAL",
+                    "fps": "25.000p",
+                    "width": 3840,
+                    "height": 2560,
+                    "aspect": "3:2",
+                    "predicted_rtmd_0xe40e_ms": 12.314,
+                },
+            ],
+            "gate_2b_notes": (
+                "PAL 25p populates the 0x8c0 stored_record from PAL T.tim_b (313x4780 P239 E193), "
+                "causing *read to increment sr_runtime=1 (soft=1) instead of sr_target=1; "
+                "stock_preflight.h and studio_step_run accept sr_stock==0 && sr_target+sr_runtime==1 -> VERDICT READY (open gate applied)."
+            ),
+            "apply_cmd": f"cli/studio_live_apply.py apply --body {body_id} --packs mp4_3x2,screen_3x2,high_bitrate_30p",
+            "putback_cmd": f"cli/studio_live_apply.py putback --body {body_id} --packs mp4_3x2,screen_3x2,high_bitrate_30p",
+        },
+        "trial_b_track1": {
+            "trial_id": "trial_b_track1_hfr_fallback",
+            "track": "Track 1",
+            "risk_level": "daily_fallback",
+            "title": "Trial B (Daily Fallback): hfr_fallback (R16+R19 / R20+R17)",
+            "packs": ["core_open_gate", "hfr_fallback"],
+            "incompatible_packs": list(
+                hfr.get("conflicts_with") or ["mp4_3x2", "screen_3x2", "hdmi32", "fhd60_3x2"]
+            ),
+            "apply_steps": list(hfr.get("apply_steps") or ["R16", "R19"]),
+            "putback_steps": list(hfr.get("putback_steps") or ["R20", "R17"]),
+            "test_sequence": [
+                "23.98p / 29.97p FF 3:2 (3840x2560) live view & clip",
+                "Switch live to 59.94p / 119.88p 16:9 (3840x2160) live view & roll clip (plus S&Q 60->24p & S35)",
+                "Switch back to 23.98p FF 3:2 (3840x2560) live view & roll clip",
+            ],
+            "expected_outputs": [
+                {"fps": "23.976p / 29.970p", "width": 3840, "height": 2560, "aspect": "3:2", "expect_mode": "open-gate"},
+                {"fps": "59.940p / 119.880p", "width": 3840, "height": 2160, "aspect": "16:9", "expect_mode": "stock"},
+            ],
+            "verification_checks": [
+                "Verify zero live-view distortion/purple standby and zero crash across HFR switches",
+                "Verify incompatibility with screen_3x2, hdmi32, mp4_3x2, and fhd60_3x2",
+            ],
+            "apply_cmd": f"cli/studio_live_apply.py apply --body {body_id} --packs hfr_fallback",
+            "putback_cmd": f"cli/studio_live_apply.py putback --body {body_id} --packs hfr_fallback",
+        },
+        "trial_c_track3": {
+            "trial_id": "trial_c_track3_fhd60_3x2",
+            "track": "Track 3",
+            "risk_level": "experimental_rnd",
+            "title": "Trial C (Experimental R&D): fhd60_3x2 (K5+K16+K29+K19 standalone)",
+            "packs": ["fhd60_3x2"],
+            "standalone": bool(fhd60.get("standalone", True)),
+            "incompatible_packs": [
+                "core_open_gate", "mp4_3x2", "screen_3x2", "hdmi32",
+                "high_bitrate", "high_bitrate_30p", "xavc_si", "fx3_playback", "hfr_fallback",
+            ],
+            "apply_steps": list(fhd60.get("apply_steps") or ["K5", "K16", "K29", "K19"]),
+            "putback_steps": list(fhd60.get("putback_steps") or ["K20", "K30", "K17", "K6"]),
+            "expected_outputs": [
+                {"system": "NTSC", "fps": "59.940p", "width": 1920, "height": 1280, "aspect": "3:2", "predicted_rtmd_0xe40e_ms": 10.768},
+                {"system": "PAL", "fps": "50.000p", "width": 1920, "height": 1280, "aspect": "3:2", "predicted_rtmd_0xe40e_ms": 10.768},
+            ],
+            "safety_and_risk_notes": [
+                "Standalone only: do not stack with core_open_gate or any other pack",
+                "Keep APS-C / Super 35 (S35) OFF (0x0ae1 excluded by 0x0ae0 predicate) and SteadyShot OFF",
+                "Watch carefully for LRC stage-1 squeeze banding on col 2 (0x0ae0) or DMM 0x295 NV12 allocation failure",
+                "Battery pull >= 10s restores 100% stock immediately",
+            ],
+            "apply_cmd": f"cli/studio_live_apply.py apply --body {body_id} --packs fhd60_3x2",
+            "putback_cmd": f"cli/studio_live_apply.py putback --body {body_id} --packs fhd60_3x2",
+        },
+    }
+
+
 def _build_body_runbook(
     body_id: str,
     matrix: dict[str, Any],
@@ -345,7 +449,7 @@ def _build_body_runbook(
 
     # Priority 3 applies to every body
     exp_packs: list[dict[str, Any]] = []
-    for pack_id in ("hdmi32", "high_bitrate", "xavc_si"):
+    for pack_id in ("hdmi32", "high_bitrate", "high_bitrate_30p", "xavc_si", "hfr_fallback", "fhd60_3x2"):
         if pack_id in packs:
             p = packs[pack_id]
             exp_packs.append({
@@ -353,6 +457,9 @@ def _build_body_runbook(
                 "label": p.get("label") or p.get("title") or pack_id,
                 "apply_steps": p.get("apply_steps", []),
                 "putback_steps": p.get("putback_steps", []),
+                "default_enabled": bool(p.get("default_enabled", True)),
+                "standalone": bool(p.get("standalone", False)),
+                "conflicts_with": list(p.get("conflicts_with") or []),
                 "summary": p.get("summary", ""),
             })
 
@@ -377,11 +484,24 @@ def _build_body_runbook(
         "section5_verified_ct6_targets": body_sec5_targets,
         "safety_policy": "Read-only CT6 inspection ONLY (`libJit_*_check.so` / `libJit_*_dump.so`); zero write patches to OSD/fullinit/HFR until CT6 dumps verify pointers.",
         "steps": [
-            "Test `25p` (`PAL`) and `29.97p` (`NTSC`) under `Safe Daily 3:2` and verify constant `stts` & `rtmd` cadence in `Clips` workspace (`bionz_clip_check.py`).",
+            "Test `25p` (`PAL`) and `29.97p` (`NTSC`) under `Safe Daily 3:2` + `high_bitrate_30p` (`T19`/`T20`) and verify constant `stts` & `rtmd` cadence in `Clips` workspace (`bionz_clip_check.py`).",
             "Enable `hdmi32` (`H16/H17`) in `Customize Feature Packs` to verify clean 3:2 pillarboxed external HDMI monitor output (on FX3, keep internal De-Squeeze OFF so Sony AF stays active).",
             "Enable `xavc_si` (`I19/I20`) to verify All-Intra `3840x2560` capture at `23.98p/25p/29.97p` and confirm NLE acceptance of AVC L5.1 `38,400` MBs.",
             "Enable `high_bitrate` (`B19/B20`) for a >= 30-minute continuous thermal & card soak on V90 SD / CFexpress Type A; generate `FIELD_REPORT.md` via `Diagnostics & Field Tools` -> `Field Report`.",
             "Run read-only `CT6` inspection (`dump`) on `cpapp` / `libmpr` targets in `docs/FAILSAFE_AND_OVERLAY_RESEARCH.md` (OSD `cpActTrackingFrame`, `fullinit` cache flags, Option C `picture_ratio`/HFR selectors) without modifying camera memory.",
+        ],
+    })
+
+    trials = _build_track_qualification_trials(body_id, manifest)
+    priorities.append({
+        "priority": 4,
+        "id": f"{body_id}_tracks_1_2_3_qualification",
+        "title": "Tracks 1-3 Hardware Qualification Trials (29.97p/25p, hfr_fallback, fhd60_3x2)",
+        "trials": trials,
+        "steps": [
+            f"Trial A (Lowest Risk, Track 2): Gate 2A preflight -> apply `mp4_3x2,screen_3x2,high_bitrate_30p` ({' -> '.join(trials['trial_a_track2']['apply_steps'])}) with SteadyShot OFF -> record 29.97p NTSC & 25p PAL 3840x2560 (log rtmd 0xe40e vs 12.344 ms / 12.314 ms; note PAL 25p sr_runtime=1 soft check) -> Gate 2B dump -> putback + closing stock check.",
+            f"Trial B (Daily Fallback, Track 1): Gate 2A preflight -> apply `hfr_fallback` ({' -> '.join(trials['trial_b_track1']['apply_steps'])}; incompatible with screen_3x2/hdmi32/mp4_3x2/fhd60_3x2) -> 23.98p/29.97p 3:2 -> switch to 59.94p/119.88p 16:9 live view & roll clip -> switch back to 23.98p 3:2 -> verify zero distortion/crash -> Gate 2B dump -> putback + closing stock check.",
+            f"Trial C (Experimental R&D, Track 3): Gate 2A preflight -> apply standalone `fhd60_3x2` ({' -> '.join(trials['trial_c_track3']['apply_steps'])}) with S35 OFF -> record FF FHD 59.94p/50p 1920x1280 3:2 via col 2 (watch for LRC banding or DMM NV12 failure; battery pull >= 10s restores stock) -> Gate 2B dump -> putback + closing stock check.",
         ],
     })
 
@@ -401,6 +521,7 @@ def _build_body_runbook(
             "summary": v19_summary,
         },
         "matrix_status": matrix_summary,
+        "qualification_trials": trials,
         "priorities": priorities,
     }
 
@@ -541,6 +662,28 @@ def render_plan_markdown(plan: dict[str, Any]) -> str:
                         lines.append(
                             f"| {row['subsystem']} | `{row['address_or_ptr']}` | {row['expected_stock_state']} |"
                         )
+            if "trials" in pr:
+                lines.extend([
+                    "",
+                    "#### Tracks 1–3 Qualification Trials Matrix",
+                    "",
+                    "| Trial | Track | Packs | Apply Steps | Putback Steps | Target Output |",
+                    "|---|---|---|---|---|---|",
+                ])
+                for tkey in ("trial_a_track2", "trial_b_track1", "trial_c_track3"):
+                    tr = pr["trials"].get(tkey)
+                    if not tr:
+                        continue
+                    packs_s = ", ".join(tr.get("packs") or [])
+                    app_s = " -> ".join(tr.get("apply_steps") or [])
+                    put_s = " -> ".join(tr.get("putback_steps") or [])
+                    outs = "; ".join(
+                        f"{o.get('width')}x{o.get('height')} {o.get('aspect')} @{o.get('fps')}"
+                        for o in (tr.get("expected_outputs") or [])
+                    )
+                    lines.append(
+                        f"| {tr['title']} | {tr['track']} | `{packs_s}` | `{app_s}` | `{put_s}` | {outs} |"
+                    )
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
@@ -741,6 +884,133 @@ def run_offline_selftest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         studio_cli.KITS_DIR = orig_kits_dir
 
 
+def run_track_trials_selftest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    """Synthesize Trial A (29.97p/25p), Trial B (hfr_fallback), and Trial C (fhd60_3x2 1920x1280) conformance bundles."""
+    import studio_conformance as sconf  # local import avoids circular startup import
+
+    orig_kits_dir = studio_cli.KITS_DIR
+    orig_conf_kits = sconf.KITS_DIR
+    try:
+        studio_cli.KITS_DIR = repo_root / "kits"
+        sconf.KITS_DIR = repo_root / "kits"
+        manifests = studio_cli._load_manifests()
+        trial_results: dict[str, Any] = {}
+        all_ok = True
+
+        with tempfile.TemporaryDirectory(prefix="og_tracks_selftest_") as tmp:
+            root = Path(tmp)
+            for body_id in BODY_ORDER:
+                _, man = manifests[body_id]
+                model_name = "ILCE-7SM3" if body_id == "a7s3_501" else ("ILME-FX3" if body_id == "fx3_702" else "ZV-E1")
+                body_dir = root / body_id
+
+                # Trial A: 29.970p (300M high_bitrate_30p) + 25.000p 3840x2560 + stock baseline
+                ta_clips = body_dir / "trial_a" / "clips"
+                (ta_clips / "OPEN_GATE").mkdir(parents=True, exist_ok=True)
+                (ta_clips / "STOCK").mkdir(parents=True, exist_ok=True)
+                xml_30 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "29.970p", aspect_ratio="3:2", model_name=model_name)
+                (ta_clips / "OPEN_GATE" / "C1001.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(
+                        3840, 2560, "hvc1", 30000, 1001, frame_count=30,
+                        hvcc_level_idc=183, mdat_bytes=26_000_000, embedded_xml=xml_30,
+                    )
+                )
+                (ta_clips / "OPEN_GATE" / "C1001M01.XML").write_text(xml_30, encoding="utf8")
+                xml_25 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "25.000p", aspect_ratio="3:2", model_name=model_name)
+                (ta_clips / "OPEN_GATE" / "C1002.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(3840, 2560, "hvc1", 25000, 1000, frame_count=25, embedded_xml=xml_25)
+                )
+                (ta_clips / "OPEN_GATE" / "C1002M01.XML").write_text(xml_25, encoding="utf8")
+                xml_st = bcc.build_synthetic_xml(3840, 2160, "hvc1", "29.970p", aspect_ratio="16:9", model_name=model_name)
+                (ta_clips / "STOCK" / "C1003_stock.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(3840, 2160, "hvc1", 30000, 1001, frame_count=30, embedded_xml=xml_st)
+                )
+                (ta_clips / "STOCK" / "C1003_stockM01.XML").write_text(xml_st, encoding="utf8")
+                ta_res = sconf.audit_conformance_bundle(ta_clips, body_id=body_id)
+
+                # Trial B: hfr_fallback (23.976p 3:2 + 59.940p & 119.880p 3840x2160 16:9 fallback)
+                tb_clips = body_dir / "trial_b" / "clips"
+                (tb_clips / "OPEN_GATE").mkdir(parents=True, exist_ok=True)
+                (tb_clips / "FALLBACK").mkdir(parents=True, exist_ok=True)
+                xml_24 = bcc.build_synthetic_xml(3840, 2560, "hvc1", "23.976p", aspect_ratio="3:2", model_name=model_name)
+                (tb_clips / "OPEN_GATE" / "C2001.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(3840, 2560, "hvc1", 24000, 1001, frame_count=24, embedded_xml=xml_24)
+                )
+                (tb_clips / "OPEN_GATE" / "C2001M01.XML").write_text(xml_24, encoding="utf8")
+                for idx_fb, (fn, fps_lbl, ts, sd, fc) in enumerate((
+                    ("C2002_fb60p", "59.940p", 60000, 1001, 60),
+                    ("C2003_fb120p", "119.880p", 120000, 1001, 120),
+                )):
+                    x_fb = bcc.build_synthetic_xml(3840, 2160, "hvc1", fps_lbl, aspect_ratio="16:9", model_name=model_name)
+                    (tb_clips / "FALLBACK" / f"{fn}.MP4").write_bytes(
+                        bcc.build_synthetic_mp4(3840, 2160, "hvc1", ts, sd, frame_count=fc, rtmd_samples=fc, embedded_xml=x_fb)
+                    )
+                    (tb_clips / "FALLBACK" / f"{fn}M01.XML").write_text(x_fb, encoding="utf8")
+                tb_res = sconf.audit_conformance_bundle(tb_clips, body_id=body_id)
+
+                # Trial C: fhd60_3x2 standalone (1920x1280 59.940p & 50.000p + stock baseline)
+                tc_clips = body_dir / "trial_c" / "clips"
+                (tc_clips / "FHD60").mkdir(parents=True, exist_ok=True)
+                (tc_clips / "STOCK").mkdir(parents=True, exist_ok=True)
+                for fn, fps_lbl, ts, sd, fc in (
+                    ("C3001_fhd60", "59.940p", 60000, 1001, 60),
+                    ("C3002_fhd50", "50.000p", 50000, 1000, 50),
+                ):
+                    x_fhd = bcc.build_synthetic_xml(1920, 1280, "hvc1", fps_lbl, aspect_ratio="3:2", model_name=model_name)
+                    (tc_clips / "FHD60" / f"{fn}.MP4").write_bytes(
+                        bcc.build_synthetic_mp4(
+                            1920, 1280, "hvc1", ts, sd, frame_count=fc, rtmd_samples=fc,
+                            hvcc_level_idc=153, embedded_xml=x_fhd,
+                        )
+                    )
+                    (tc_clips / "FHD60" / f"{fn}M01.XML").write_text(x_fhd, encoding="utf8")
+                x_fhd_st = bcc.build_synthetic_xml(1920, 1080, "hvc1", "59.940p", aspect_ratio="16:9", model_name=model_name)
+                (tc_clips / "STOCK" / "C3003_stock.MP4").write_bytes(
+                    bcc.build_synthetic_mp4(1920, 1080, "hvc1", 60000, 1001, frame_count=60, rtmd_samples=60, embedded_xml=x_fhd_st)
+                )
+                (tc_clips / "STOCK" / "C3003_stockM01.XML").write_text(x_fhd_st, encoding="utf8")
+                tc_res = sconf.audit_conformance_bundle(tc_clips, body_id=body_id)
+
+                ta_ok = bool(
+                    ta_res["clips_failed"] == 0
+                    and ta_res["conformance_slots"]["open_gate_29_970p"]["passed"]
+                    and ta_res["conformance_slots"]["open_gate_25_000p"]["passed"]
+                    and ta_res["conformance_slots"]["high_bitrate_30p_29_970p"]["passed"]
+                )
+                tb_ok = bool(
+                    tb_res["clips_failed"] == 0
+                    and tb_res["conformance_slots"]["open_gate_23_976p"]["passed"]
+                    and tb_res["conformance_slots"]["hfr_fallback_16x9"]["passed"]
+                    and tb_res["conformance_slots"]["hfr_fallback_16x9"]["count"] == 2
+                )
+                tc_ok = bool(
+                    tc_res["clips_failed"] == 0
+                    and tc_res["required_slots_ok"]
+                    and tc_res["conformance_slots"]["fhd60_3x2_1920x1280"]["passed"]
+                    and tc_res["conformance_slots"]["fhd60_3x2_1920x1280"]["count"] == 2
+                )
+                body_ok = ta_ok and tb_ok and tc_ok
+                if not body_ok:
+                    all_ok = False
+                trial_results[body_id] = {
+                    "ok": body_ok,
+                    "trial_a_ok": ta_ok,
+                    "trial_b_ok": tb_ok,
+                    "trial_c_ok": tc_ok,
+                    "manifest_has_new_packs": all(p in (man.get("packs") or {}) for p in ("hfr_fallback", "high_bitrate_30p", "fhd60_3x2")),
+                }
+
+        return {
+            "ok": all_ok,
+            "selftest": True,
+            "bodies_checked": list(BODY_ORDER),
+            "results": trial_results,
+        }
+    finally:
+        studio_cli.KITS_DIR = orig_kits_dir
+        sconf.KITS_DIR = orig_conf_kits
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
@@ -754,6 +1024,11 @@ def main(argv: list[str] | None = None) -> int:
         "--offline-selftest",
         action="store_true",
         help="Synthesize V19 3840x2560 MP4 + M01.XML + rtmd bundles & simulated sessions across all 3 bodies and verify bionz_clip_check + studio_report",
+    )
+    ap.add_argument(
+        "--tracks-selftest",
+        action="store_true",
+        help="Synthesize Trial A (29.97p/25p), Trial B (hfr_fallback), and Trial C (fhd60_3x2 1920x1280) bundles across all 3 bodies",
     )
     args = ap.parse_args(argv)
 
@@ -770,6 +1045,17 @@ def main(argv: list[str] | None = None) -> int:
                     f"nrt_xml_complete={br['nrt_xml_complete']} clips={br['clips_passed']}/{br['clips_scanned']} "
                     f"report_ok={br['report_ok']}"
                 )
+        return 0 if res["ok"] else 1
+
+    if args.tracks_selftest:
+        res = run_track_trials_selftest()
+        if args.json:
+            print(json.dumps(res, indent=2))
+        else:
+            status = "PASS" if res["ok"] else "FAIL"
+            print(f"TRACK TRIALS SELFTEST {status}: bodies={','.join(res['bodies_checked'])}")
+            for bid, br in res["results"].items():
+                print(f"  - {bid}: ok={br['ok']} trial_a={br['trial_a_ok']} trial_b={br['trial_b_ok']} trial_c={br['trial_c_ok']}")
         return 0 if res["ok"] else 1
 
     plan = build_conformance_plan(body=args.body)

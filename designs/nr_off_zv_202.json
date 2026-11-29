@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "design": "nr_off_zv_202",
+  "build": "zve1_202",
+  "version_txt": "32000_08.2025101101",
+  "camera": "ZV-E1, firmware 2.02",
+  "title": "Spatial + Temporal Movie Noise Reduction Off (volatile cp RAM)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "cp_bounds": {
+    "load_base": "0x108000",
+    "ram_end": "0x120e5a0",
+    "cp_lo": "0xc0000",
+    "cp_hi": "0x2700000"
+  },
+  "artifact_sha256": {
+    "cp_image": "8e1ee4c48ee1c94c9edd6fe71f6633b7ba689d71ca4998feb1a421bf7b49de2a"
+  },
+  "dead_end_analysis": "0x382044 lies inside sjob_IsCamNrsDisabled (0x382018), which reads [sl+0x3b4d]/[sl+0x3b5e] after YC/NR params are already evaluated and leaves CAMNRS::job_YC_CalcParam (0x3805b8) spatial NR and CamNrv (0x4b2134 / 0x76aabe) temporal NR active.",
+  "patches": [
+    {
+      "id": "NR-OFF-temporal",
+      "binary": "runtime_bss",
+      "ram_address": "0x19967e4",
+      "byte_address": "0x19967e5",
+      "length": 4,
+      "old": "00000000",
+      "new": "00010000",
+      "runtime_bss_word": true,
+      "lacks_file_preimage_note": "Zero-initialized coprocessor BSS word (> ram_end); paired with .text preimage guards",
+      "note": "CamNrv movie sequence setup +0xad debug byte = 1 -> zeros (acm, dnr2, dnr3) -> CamNrv::SetMode mode 1 (temporal NRV OFF)"
+    },
+    {
+      "id": "NR-OFF-spatial",
+      "binary": "runtime_bss",
+      "ram_address": "0x2040958",
+      "byte_address": "0x2040959",
+      "length": 4,
+      "old": "00000000",
+      "new": "00010000",
+      "runtime_bss_word": true,
+      "lacks_file_preimage_note": "Zero-initialized coprocessor BSS word (> ram_end); paired with .text preimage guards",
+      "note": "CAMNRS::job_YC_CalcParam CamNrOnOff developer switch [0x20407e0+0x179] = 1 -> clears [r6+0..0x13] spatial NR enables"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "cp_image",
+      "file_off": "0x3aa134",
+      "ram_address": "0x4b2134",
+      "length": 16,
+      "bytes": "46f238725844c0f2991292f8ad20032a",
+      "note": "temporal .text preimage guard"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x2786b6",
+      "ram_address": "0x3806b6",
+      "length": 16,
+      "bytes": "00207082c6e90000b060f1e099f87911",
+      "note": "spatial .text preimage guard"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x80e590",
+      "ram_address": "0x916590",
+      "length": 16,
+      "bytes": "05f6dc3006f57a73314632466af60cf0",
+      "note": "spatial .text preimage guard"
+    },
+    {
+      "binary": "cp_image",
+      "file_off": "0x27a040",
+      "ram_address": "0x382040",
+      "length": 16,
+      "bytes": "35f40020002840f09e8043f65e301af8",
+      "note": "spatial .text preimage guard"
+    }
+  ]
+}

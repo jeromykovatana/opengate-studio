@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "design": "burst_zv_202",
+  "build": "zve1_202",
+  "version_txt": "32000_08.2025101101",
+  "camera": "ZV-E1, firmware 2.02",
+  "title": "ZV-E1 Continuous Hi+ RAW Burst Interval Boost (100 ms -> 80 ms, ~12.5 fps 14-bit ARW)",
+  "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+  "persistent_writes": false,
+  "cp_bounds": {
+    "load_base": "0x108000",
+    "ram_end": "0x120e5a0",
+    "cp_lo": "0xc0000",
+    "cp_hi": "0x2700000"
+  },
+  "artifact_sha256": {
+    "cp_image": "8e1ee4c48ee1c94c9edd6fe71f6633b7ba689d71ca4998feb1a421bf7b49de2a"
+  },
+  "patches": [
+    {
+      "id": "BURST-row0",
+      "binary": "runtime_bss",
+      "ram_address": "0x1a08998",
+      "length": 4,
+      "old": "64647d7d",
+      "new": "50507d7d",
+      "note": "Continuous drive interval table byte0/byte1: 100 ms (0x64) -> 80 ms (0x50) preserving 14-bit ARW"
+    },
+    {
+      "id": "BURST-row1",
+      "binary": "runtime_bss",
+      "ram_address": "0x1a089a8",
+      "length": 4,
+      "old": "64647d7d",
+      "new": "50507d7d",
+      "note": "Continuous drive interval table byte0/byte1: 100 ms (0x64) -> 80 ms (0x50) preserving 14-bit ARW"
+    },
+    {
+      "id": "BURST-row2",
+      "binary": "runtime_bss",
+      "ram_address": "0x1a089b8",
+      "length": 4,
+      "old": "6464c8c8",
+      "new": "5050c8c8",
+      "note": "Continuous drive interval table byte0/byte1: 100 ms (0x64) -> 80 ms (0x50) preserving 14-bit ARW"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "runtime_bss",
+      "ram_address": "0x1a0899c",
+      "length": 12,
+      "bytes": "a600a6000000000000000000"
+    },
+    {
+      "binary": "runtime_bss",
+      "ram_address": "0x1a089ac",
+      "length": 12,
+      "bytes": "a600a6000000000000000000"
+    },
+    {
+      "binary": "runtime_bss",
+      "ram_address": "0x1a089bc",
+      "length": 12,
+      "bytes": "fa00fa000000000000000000"
+    },
+    {
+      "binary": "runtime_bss",
+      "ram_address": "0x1a089c8",
+      "length": 8,
+      "bytes": "0000000000000000"
+    },
+    {
+      "binary": "cp_image",
+      "ram_address": "0x10e0ec4",
+      "length": 16,
+      "bytes": "9889a0019989a001a889a001a989a001"
+    },
+    {
+      "binary": "cp_image",
+      "ram_address": "0x49d9b8",
+      "length": 16,
+      "bytes": "daf8b40b04280cd146f23870c0f29910"
+    }
+  ]
+}

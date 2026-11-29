@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "design": "pal25_hevc_zv_202",
+  "build": "zve1_202",
+  "version_txt": "32000_08.2025101101",
+  "camera": "ZV-E1, firmware 2.02",
+  "title": "PAL 25p HEVC 10-bit (XAVC S 4K 25p 100M 4:2:0 8-bit -> HEVC 4:2:0 10-bit)",
+  "status": "offline-verified volatile RAM patch design (never flashed; zero camera contact)",
+  "persistent_writes": false,
+  "target_mode": "volatile RAM only (/proc/self/mem libmpr.so PT_LOAD[0]; battery pull restores stock)",
+  "ordered_apply": true,
+  "cave_range": [
+    "0x67600",
+    "0x6766c"
+  ],
+  "entry": {
+    "param": "0x67600",
+    "rate": "0x6763c",
+    "hvcc": "0x6765c"
+  },
+  "struct_offsets": {
+    "vpc": "0x178",
+    "vquality": "0x17c",
+    "fps": "0x180"
+  },
+  "elf_segment_check": {
+    "pt_load0_file_offset": "0x0",
+    "pt_load0_vaddr": "0x0",
+    "pt_load0_filesz": "0x2c7ee4",
+    "pt_load0_memsz": "0x2c7ee4",
+    "all_libmpr_patches_and_guards_in_pt_load0": true
+  },
+  "artifact_sha256": {
+    "av-cam.bin": "36b49addab28db7010966b2ac2b89b75a0c99e8a8fa0e33c331f2733d15eb455",
+    "libmpr.so": "e45dde41291cf45dd80897e0d9fa03818c1cdc14ae4d466c64f3d48af419e7cd"
+  },
+  "patches": [
+    {
+      "id": "Y19-cave-67600",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67600",
+      "va": "0x67600",
+      "length": 16,
+      "old": "01010000bc0c00000000000000000000",
+      "new": "fd7bbfa9fd030091e62f0094e97a41b9",
+      "code": true,
+      "note": ".rela.dyn cave +0x0"
+    },
+    {
+      "id": "Y19-cave-67610",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67610",
+      "va": "0x67610",
+      "length": 16,
+      "old": "e8532e00000000000101000020030000",
+      "new": "29010035e97e41b93f310071c1000054",
+      "code": true,
+      "note": ".rela.dyn cave +0x10"
+    },
+    {
+      "id": "Y19-cave-67620",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67620",
+      "va": "0x67620",
+      "length": 16,
+      "old": "000000000000000000542e0000000000",
+      "new": "e98241b93f09007161000054a9008052",
+      "code": true,
+      "note": ".rela.dyn cave +0x20"
+    },
+    {
+      "id": "Y19-cave-67630",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67630",
+      "va": "0x67630",
+      "length": 16,
+      "old": "01010000660b00000000000000000000",
+      "new": "e97a01b9fd7bc1a8c0035fd6fd7bbfa9",
+      "code": true,
+      "note": ".rela.dyn cave +0x30"
+    },
+    {
+      "id": "Y19-cave-67640",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67640",
+      "va": "0x67640",
+      "length": 16,
+      "old": "18542e00000000000101000031020000",
+      "new": "fd030091ec2702941f08007141000054",
+      "code": true,
+      "note": ".rela.dyn cave +0x40"
+    },
+    {
+      "id": "Y19-cave-67650",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67650",
+      "va": "0x67650",
+      "length": 16,
+      "old": "000000000000000030542e0000000000",
+      "new": "60008052fd7bc1a8c0035fd61fc02171",
+      "code": true,
+      "note": ".rela.dyn cave +0x50"
+    },
+    {
+      "id": "Y19-cave-67660",
+      "binary": "libmpr.so",
+      "kind": "cave",
+      "file_off": "0x67660",
+      "va": "0x67660",
+      "length": 12,
+      "old": "010100004d09000000000000",
+      "new": "400000541f00287110810614",
+      "code": true,
+      "note": ".rela.dyn cave +0x60"
+    },
+    {
+      "id": "Y19-hook-param-e1bc0",
+      "binary": "libmpr.so",
+      "kind": "hook-param",
+      "file_off": "0xe1bc0",
+      "va": "0xe1bc0",
+      "length": 4,
+      "old": "7846fe97",
+      "new": "9016fe97",
+      "code": true,
+      "note": "SetMovieRecParam bl memcpy -> param stub (VPC 0 + 100M + 25p -> VPC 5 HEVC 4:2:0 10-bit)"
+    },
+    {
+      "id": "Y19-hook-rate-f18bc",
+      "binary": "libmpr.so",
+      "kind": "hook-rate",
+      "file_off": "0xf18bc",
+      "va": "0xf18bc",
+      "length": 4,
+      "old": "4effff97",
+      "new": "60d7fd97",
+      "code": true,
+      "note": "RateCheck Normal_HEVC_Long_4K bl norm_fps -> rate stub (class 2 -> 3)"
+    },
+    {
+      "id": "Y19-hook-hvcc-207aa4",
+      "binary": "libmpr.so",
+      "kind": "hook-hvcc",
+      "file_off": "0x207aa4",
+      "va": "0x207aa4",
+      "length": 4,
+      "old": "1fc02171",
+      "new": "ee7ef917",
+      "code": true,
+      "note": "hvcC level calculator -> hvcc stub (accept height 2560 alongside 2160)"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x0",
+      "va": "0x0",
+      "length": 16,
+      "bytes": "7f454c46020101030000000000000000"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x675f0",
+      "va": "0x675f0",
+      "length": 16,
+      "bytes": "0000000000000000d0532e0000000000"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x67670",
+      "va": "0x67670",
+      "length": 16,
+      "bytes": "48542e000000000001010000190e0000"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x735a0",
+      "va": "0x735a0",
+      "length": 16,
+      "bytes": "701300d011b640f910a2059120021fd6"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xf15f4",
+      "va": "0xf15f4",
+      "length": 16,
+      "bytes": "000800511f240071a8000054010e00f0"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe1bb0",
+      "va": "0xe1bb0",
+      "length": 16,
+      "bytes": "1c60fe97e10314aae00317aaa23a80d2"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xe1bc4",
+      "va": "0xe1bc4",
+      "length": 16,
+      "bytes": "822241b9a2030034819640f9610300b4"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xf18ac",
+      "va": "0xf18ac",
+      "length": 16,
+      "bytes": "f35301a9f30300aa147c41b9008041b9"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0xf18c0",
+      "va": "0xf18c0",
+      "length": 16,
+      "bytes": "610f00f0659a4639040080d2226c45f9"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x207a94",
+      "va": "0x207a94",
+      "length": 16,
+      "bytes": "e0179f1a00cc0011c0035fd620504079"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x207ab0",
+      "va": "0x207ab0",
+      "length": 12,
+      "bytes": "1f00026b400200541fe01071"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38f860",
+      "va": "0xffffffc00138f860",
+      "length": 16,
+      "bytes": "05060000070600008604000074040000"
+    }
+  ]
+}

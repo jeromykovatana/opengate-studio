@@ -132,6 +132,18 @@ public struct DiagnosticsSheetView: View {
 
     private var pinsTab: some View {
         let verified = appState.pinsVerifiedForAllOrSelected
+        let bodyLabel = appState.selectedBody?.displayName ?? appState.selectedBodyId
+        let statusHeadline: String = {
+            if let pinRes = appState.pinResult {
+                if pinRes.ok {
+                    return "All Kit Manifests & Helpers Verified"
+                }
+                if verified {
+                    return "\(bodyLabel) Kit Verified (Other Bodies Have Issues)"
+                }
+            }
+            return verified ? "All Kit Manifests & Helpers Verified" : "Kit Verification Needed or Mismatch"
+        }()
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -142,7 +154,7 @@ public struct DiagnosticsSheetView: View {
                             .foregroundStyle(verified ? .green : .orange)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verified ? "All Kit Manifests & Helpers Verified" : "Kit Verification Needed or Mismatch")
+                            Text(statusHeadline)
                                 .font(.headline)
                             if let pinRes = appState.pinResult {
                                 Text("\(pinRes.checkedFiles) signed kit files checked against SHA-256 manifest pins.")

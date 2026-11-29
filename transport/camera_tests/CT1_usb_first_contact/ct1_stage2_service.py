@@ -37,13 +37,16 @@ def phase_a(session, inner):
     auth.start()
     try:
         auth.authenticate()
+    except c.GuardRefusal:
+        raise
     except Exception as exc:
         # The camera may drop off the bus part-way through this exchange. PMCA-RE's own
         # instruction is to run again once the service device has appeared; we just go
         # on to look for that device. Nothing is sent again here.
         session.log("phase_a_exchange_ended", error="%s: %s" % (type(exc).__name__, exc))
         session.say("First exchange ended early (%s); looking for the service device" % type(exc).__name__)
-    session.results["auth_msc"] = ct1_compare.auth_summary(session.events, "msc")
+    finally:
+        session.results["auth_msc"] = ct1_compare.auth_summary(session.events, "msc")
 
 
 def phase_b(session, inner, probes, pred):
@@ -68,8 +71,7 @@ def service_session(session, inner, body, rules=None):
         c.ServiceGuard(device, session, rules)
         body(SonySenserCamera(device))
     finally:
-        auth.stop()
-        session.say("Stop request sent")
+        c.send_stop_request(session, auth, driver)
 
 
 def reads(session, camera, probes, pred):
@@ -234,6 +236,85 @@ def _open_service_driver(session, handle, pnp_rows=None):
         raise c.StopTest(c.WINDOWS_SENSER_DRIVER_HELP) from exc
 
 
+def _msc_retry_exception_types():
+    types_list = [TimeoutError]
+    try:
+        from pmca.usb.driver.generic import GenericUsbException
+        types_list.append(GenericUsbException)
+    except ImportError:
+        pass
+    try:
+        import usb.core
+        if hasattr(usb.core, "USBTimeoutError"):
+            types_list.append(usb.core.USBTimeoutError)
+        if hasattr(usb.core, "USBError"):
+            types_list.append(usb.core.USBError)
+    except ImportError:
+        pass
+    return tuple(types_list)
+
+
+def _reset_msc_endpoints(inner):
+    """Perform USB Bulk-Only Mass Storage Reset (0x21 / 0xFF) and bulk endpoint clear_halt."""
+    backend = getattr(inner, "backend", None)
+    dev = getattr(backend, "dev", None)
+    if backend is not None and hasattr(backend, "classInterfaceRequestOut"):
+        try:
+            backend.classInterfaceRequestOut(0xFF, 0, 0)
+        except Exception:
+            pass
+    elif dev is not None and hasattr(dev, "ctrl_transfer"):
+        try:
+            dev.ctrl_transfer(0x21, 0xFF, 0, 0, b"")
+        except Exception:
+            pass
+
+    eps = list(getattr(inner, "epIn", ()) or ()) + list(getattr(inner, "epOut", ()) or ())
+    if not eps and backend is not None and hasattr(backend, "getEndpoints"):
+        try:
+            eps = [ep.bEndpointAddress for ep in backend.getEndpoints()]
+        except Exception:
+            eps = []
+    for ep in eps:
+        if backend is not None and hasattr(backend, "clearHalt"):
+            try:
+                backend.clearHalt(ep)
+            except Exception:
+                pass
+        elif dev is not None and hasattr(dev, "clear_halt"):
+            try:
+                dev.clear_halt(ep)
+            except Exception:
+                pass
+
+
+def first_msc_contact(session, inner):
+    """Run initial MscDevice(inner).getDeviceInfo(); on macOS retry after BOMSR + clear_halt on USB/timeout errors."""
+    from pmca.usb import MscDevice
+
+    if sys.platform != "darwin":
+        return MscDevice(inner).getDeviceInfo()
+
+    retry_excs = _msc_retry_exception_types()
+    try:
+        return MscDevice(inner).getDeviceInfo()
+    except retry_excs as exc:
+        last_exc = exc
+
+    for attempt in range(1, 4):
+        session.log("msc_reset_retry", attempt=attempt, error="%s: %s" % (type(last_exc).__name__, last_exc))
+        session.say("Initial MSC inquiry failed (%s); sending Bulk-Only Mass Storage Reset and retrying (%d/3)"
+                    % (type(last_exc).__name__, attempt))
+        _reset_msc_endpoints(inner)
+        time.sleep(2)
+        try:
+            return MscDevice(inner).getDeviceInfo()
+        except retry_excs as exc:
+            last_exc = exc
+            if attempt == 3:
+                raise
+
+
 def connect(session):
     """Find the camera, switch it to service mode if needed, return the service device's driver."""
     c.use_pmca()
@@ -250,7 +331,6 @@ def connect(session):
     handle = senser[0] if senser else None
     serial_sha = _safe_usb_serial_sha256(handle) if not msc else None
     if msc:
-        from pmca.usb import MscDevice
         from pmca.usb.driver.generic import libusb
         from pmca.usb.sony import isSonyMscCamera
         inner = libusb.MscContext().openDevice(msc[0])
@@ -258,7 +338,7 @@ def connect(session):
             inner = take_over_from_macos(session, inner) or inner
         serial_sha = _safe_usb_serial_sha256(getattr(getattr(inner, "backend", None), "dev", None) or msc[0])
         session.log("note", text="SCSI TEST UNIT READY and INQUIRY through PMCA-RE MscDevice")
-        info = MscDevice(inner).getDeviceInfo()
+        info = first_msc_contact(session, inner)
         session.results["msc_usb_id"] = "%04x:%04x" % (msc[0].idVendor, msc[0].idProduct)
         session.results["msc_inquiry"] = {"manufacturer": info.manufacturer, "model": info.model}
         session.say("%s %s is a camera in mass storage mode (%s)"
@@ -276,6 +356,11 @@ def connect(session):
                 raise c.StopTest("EXPECTED on a first run: the camera is in service mode (054C:0336) but that "
                                  "device has no libusb driver yet. Leave the camera connected and on, install "
                                  "WinUSB for 'Sony USB Device' (054C:0336) with Zadig, then run this command again")
+            if any(e.get("kind") == "phase_a_exchange_ended" for e in session.events):
+                msg = ("phase_a ended early and service mode (054C:0336) never enumerated within 5 seconds. "
+                       "A 10-second battery pull cold boot is required (a cable replug is not enough)")
+                session.say(msg)
+                raise c.StopTest(msg)
             raise c.StopTest("the camera did not come back as a service device within 5 seconds")
         if serial_sha is None:
             serial_sha = _safe_usb_serial_sha256(handle)
@@ -447,6 +532,8 @@ def main():
         session.results["firmware_shown_on_camera"] = args.firmware_shown
         live(session, not args.no_probes)
         print("No setting was written and no file was written to the camera.")
+    if session.status in ("stopped", "failed"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

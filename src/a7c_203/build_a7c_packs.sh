@@ -41,8 +41,8 @@ CC_BASE=(
 
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_dfediag_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S1.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=2  -DIS_APPLY=0 '-DMP_H="expected_mp_dfediag_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S2.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogdfe_a7c_v3.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L5.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogdfe_a7c_v3.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L6.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogdfe_a7c_v4.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L5.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=6  -DIS_APPLY=0 '-DMP_H="expected_mp_ogdfe_a7c_v4.h"'           "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L6.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_nrmovoff_a7c_v1.h"'        "$WRITE_C" -o "$KIT_DIR/libJit_a7c_M1.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=2  -DIS_APPLY=0 '-DMP_H="expected_mp_nrmovoff_a7c_v1.h"'        "$WRITE_C" -o "$KIT_DIR/libJit_a7c_M2.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=1  -DIS_APPLY=1 '-DMP_H="expected_mp_scinetone_gamma_a7c_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_C1.so"
@@ -99,11 +99,11 @@ man = {
     },
     "packs": {
         "core_open_gate": {
-            "label": "Core 3:2 Open Gate (DFE +92 Test 16 + LnkSGC Window Fix)",
+            "label": "Core Squeezed Open Gate (DFE +264 PDAF-Aligned + LnkSGC Fix)",
             "required": True,
             "apply_steps": ["L5"],
             "putback_steps": ["L6"],
-            "summary": "DFE +92 Test 16 sensor (stock 0x0012/0x002c/0x002e, y0=329, ny=1752) + LnkSGC 0xfc0a1354/0xfc0a2354 window fix (3555->3647), NTSC/PAL T14 auto-detect, pure-.text norestart/dfelog",
+            "summary": "Squeezed 3840x2160 open-gate (+264 lines -> 3,640 active / 3,676 readout, PDAF-aligned y0=341, ny=1838, stock 0x0012/0x002c/0x002e, LnkSGC 3555->3819, NTSC 776x1850 / PAL 764x1850)",
         },
         "dfe_diag_guard": {
             "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -135,12 +135,12 @@ man = {
             "default_enabled": False,
             "apply_steps": ["L16", "L19"],
             "putback_steps": ["L20", "L17"],
-            "summary": "Experimental native 3840x2560 H.264 output across movie size, encoder descriptors, VCD profiles, and libmpr (leave off for Safe Daily 3:2)",
+            "summary": "Experimental 3840x2560 output (hardware-tested: causes Cb/Cr YC buffer stripes on a7C without DmmConfig 0x36a/0x2db resize — leave OFF and use Core Squeezed Open Gate)",
         },
     },
     "steps": {
-        "L5": meta("libJit_a7c_L5.so", 205, "Apply DFE Test 16 open-gate +92 readout, LnkSGC window fix & NTSC/PAL timing (ogdfe_a7c_v3)"),
-        "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE Test 16 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v3)"),
+        "L5": meta("libJit_a7c_L5.so", 205, "Apply DFE +264 PDAF-aligned open-gate readout, LnkSGC window fix & NTSC/PAL timing (ogdfe_a7c_v4)"),
+        "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE +264 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v4)"),
         "S1": meta("libJit_a7c_S1.so", 301, "Apply DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "S2": meta("libJit_a7c_S2.so", 302, "Put back DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "C1": meta("libJit_a7c_C1.so", 401, "Apply analytic S-Cinetone LUT to Cine1 Bank 0/1 (scinetone_gamma_a7c_v1)"),

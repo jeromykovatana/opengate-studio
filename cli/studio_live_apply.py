@@ -223,9 +223,18 @@ def _drive_prompt_copy(body_id: str, first: bool) -> tuple[str, str]:
     )
 
 
-def _movie_replug_detail(body_id: str) -> str:
+def _movie_hint_for_packs(body_id: str, active_packs: list[str] | None = None) -> str:
+    packs = set(active_packs or [])
+    if "fhd60_3x2" in packs:
+        return "MOVIE mode (XAVC HS HD or XAVC S HD at 50p PAL or 60p/59.94p NTSC; Super 35 Off)"
+    if "hfr_fallback" in packs:
+        return "MOVIE mode (24p/25p/30p for 3:2 Open Gate; 50p/60p/120p auto-fallback to 16:9)"
+    return BODY_MOVIE_HINT[body_id]
+
+
+def _movie_replug_detail(body_id: str, active_packs: list[str] | None = None) -> str:
     return (
-        f"1. Unplug USB-C. 2. Switch camera to {BODY_MOVIE_HINT[body_id]}. "
+        f"1. Unplug USB-C. 2. Switch camera to {_movie_hint_for_packs(body_id, active_packs)}. "
         "3. Plug USB-C back in while in Movie mode."
     )
 
@@ -634,11 +643,16 @@ def _simulate_readonly(
         verdict = "VERDICT NOT READY (simulated cineprobe)"
         state = "cineprobe_ok"
         ready = False
+    elif action in ("E18", "A18"):
+        verdict = f"VERDICT READY ({action} simulated read-only check)"
+        state = "stock"
+        ready = False
     else:
         verdict = "VERDICT READY (simulated dump)"
         state = "stock"
         ready = True
     sid = f"simulated_{action}_{body_id}"
+    extra = {"preflight_ok": True} if action in ("E18", "A18") else {}
     ctx.emit(
         "complete",
         ok=True,
@@ -650,6 +664,7 @@ def _simulate_readonly(
         ready=ready,
         steps_run=[which],
         active_packs=[],
+        **extra,
     )
     say()
     say("Dry run only: nothing was sent to any device.")
@@ -736,7 +751,9 @@ def run_readonly(
             and _HEX64_RE.fullmatch(res_sha)
         ):
             probe_ok = bool(facts.get("probe_ok", False))
-            ready = False if action == "cineprobe" else bool(facts.get("ready", False))
+            is_feature_ro = action in ("E18", "A18")
+            feature_ok = bool(facts.get("ready", False)) if is_feature_ro else False
+            ready = False if (action == "cineprobe" or is_feature_ro) else bool(facts.get("ready", False))
             state = str(facts.get("state") or ("cineprobe_ok" if (action == "cineprobe" and probe_ok) else "not_ready"))
             verdict = str(facts.get("verdict") or "VERDICT NOT READY")
             res_block = ct6_man.get("results") or {}
@@ -752,12 +769,13 @@ def run_readonly(
                 "kernel_version": facts.get("kernel_version"),
                 "kernel_command_line": facts.get("kernel_command_line"),
             }
-            if action == "cineprobe" and not probe_ok:
+            if (action == "cineprobe" and not probe_ok) or (is_feature_ro and not feature_ok):
                 studio_cli._write_session(session_dir, {
                     "kind": action,
                     "body_id": body_id,
                     "mode": "live_usb",
                     "ready": False,
+                    "preflight_ok": False,
                     "verified": False,
                     "state": state,
                     "verdict": verdict,
@@ -793,6 +811,7 @@ def run_readonly(
                 "body_id": body_id,
                 "mode": "live_usb",
                 "ready": ready,
+                "preflight_ok": feature_ok if is_feature_ro else ready,
                 "verified": True,
                 "state": state,
                 "verdict": verdict,
@@ -822,6 +841,7 @@ def run_readonly(
                 verified=True,
                 steps_run=[which],
                 active_packs=[],
+                **({"preflight_ok": True} if is_feature_ro else {}),
             )
             return 0
 
@@ -932,9 +952,9 @@ def _simulate_write_flow(
         ctx.check_cancelled(cancel_msg, step_index=None, step_id="dump")
         ctx.emit(
             "wait_movie_replug",
-            hint=BODY_MOVIE_HINT[body_id],
+            hint=_movie_hint_for_packs(body_id, active_packs),
             title="Switch camera to Movie mode",
-            detail=_movie_replug_detail(body_id),
+            detail=_movie_replug_detail(body_id, active_packs),
         )
         _sleep_cancelable(0.02, ctx, step_index=None, step_id="dump", message=cancel_msg)
         ctx.check_cancelled(cancel_msg, step_index=None, step_id="dump")
@@ -1104,6 +1124,11 @@ def _run_write_flow_impl(
         ok_pre, pre_rec, pre_err = studio_cli.validate_live_preflight_for_apply(session_dir, body_id, kit_dir, man)
         if not ok_pre or pre_rec is None:
             return _fail(active_ctx, f"Refusing live apply: {pre_err}. Run read-only preflight first.")
+        ok_feat, feat_err = studio_cli.validate_feature_preflights_for_apply(
+            session_dir, body_id, kit_dir, man, active_packs
+        )
+        if not ok_feat:
+            return _fail(active_ctx, f"Refusing live apply: {feat_err}.")
         expected_result_sha = pre_rec["preflight_result_sha256"]
         cam_id = pre_rec.get("camera_identity") or {}
         exp_serial = cam_id.get("serial_sha256")
@@ -1261,15 +1286,15 @@ def _run_write_flow_impl(
             active_ctx.check_cancelled(cancel_msg, step_index=None, step_id="dump")
             active_ctx.emit(
                 "wait_movie_replug",
-                hint=BODY_MOVIE_HINT[body_id],
+                hint=_movie_hint_for_packs(body_id, active_packs),
                 title="Switch camera to Movie mode",
-                detail=_movie_replug_detail(body_id),
+                detail=_movie_replug_detail(body_id, active_packs),
             )
             say()
             say("=" * 78)
             say("Closing read-only session (dump in Movie mode):")
             say(">>> 1. Unplug the USB cable.")
-            say(f">>> 2. Switch camera to {BODY_MOVIE_HINT[body_id]}.")
+            say(f">>> 2. Switch camera to {_movie_hint_for_packs(body_id, active_packs)}.")
             say(">>> 3. Plug the USB cable back in while in Movie mode.")
             say("Waiting for unplug and replug (Ctrl+C to cancel) ...")
             if wait_for_replug(ctx=active_ctx):
@@ -1364,8 +1389,18 @@ def _run_write_flow_impl(
                 say("Record in XAVC S 4K 24p (23.98p) 100M while applied (experimental 3840x2560 3:2 raster + squeezed fallback; 30p/S&Q untested).")
             else:
                 say("Record ONLY in XAVC S 4K 24p (23.98p) 100M while applied (squeezed 6000x4000 3:2 inside 3840x2160 container — de-squeeze 1.185x vertically in post).")
+        elif "fhd60_3x2" in active_packs:
+            say("Record in XAVC HS HD or XAVC S HD at 50p (PAL) or 60p (59.94p NTSC) while applied for experimental 1920x1280 3:2 binned open-gate (Super 35 Off; 24p/25p/30p/120p stay stock 16:9).")
+        elif "hfr_fallback" in active_packs:
+            say("Record 3840x2560 3:2 open-gate at 24p (23.98p), 25p (PAL), or 30p (29.97p); 50p/60p/100p/120p and Super 35 auto-fallback cleanly to stock 16:9 without battery pull.")
         else:
             say("Record ONLY in XAVC HS 4K / XAVC S 4K / XAVC S-I 4K at 24p (23.98p), 25p (PAL), or 30p (29.97p) while applied (50p/60p/120p crash or refuse).")
+        if "high_bitrate_30p" in active_packs:
+            say("High-Bitrate 30p (T19) active: 200M/300M Long-GOP 29.97p profiles unlocked in XAVC HS 4K and XAVC S 4K.")
+        if "cine_ei" in active_packs:
+            say("Cine EI / Cine EI Quick (E19) active: Base ISO 800/12800 unlocked in RAM with BK4 <= 1 persistence clamp.")
+        if "shutter_angle" in active_packs:
+            say("Shutter Angle (A19) active: 180 deg default in Movie/S&Q Manual-Tv (C1 toggles ON/OFF; Still and Auto-Tv pass through).")
         if body_id == "fx3_702":
             if "fx3_playback" in active_packs:
                 say("FX3 playback fix (P29) is applied (untested on hardware): test 1 normal 16:9 clip first, then 1 open-gate clip; if it errors, NEVER retry (retrying freezes until battery pull).")
@@ -1515,12 +1550,15 @@ def _resolve_express_plan(
                 [{"id": fused_step, "summary": str(steps_meta[fused_step]["summary"])}],
                 "fused_readback",
             )
+        ro_checks = studio_cli.readonly_preflights_for_packs(man, active_packs)
+        ro_meta = man.get("readonly", {})
         plan_steps = (
             [{"id": "check", "summary": "Verify initial stock RAM state"}]
+            + [{"id": ro, "summary": str(ro_meta.get(ro, {}).get("summary") or f"Read-only {ro} preflight check")} for ro in ro_checks]
             + [{"id": k, "summary": str(steps_meta[k]["summary"])} for k in steps_run]
             + [{"id": "VERIFY", "summary": "Verify open-gate applied state in-place"}]
         )
-        return False, ["check", *steps_run, "check"], list(steps_run), active_packs, plan_steps, "in_place_check"
+        return False, ["check", *ro_checks, *steps_run, "check"], list(steps_run), active_packs, plan_steps, "in_place_check"
 
     saved_active: list[str] = []
     if packs_arg is None:
@@ -1600,11 +1638,12 @@ def _simulate_express_flow(
         )
         say(f"[simulated express dry-run] Step {idx} of {total}: {sid} — {summary}")
         time.sleep(step_delay)
-        outcome = (
-            ("VERDICT READY (open gate applied)" if applying else "VERDICT READY (stock preflight)")
-            if sid in ("check", "VERIFY")
-            else "DONE"
-        )
+        if sid in ("check", "VERIFY"):
+            outcome = "VERDICT READY (open gate applied)" if applying else "VERDICT READY (stock preflight)"
+        elif sid in ("E18", "A18"):
+            outcome = f"VERDICT READY ({sid} stock)"
+        else:
+            outcome = "DONE"
         ctx.emit(
             "step_done",
             step_index=idx,
@@ -1693,7 +1732,7 @@ def _run_express_flow_impl(
     steps_meta = man.get("steps", {})
     readonly_meta = man.get("readonly", {})
     for k in batch_steps:
-        entry = readonly_meta.get(k) if k in ("check", "dump") else steps_meta.get(k)
+        entry = readonly_meta.get(k) if k in ("check", "dump", "E18", "A18") else steps_meta.get(k)
         if not isinstance(entry, dict):
             return _fail(active_ctx, f"Step {k} missing from {body_id} manifest. Nothing was sent.")
         p = kit_dir / entry["file"]
@@ -1835,6 +1874,32 @@ def _run_express_flow_impl(
                 failure_state["message"] = (
                     "STOPPED at initial check: camera RAM is not ready "
                     "(warm power-switch mixed state or non-stock RAM); pull battery >= 10s. Nothing was written."
+                )
+                failure_state["step_index"] = idx
+                failure_state["step_id"] = ev_id
+                return False
+            return True
+
+        if applying and sid in ("E18", "A18"):
+            ro_ok = (
+                header_ok
+                and complete_ok
+                and problems_cnt == 0
+                and s3.get("ready") is True
+                and str(s3.get("state") or "") == "stock"
+            )
+            verdict = str(s3.get("verdict") or "VERDICT NOT READY")
+            active_ctx.emit(
+                "step_done",
+                step_index=idx,
+                total_steps=tot,
+                step_id=ev_id,
+                outcome=verdict,
+                ok=ro_ok,
+            )
+            if not ro_ok:
+                failure_state["message"] = (
+                    f"STOPPED at read-only preflight {ev_id}: {verdict}. Nothing was written."
                 )
                 failure_state["step_index"] = idx
                 failure_state["step_id"] = ev_id
@@ -1991,7 +2056,7 @@ def _run_express_flow_impl(
 def main(argv: list[str] | None = None) -> int:
     global _CTX
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=("preflight", "dump", "cineprobe", "apply", "putback", "express-apply", "express-putback"))
+    ap.add_argument("action", choices=("preflight", "dump", "cineprobe", "E18", "A18", "apply", "putback", "express-apply", "express-putback"))
     ap.add_argument("--body", required=True, choices=tuple(ssr.BODY_CONFIG))
     ap.add_argument("--packs", default=None, help="Comma-separated packs for apply/putback")
     ap.add_argument("--session-dir", type=Path, default=studio_cli.DEFAULT_SESSION_DIR)
@@ -2067,7 +2132,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"Refusing {args.action}: --firmware-confirmed requires --confirm-volatile-ram. Nothing was sent.",
                 )
 
-        if args.action in ("preflight", "dump", "cineprobe"):
+        if args.action in ("preflight", "dump", "cineprobe", "E18", "A18"):
             return run_readonly(args.action, args.body, man, args.session_dir, args.dry_run, ctx=ctx)
         if args.action in ("express-apply", "express-putback"):
             return run_express_flow(

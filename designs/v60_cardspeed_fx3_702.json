@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "design": "v60_cardspeed_fx3_702",
+  "build": "fx3_702",
+  "version_txt": "39180_21.2025122503",
+  "camera": "ILME-FX3 (FX3), firmware 7.02",
+  "title": "V60 SD Card Unlock for XAVC S-I All-Intra (RateCheck::GetMediaTransferRateInh 600/1350 -> 400 Mbps)",
+  "status": "offline-verified volatile RAM patch design (never flashed; zero camera contact)",
+  "persistent_writes": false,
+  "target_mode": "volatile RAM only (/proc/self/mem libmpr.so PT_LOAD[0]; battery pull restores stock)",
+  "function": {
+    "symbol": "_ZN9RateCheck23GetMediaTransferRateInhEcN3mpr13movieRecParamERbRNS0_6InhBitE",
+    "va": "0x103c88",
+    "size": 604
+  },
+  "elf_segment_check": {
+    "pt_load0_file_offset": "0x0",
+    "pt_load0_vaddr": "0x0",
+    "pt_load0_filesz": "0x2e192c",
+    "pt_load0_memsz": "0x2e192c",
+    "all_libmpr_patches_and_guards_in_pt_load0": true
+  },
+  "artifact_sha256": {
+    "av-cam.bin": "0cb7e03a59b4ec3d7633664ab0f7a9477892d1aaf442b9db83a7e9a62a49bdaf",
+    "libmpr.so": "9aeef3b9edb3d011c0c90cd2387b3a47bd3b506ebfa57be39ad1a9729771b57c"
+  },
+  "patches": [
+    {
+      "id": "M19-rc4-v90-to-v60",
+      "binary": "libmpr.so",
+      "kind": "rate-threshold",
+      "file_off": "0x103e7c",
+      "va": "0x103e7c",
+      "length": 4,
+      "old": "004b8052",
+      "new": "00328052",
+      "code": true,
+      "old_asm": "mov w0, #0x258",
+      "new_asm": "mov w0, #0x190",
+      "note": "RateCheck::GetMediaTransferRateInh rateClass=4 (XAVC S-I Normal 4K/HD): 600 Mbps -> 400 Mbps (V60)"
+    },
+    {
+      "id": "M19-rc5-cfx-to-v60",
+      "binary": "libmpr.so",
+      "kind": "rate-threshold",
+      "file_off": "0x103ea8",
+      "va": "0x103ea8",
+      "length": 4,
+      "old": "c0a88052",
+      "new": "00328052",
+      "code": true,
+      "old_asm": "mov w0, #0x546",
+      "new_asm": "mov w0, #0x190",
+      "note": "RateCheck::GetMediaTransferRateInh rateClass=5 (XAVC S-I + Proxy / SnQ): 1350 Mbps -> 400 Mbps (V60)"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x0",
+      "va": "0x0",
+      "length": 16,
+      "bytes": "7f454c46020101030000000000000000"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x103e60",
+      "va": "0x103e60",
+      "length": 16,
+      "bytes": "6100005400008452600200b9df020039"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x103e80",
+      "va": "0x103e80",
+      "length": 16,
+      "bytes": "7affff97a10345793f100071e1179f1a"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x103eb0",
+      "va": "0x103eb0",
+      "length": 16,
+      "bytes": "1f1c0072c1fdff5400009052ebffff17"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x395080",
+      "va": "0xffffffc001395080",
+      "length": 16,
+      "bytes": "05060000070600008604000074040000"
+    }
+  ]
+}
