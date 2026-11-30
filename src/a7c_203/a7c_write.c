@@ -142,6 +142,10 @@ static u8 mp_do_lm[MP_MAX];
 static u8 mp_do_bulk[16];
 static u8 bulk_buf[4096];
 static u8 kv_buf[4096];
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+static u8 mp_do_lo[MP_MAX];
+static u8 mp_do_vu[MP_MAX];
+#endif
 
 static u32 slen(const char *s) { u32 n = 0; while (s[n]) n++; return n; }
 static int mp_eq(const u8 *a, const u8 *b, u32 n)
@@ -323,6 +327,80 @@ static u32 le32(const u8 *p)
     return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
 }
 
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+#define ARM_NR_cacheflush 0x0f0002
+
+static int proc_check_sites(const char *tag, const char *soname, const struct mp_site *sites, u32 n, u8 *do_arr, u32 *vas, u32 *n_todo)
+{
+    for (u32 i = 0; i < n; i++) {
+        const struct mp_site *e = &sites[i];
+        u8 got[16];
+        do_arr[i] = 0;
+        u32 va = mapped_at(soname, e->off);
+        u32 va_end = mapped_at(soname, e->off + e->len - 1);
+        vas[i] = va;
+        if (e->len > 16U || !va || !va_end || va_end != va + e->len - 1) {
+            return mp_refuse(tag, e->off, e->kind, "not mapped cleanly in /proc/self/maps");
+        }
+        const volatile u8 *p = (const volatile u8 *)va;
+        for (u32 k = 0; k < e->len; k++) got[k] = p[k];
+        if (!e->kind) {
+            if (!mp_eq(got, e->stock, e->len)) return mp_refuse(tag, e->off, e->kind, "is not as in the file");
+            continue;
+        }
+        if (mp_eq(got, MP_FROM(e), e->len)) {
+            do_arr[i] = 1; (*n_todo)++; mp_where(tag, e->off, e->kind); puts_(": as expected\n");
+        } else if (mp_eq(got, MP_TO(e), e->len)) {
+            mp_where(tag, e->off, e->kind); puts_(": already holds the target bytes\n");
+        } else {
+            return mp_refuse(tag, e->off, e->kind, "holds neither set of bytes");
+        }
+    }
+    return 1;
+}
+
+static int proc_write_sites(i32 pm, const char *tag, const struct mp_site *sites, u32 n, u8 *do_arr, const u32 *vas)
+{
+    for (u32 i = 0; i < n; i++) {
+        const struct mp_site *e = &sites[i];
+        if (do_arr[i] != 1) continue;
+        do_arr[i] = 2;
+        if (!mp_lm_put(pm, vas[i], MP_TO(e), e->len)) {
+            puts_("!! "); mp_where(tag, e->off, e->kind); puts_(": /proc/self/mem write failed\n");
+            return 0;
+        }
+        sc6(ARM_NR_cacheflush, (i32)vas[i], (i32)(vas[i] + e->len), 0, 0, 0, 0);
+        if (!mp_lm_is(vas[i], e->len, MP_TO(e))) {
+            puts_("!! "); mp_where(tag, e->off, e->kind); puts_(": write not seen in process memory\n");
+            return 0;
+        } else {
+            mp_where(tag, e->off, e->kind); puts_(": written and read back\n");
+        }
+    }
+    return 1;
+}
+
+static int proc_undo_sites(i32 pm, const char *tag, const struct mp_site *sites, u32 n, const u8 *do_arr, const u32 *vas)
+{
+    int undo_bad = 0;
+    for (i32 i = (i32)n - 1; i >= 0; i--) {
+        const struct mp_site *e = &sites[i];
+        if (do_arr[i] != 2) continue;
+        if (mp_lm_put(pm, vas[i], MP_FROM(e), e->len)) {
+            sc6(ARM_NR_cacheflush, (i32)vas[i], (i32)(vas[i] + e->len), 0, 0, 0, 0);
+            if (mp_lm_is(vas[i], e->len, MP_FROM(e))) {
+                puts_("undo "); mp_where(tag, e->off, e->kind); puts_(": put back\n");
+            } else {
+                puts_("!! undo "); mp_where(tag, e->off, e->kind); puts_(": NOT put back\n"); undo_bad = 1;
+            }
+        } else {
+            puts_("!! undo "); mp_where(tag, e->off, e->kind); puts_(": NOT put back\n"); undo_bad = 1;
+        }
+    }
+    return undo_bad;
+}
+#endif
+
 static void run(void)
 {
     const char *used_path = RESULT_PATH_PRIMARY;
@@ -451,6 +529,14 @@ static void run(void)
     }
 
     if (!ok) goto cleanup;
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    u32 n_lo = sizeof mp_lo / sizeof mp_lo[0];
+    u32 n_vu = sizeof mp_vu / sizeof mp_vu[0];
+    u32 lo_vas[MP_MAX], vu_vas[MP_MAX];
+    if (ok && !proc_check_sites("lo", "/libObj.so", mp_lo, n_lo, mp_do_lo, lo_vas, &n_todo)) ok = 0;
+    if (ok && !proc_check_sites("vu", "/viewUnified2.so", mp_vu, n_vu, mp_do_vu, vu_vas, &n_todo)) ok = 0;
+    if (!ok) goto cleanup;
+#endif
     puts_("checks passed: every guard is as in the file, every site holds one of the two sets of bytes\n");
     if (!n_todo) {
         puts_("NOTHING TO DO: every site already holds the target bytes (" MP_VERB ")\n");
@@ -492,11 +578,20 @@ static void run(void)
             mp_where("lm", e->off, e->kind); puts_(": written and read back\n");
         }
     }
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    if (!failed && !proc_write_sites(pm, "lo", mp_lo, n_lo, mp_do_lo, lo_vas)) failed = 1;
+    if (!failed && !proc_write_sites(pm, "vu", mp_vu, n_vu, mp_do_vu, vu_vas)) failed = 1;
+#endif
 
     if (!failed) {
         puts_("DONE: every site holds the target bytes (" MP_VERB ")\n");
         goto cleanup;
     }
+
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    undo_bad |= proc_undo_sites(pm, "vu", mp_vu, n_vu, mp_do_vu, vu_vas);
+    undo_bad |= proc_undo_sites(pm, "lo", mp_lo, n_lo, mp_do_lo, lo_vas);
+#endif
 
     for (i32 i = (i32)n_lm - 1; i >= 0; i--) {
         const struct mp_site *e = &mp_lm[i];

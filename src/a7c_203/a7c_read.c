@@ -550,13 +550,12 @@ static void dump_camlog_area(i32 fd, const char *name, u32 phys, u32 size)
 
 static int active_tv;
 
-static void mp_part(void)
+static void check_proc_lib_guards(const char *soname, const struct page_guard *guards, u32 n)
 {
-    puts_("== main-processor sites: libmpr.so in this process\n");
-    for (u32 i = 0; i < sizeof lm_guards / sizeof lm_guards[0]; i++) {
-        const struct page_guard *g = &lm_guards[i];
-        u32 at = mapped_at("/libmpr.so", g->off, 0, 0);
-        if (!at || !mapped_at("/libmpr.so", g->off + g->len - 1, 0, 0)) {
+    for (u32 i = 0; i < n; i++) {
+        const struct page_guard *g = &guards[i];
+        u32 at = mapped_at(soname, g->off, 0, 0);
+        if (!at || !mapped_at(soname, g->off + g->len - 1, 0, 0)) {
             puts_("guard "); puts_(g->name); puts_("  NOT MAPPED\n"); n_other++; continue;
         }
         struct sha s; u8 dg[32];
@@ -566,14 +565,29 @@ static void mp_part(void)
         puts_(ok ? "  SAME\n" : "  DIFFERS\n");
         if (!ok) n_other++;
     }
-    for (u32 i = 0; i < sizeof lm_sites / sizeof lm_sites[0]; i++) {
-        const struct mp_ro_site *e = &lm_sites[i];
-        u32 at = mapped_at("/libmpr.so", e->off, 0, 0);
-        if (!at || !mapped_at("/libmpr.so", e->off + e->len - 1, 0, 0)) {
+}
+
+static void check_proc_lib_sites(const char *soname, const struct mp_ro_site *sites, u32 n)
+{
+    for (u32 i = 0; i < n; i++) {
+        const struct mp_ro_site *e = &sites[i];
+        u32 at = mapped_at(soname, e->off, 0, 0);
+        if (!at || !mapped_at(soname, e->off + e->len - 1, 0, 0)) {
             puts_("lm "); puts_(e->name); puts_(" "); putaddr(e->off); puts_("  NOT MAPPED\n"); n_other++; continue;
         }
         report_site("lm", 0, e, (const u8 *)at);
     }
+}
+
+static void mp_part(void)
+{
+    puts_("== main-processor sites: shared libraries in this process\n");
+    check_proc_lib_guards("/libmpr.so", lm_guards, sizeof lm_guards / sizeof lm_guards[0]);
+    check_proc_lib_guards("/libObj.so", lo_guards, sizeof lo_guards / sizeof lo_guards[0]);
+    check_proc_lib_guards("/viewUnified2.so", vu_guards, sizeof vu_guards / sizeof vu_guards[0]);
+    check_proc_lib_sites("/libmpr.so", lm_sites, sizeof lm_sites / sizeof lm_sites[0]);
+    check_proc_lib_sites("/libObj.so", lo_sites, sizeof lo_sites / sizeof lo_sites[0]);
+    check_proc_lib_sites("/viewUnified2.so", vu_sites, sizeof vu_sites / sizeof vu_sites[0]);
 
     puts_("== main-processor sites: av-cam.bin in reserved DDR\n");
     if (!cmdline_has(AVCAM_RESERVE)) {

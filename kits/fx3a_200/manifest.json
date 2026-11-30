@@ -163,14 +163,14 @@
     },
     "R16": {
       "file": "libJit_fx3a_R16.so",
-      "sha256": "3d3945421e8469b9243f1a2bfd0c8e98d4727f65ee374aa365ec0e6e48e7c394",
+      "sha256": "d88521f23e5969b213eac5387dbc9b4cba2e7386eb1ca897454043d7d422a3fa",
       "size": 17496,
       "level": 16,
       "summary": "Apply HFR 16:9 auto-fallback coprocessor trampolines (WORDS_ORDERED, hfr_fallback_fx3a_200)"
     },
     "R17": {
       "file": "libJit_fx3a_R17.so",
-      "sha256": "a8b42544068169c6d0197dfcbb9c86b4193abba72ac6d2b8984b9f9708ea6fa9",
+      "sha256": "20cd104b14240db4555ab56d73bc2c7e287a67d6687d74fc633ef3f9aac2fdcd",
       "size": 17496,
       "level": 17,
       "summary": "Put back HFR 16:9 auto-fallback coprocessor trampolines (WORDS_ORDERED reverse)"
@@ -205,14 +205,14 @@
     },
     "K16": {
       "file": "libJit_fx3a_K16.so",
-      "sha256": "76b5db0e0e9d7971a49ee76c4ca82567ff401485a1cb7765b7f734e5ebcace75",
+      "sha256": "ab43efb6740d5aa82ff6f57e61db6d5e8cb6b8486fa63ef98b4263f5cad2fd21",
       "size": 17368,
       "level": 16,
       "summary": "Apply 1920x1280 50p/59.94p coprocessor trampolines (WORDS_ORDERED)"
     },
     "K17": {
       "file": "libJit_fx3a_K17.so",
-      "sha256": "fbb5af3a92e8d0c193bd6d6289ab39836fa27d158e0647f05a874818a75e9af2",
+      "sha256": "a6748359d1492a96ca995791dbc8bc4941f1b9890ea316b73eff291129711126",
       "size": 17368,
       "level": 17,
       "summary": "Put back 1920x1280 50p/59.94p coprocessor trampolines (WORDS_ORDERED reverse)"

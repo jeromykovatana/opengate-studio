@@ -2231,12 +2231,16 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
         stock_libmpr = (fw_dir / "libmpr.so").read_bytes()
         stock_sen = (fw_dir / "libsencore.so").read_bytes()
         stock_jit = (fw_dir / "libJiritsu.so").read_bytes()
+        stock_lo = (fw_dir / "libObj.so").read_bytes() if body_id == "a7c_203" else b""
+        stock_vu = (fw_dir / "viewUnified2.so").read_bytes() if body_id == "a7c_203" else b""
 
         libmpr = bytearray(stock_libmpr)
 
         MPR_BASE = 0x40000000
         SEN_BASE = 0x41000000
         JIT_BASE = 0x42000000
+        LO_BASE = 0x43000000
+        VU_BASE = 0x45000000
         LOW_DDR_MAP = 0x5F000000
         DDR_PHYS = 0x035C6000
         DDR_MAP = 0x60000000
@@ -2299,10 +2303,32 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
                 f"{MPR_BASE:08x}-{MPR_BASE + len(stock_libmpr):08x} r-xp 00000000 00:00 0 /usr/lib/libmpr.so\n"
                 f"{SEN_BASE:08x}-{SEN_BASE + len(stock_sen):08x} r-xp 00000000 00:00 0 /usr/lib/libsencore.so\n"
                 f"{JIT_BASE:08x}-{JIT_BASE + len(stock_jit):08x} r-xp 00000000 00:00 0 /usr/lib/libJiritsu.so\n"
-            ).encode()
+            )
+            if body_id == "a7c_203":
+                for lib_base, lib_blob, lib_path in (
+                    (LO_BASE, stock_lo, "/usr/lib/libObj.so"),
+                    (VU_BASE, stock_vu, "/usr/lib/viewUnified2.so"),
+                ):
+                    lp_off, = struct.unpack_from("<I", lib_blob, 28)
+                    lp_esz, lp_num = struct.unpack_from("<HH", lib_blob, 42)
+                    l_loads = []
+                    for li in range(lp_num):
+                        l_t, l_po, l_va, _pa, l_fs, l_ms, l_fl, _al = struct.unpack_from("<8I", lib_blob, lp_off + li * lp_esz)
+                        if l_t == 1:
+                            l_loads.append((l_po, l_va, l_fs, l_ms, l_fl))
+                    l_max = max(va + ms for _po, va, _fs, ms, _fl in l_loads)
+                    uc.mem_map(lib_base, ((l_max + 0xFFF) & ~0xFFF) + 0x1000)
+                    for l_po, l_va, l_fs, l_ms, l_fl in l_loads:
+                        uc.mem_write(lib_base + l_va, lib_blob[l_po : l_po + l_fs])
+                        perm = ("r" if l_fl & 4 else "-") + ("w" if l_fl & 2 else "-") + ("x" if l_fl & 1 else "-") + "p"
+                        maps_txt += (
+                            f"{lib_base + (l_va & ~0xFFF):08x}-"
+                            f"{lib_base + ((l_va + l_ms + 0xFFF) & ~0xFFF):08x} {perm} "
+                            f"{l_po & ~0xFFF:08x} 00:00 0 {lib_path}\n"
+                        )
             file_blobs = {
                 "/proc/cmdline": cmdline,
-                "/proc/self/maps": maps_txt,
+                "/proc/self/maps": maps_txt.encode(),
                 "/usr/lib/libmpr.so": stock_libmpr,
                 "/usr/lib/libsencore.so": stock_sen,
                 "/usr/lib/libJiritsu.so": stock_jit,
@@ -2313,6 +2339,9 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
                 "/proc/meminfo": b"",
                 "/proc/self/status": b"",
             }
+            if body_id == "a7c_203":
+                file_blobs["/usr/lib/libObj.so"] = stock_lo
+                file_blobs["/usr/lib/viewUnified2.so"] = stock_vu
             fds: dict[int, list] = {}
             next_fd = [10]
 

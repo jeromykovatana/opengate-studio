@@ -562,14 +562,14 @@
     },
     "R16": {
       "file": "libJit_zv_R16.so",
-      "sha256": "4097cba54f4e83607cc46f0435f0700c017876a75c6e00874e38320e27e16782",
+      "sha256": "36375c7a30de0eec8f93a9252953a8ba3fb093923ea4b9071c196cfcfa21d677",
       "size": 17736,
       "level": 16,
       "summary": "Apply HFR 50p/60p/120p 16:9 auto-fallback coprocessor hooks hfr_fallback_zv_202 (WORDS_ORDERED)"
     },
     "R17": {
       "file": "libJit_zv_R17.so",
-      "sha256": "a8b2f82450e56232f4c5ac42ad6f4753e83de3c24d3a04a607fe4e923fe47929",
+      "sha256": "7a7fecf857d93b55e625ba1f9cc52b48bd90f40bca70443a349e80532a1164ee",
       "size": 17752,
       "level": 17,
       "summary": "Put back HFR 50p/60p/120p 16:9 auto-fallback coprocessor hooks hfr_fallback_zv_202"
@@ -618,14 +618,14 @@
     },
     "K16": {
       "file": "libJit_zv_K16.so",
-      "sha256": "1b91daa4bb8da3ae72f3ef82dd5b5497154994de8cdc1c5edb69b79c4112c794",
+      "sha256": "28d17ed2f906e29832093f1f572b8595b04c9db48d8e6f88c6efc29ac5945ebe",
       "size": 17560,
       "level": 16,
       "summary": "Apply 1920x1280 50p/59.94p 3:2 coprocessor size/aspect/LCD hooks og_fhd60_3x2_zv_202 (WORDS_ORDERED)"
     },
     "K17": {
       "file": "libJit_zv_K17.so",
-      "sha256": "a86e4713e336ce26b332d50665a6f6834e0e7bc126eb87144b4650bcfafdf5d9",
+      "sha256": "a1e18e4bf3d7e3429f8c8c703e511dabe744c2252d312915ed9a3c4add7e0799",
       "size": 17560,
       "level": 17,
       "summary": "Put back 1920x1280 50p/59.94p 3:2 coprocessor size/aspect/LCD hooks og_fhd60_3x2_zv_202"
@@ -730,28 +730,28 @@
     },
     "X16": {
       "file": "libJit_zv_X16.so",
-      "sha256": "59a263e4d99a807e01491aeafb1f63421bc61a4807b0b01443bb7365c8247754",
+      "sha256": "3084c3c1da4198563a01d05799be70c497a0857dcd40bbc6b035e9b25855c9d5",
       "size": 17704,
       "level": 16,
       "summary": "Apply 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_zv_202)"
     },
     "X17": {
       "file": "libJit_zv_X17.so",
-      "sha256": "7737eea49d023481771c7a73771de58ddc8c96c67ced7c7c33317784a0360b27",
+      "sha256": "719d9f8c5075550a64bc01907a3361868eaa7e8550cfc175d4f6366c843ea202",
       "size": 17704,
       "level": 17,
       "summary": "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_zv_202)"
     },
     "P16": {
       "file": "libJit_zv_P16.so",
-      "sha256": "eb43e0e9255b1f3d3943be429cfd4ab243992c8e73dc78a3dd57a44510eba9fa",
+      "sha256": "03d42489e7ea2879c2fa6798605082f5fdc47b00ba9c5043e8a3c167ff809f36",
       "size": 17640,
       "level": 16,
       "summary": "Apply HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_zv_202)"
     },
     "P17": {
       "file": "libJit_zv_P17.so",
-      "sha256": "47c26d1be0e7fb50f00d913ba327dc50b3d517f37d50f0cac3d480f7812115d6",
+      "sha256": "532314c66398da877edbe500d2bc763cfdf88fd683b42992aaa4c9d825911687",
       "size": 17640,
       "level": 17,
       "summary": "Put back HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_zv_202)"

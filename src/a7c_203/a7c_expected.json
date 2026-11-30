@@ -8,15 +8,19 @@
   "id_files": {
     "/libmpr.so": "1ea528de5f459ea96a29b76bdb0fb5e3154d92fcad9f703b8d64510e6205b3b2",
     "/libsencore.so": "728f315a1527691455901519e9485a0d30a72ba05cdaf0ae244e4fc455dd309e",
-    "/libJiritsu.so": "471e424ad31bbcdbe4f4c6803c861711def7ba8e25b5b099bfbdb0453136b5cb"
+    "/libJiritsu.so": "471e424ad31bbcdbe4f4c6803c861711def7ba8e25b5b099bfbdb0453136b5cb",
+    "/libObj.so": "a05b335ef505cc830d1f7fbead792eca4e77dbdb4e642d2225bd9983201ddfa8",
+    "/viewUnified2.so": "236532d4434ceaf5b575aca284fbdca99c8bb4cf2eea638c3f2064feb3182d77"
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 242,
-  "lm_sites": 90,
+  "av_sites": 230,
+  "lm_sites": 134,
   "av_guards": [
     "lm_hdr",
     "lm_comb0",
+    "lo_hdr",
+    "vu_hdr",
     "av_hdr",
     "av_code0",
     "av_nrmov0",
@@ -96,7 +100,11 @@
       "av_guards": 7,
       "av_bulks": 0,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "core_open_gate": {
       "design": "ogdfe_a7c_v5",
@@ -104,7 +112,11 @@
       "av_guards": 39,
       "av_bulks": 0,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "anamorphic_3x2": {
       "design": "mp4_3x2_a7c_v1",
@@ -112,15 +124,23 @@
       "av_guards": 1,
       "av_bulks": 0,
       "lm_sites": 50,
-      "lm_guards": 48
+      "lm_guards": 48,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "screen_3x2": {
-      "design": "lcd32_a7c_v1",
-      "av_sites": 12,
-      "av_guards": 7,
+      "design": "lcd32_a7c_v4",
+      "av_sites": 0,
+      "av_guards": 1,
       "av_bulks": 0,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 16,
+      "lo_guards": 9,
+      "vu_sites": 28,
+      "vu_guards": 18
     },
     "movie_nr_off": {
       "design": "nrmovoff_a7c_v1",
@@ -128,7 +148,11 @@
       "av_guards": 3,
       "av_bulks": 0,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "scinetone_gamma": {
       "design": "scinetone_gamma_a7c_v1",
@@ -136,7 +160,11 @@
       "av_guards": 2,
       "av_bulks": 2,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "outsz2560": {
       "design": "outsz2560_a7c_v1",
@@ -144,7 +172,11 @@
       "av_guards": 10,
       "av_bulks": 0,
       "lm_sites": 0,
-      "lm_guards": 1
+      "lm_guards": 1,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     },
     "ogfile2560": {
       "design": "ogfile2560_a7c_v1",
@@ -152,7 +184,11 @@
       "av_guards": 22,
       "av_bulks": 0,
       "lm_sites": 40,
-      "lm_guards": 41
+      "lm_guards": 41,
+      "lo_sites": 0,
+      "lo_guards": 0,
+      "vu_sites": 0,
+      "vu_guards": 0
     }
   }
 }

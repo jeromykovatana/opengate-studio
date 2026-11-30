@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a7c_check.so",
-      "sha256": "347339b01d895a471a928fd06e06970f5e8297afe868a375b8dd3c37d0b35046",
-      "size": 60908,
+      "sha256": "887193ee1b422bea5b749b93fdc16166b473ed4d9efdf0c6e52411add7a42d67",
+      "size": 63784,
       "level": 101,
       "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"
     },
     "dump": {
       "file": "libJit_a7c_dump.so",
-      "sha256": "dfd2189fe9b110d3813f48d3e0f1478f6ba58eb5f1c2b43bcdc3e5d8b3453413",
-      "size": 43304,
+      "sha256": "4984f8f37b2926df43484504e4d25f4db6ecff13c9ea29ecf53d39c32f7ddf0d",
+      "size": 45780,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"
     }
@@ -61,7 +61,7 @@
       "putback_steps": [
         "S17"
       ],
-      "summary": "Renders 3:2 live view and matching AF boxes on rear LCD (640x428) and EVF (1024x684) in Movie mode while leaving HDMI (1920x1080 / 3840x2160) untouched"
+      "summary": "Renders 3:2 live view (ExecCommandSetYuvLayout + State_YuvLayout VdfCh::setYUVLayout LCD/EVF hooks -> YUV_LAYOUT_MAN 640x428 / 1024x684 via libObj.so + __ARM_NR_cacheflush) plus matching 3x3 grid & red AF brackets (viewUnified2.so), leaving HDMI untouched"
     },
     "dfe_diag_guard": {
       "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -145,17 +145,17 @@
     },
     "S16": {
       "file": "libJit_a7c_S16.so",
-      "sha256": "11604dbf6d53bfe1b9606c6d7e63ac1352983d2dd91b468b06775477d222580b",
-      "size": 14476,
+      "sha256": "7f1095f4223de6067ac3eafac25f26c3f2606d47f85ae7f8e1f29a21b1787f8c",
+      "size": 18080,
       "level": 316,
-      "summary": "Apply 3:2 rear LCD (640x428) + EVF (1024x684) live-view & AF box fix (lcd32_a7c_v1: 12 av sites)"
+      "summary": "Apply 3:2 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v4: 16 lo + 28 vu sites)"
     },
     "S17": {
       "file": "libJit_a7c_S17.so",
-      "sha256": "2834c584b9edbbe181c0073c7c9465bcb3ff4b42525e5c61888b7d6dadda7813",
-      "size": 14492,
+      "sha256": "49cc336aa66fd64f9b8f1268b0686567521b8e6927eac21b4934f59410c61739",
+      "size": 18096,
       "level": 317,
-      "summary": "Put back rear LCD/EVF Movie 16:9 live-view geometry (lcd32_a7c_v1)"
+      "summary": "Put back 16:9 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) & grid/AF boxes (lcd32_a7c_v4)"
     },
     "S1": {
       "file": "libJit_a7c_S1.so",

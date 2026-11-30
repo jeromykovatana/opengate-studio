@@ -207,7 +207,7 @@ All Track 3A, 3B, and 3C candidate volatile-RAM patches below were verified **10
 
 | Subsystem / Check Target | `zve1_202` (`ZV-E1 2.02`) | `a7s3_501` (`a7S III 5.01`) | `fx3_702` (`FX3 7.02`) | Expected Stock State / Note |
 | :--- | :--- | :--- | :--- | :--- |
-| Active drive mode (`u16` global) | `0x11d70d0` | `0x1032940` | `0x100d740` | Open-gate low-bit13: `0x8c0`/`0x820`; HFR: `0xae0`/`0x7e0`/`0xaa0` |
+| Active drive mode (`u32` `Imager` field; note `0x11d70d0` / `0x1032940` / `0x100d740` are static factory debug blocklist `+0x90`, always `0`/`0xffff`) | `0x17f2728` (`0x17f21f4+0x534`) | `0x12a4ba8` (`0x12a4678+0x530`) | `0x127b520` (`0x127aff0+0x530`) | Open-gate low-bit13: `0x8c0`/`0x820`; HFR: `0xae0`/`0x7e0`/`0xaa0` |
 | Sensor/MIPI `r4_outer` singleton ptr | `0x17f1f64` -> `0x17f21f4` | `0x12a41f0` -> `0x12a4678` | `0x127ab68` -> `0x127aff0` | Vtable ref `0xdcc3e4+8` / `0xc7050c+8` / `0xc53678+8` |
 | Sensor/MIPI `r4_inner` (`r4` in `start`) | `0x17f26e0` (`+0x4ec`) | `0x12a4b60` (`+0x4e8`) | `0x127b4d8` (`+0x4e8`) | Sub-object passed as `r4` to `CetusSlvsecDriver::start` |
 | Cached lane / PHY `[r4_inner, #0x1c]` | `0x17f26fc` | `0x12a4b7c` | `0x127b4f4` | `7` after Stills init (`fullinit` skipped if `[r4,#0x2c]==7`) |

@@ -31,7 +31,10 @@ class PilotPrototypeTests(unittest.TestCase):
     def test_zve1_frame_touch_and_text_hooks_from_relocations(self):
         if not A6700_APPFW.is_file() or not ZVE1_APPFW.is_file():
             self.skipTest("offline firmware references are not installed")
-        mapper = load_mapper()
+        try:
+            mapper = load_mapper()
+        except ImportError as exc:
+            self.skipTest(f"optional dependency unavailable: {exc}")
         source = mapper.ElfImage(A6700_APPFW, mapper.EXPECTED_A6700)
         target = mapper.ElfImage(ZVE1_APPFW, mapper.EXPECTED_ZVE1)
         expected = {

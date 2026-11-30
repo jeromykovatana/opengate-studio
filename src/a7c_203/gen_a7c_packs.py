@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v4 in OpenGate Studio."""
+"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v7 in OpenGate Studio."""
 from __future__ import annotations
 
 import hashlib
@@ -67,6 +67,8 @@ ID_FILES = {
     "/libmpr.so": "libmpr.so",
     "/libsencore.so": "libsencore.so",
     "/libJiritsu.so": "libJiritsu.so",
+    "/libObj.so": "libObj.so",
+    "/viewUnified2.so": "viewUnified2.so",
 }
 
 FE_REC_U16_RELS = (
@@ -441,42 +443,111 @@ def build_mp4_3x2_a7c(lm: bytes):
     return lm_sites, lm_guards
 
 
-def build_lcd32_a7c(av: bytes):
-    """Build lcd32_a7c_v1 (S16/S17): 3:2 rear LCD (640x428), EVF (1024x684) & AF box mapping in Movie mode."""
-    spec_sites = [
-        (0x164982, "fff771fa", "20f0bdfb"),
-        (0x1649AC, "fff75cfa", "20f0a8fb"),
-        (0x17EC76, "ddf75dfa", "06f03dfa"),
-        (0x17ECDA, "ddf72bfa", "06f00bfa"),
-        (0x1850F0, "0b6808462de9f04fadf5ae6d9b6881b0", "00207047022808bf0120d7f71bb800bf"),
-        (0x185100, "0c4615469847dff820647e4403788046", "f0b585b004460e46174603689b689847"),
-        (0x185110, "502b00f0678552d80d2b00f08a8124d8", "0546281d0fc88de80f004ff4701c40f2"),
-        (0x185120, "072b00f030810ed8022b00f0a68003d8", "802ec0f2681e604508bf714504bf4ff4"),
-        (0x185130, "012b41f02c829be0042b00f0a480052b", "d010c0f2ac11624508bf734504bf4ff4"),
-        (0x185140, "41f025820de10a2b00f0378106d8082b", "d012c0f2ac1305f1040c8ce80f002046"),
-        (0x185150, "00f02581092b41f01a8224e10b2b00f0", "31463a46def788fe9de80f0005f1040c"),
-        (0x185160, "36810c2b41f01382", "8ce80f0005b0f0bd"),
+def build_lcd32_a7c_v4(lo: bytes, vu: bytes):
+    """Build lcd32_a7c_v4 (S16/S17): ExecCommandSetYuvLayout + State_YuvLayout VdfCh::setYUVLayout 3:2 hooks (libObj.so) + CmnViewAfDraw/Grid/AF (viewUnified2.so)."""
+    lo_spec_sites = [
+        (0x1A7F20, "b0b586b006af0446caf7a0fc002809dd", "01b52046294600f00ef8bde80140697a"),
+        (0x1A7F30, "544b3520002103227b44009340f2af13", "95f808a0704707b5e06900f004f803bc"),
+        (0x1A7F40, "67f7a6edcaf792fc00280fdd4e4b3520", "63f728eb04bd70b582b004460d46002c"),
+        (0x1A7F50, "002103227b4400932389019363890293", "40d02a7a12f0030f3cd06b7a012b11d0"),
+        (0x1A7F60, "237b039340f2b11367f792ed0125caf7", "002b37d1eb68002b34d12b691a488342"),
+        (0x1A7F70, "7dfc00280cdd454b3520002103227b44", "30d16b694ff4701083422bd1ab691748"),
+        (0x1A7F80, "8de82800a37b029340f2b31367f780ed", "834227d1002301936ff0000300932368"),
+        (0x1A7F90, "caf76cfc002811dd3d4b352000210322", "de6c204641f2001101aab047204641f2"),
+        (0x1A7FA0, "7b440093238a0193638a0293a38a0393", "20116a46b047019a009b002a12d09a42"),
+        (0x1A7FB0, "e38a049340f2b51367f76aedcaf756fc", "10d12a7a02f003022a7200216972a972"),
+        (0x1A7FC0, "002811dd334b3520002103227b440093", "e960054b2b614ff4d0136b61044bab61"),
+        (0x1A7FD0, "238b0193638b0293a38b0393e38b0493", "2977697702b070bd8002e00180026801"),
+        (0x1A7FE0, "40f2b713", "8002ac01"),
+        (0x24E398, "bdf6fce8", "59f7cdfd"),
+        (0x24E440, "bdf6a8e8", "59f779fd"),
+        (0x264540, "697a95f808a0", "43f7eefc00bf"),
     ]
-    spec_guards = [
-        (0x000000, "0a0000ea4f52494c0400000044605c63"),
-        (0x164972, "20460021d3f8d0329847384601212246"),
-        (0x16499C, "20460021d3f8d8329847384602212246"),
-        (0x17EC66, "082201462846b8f39eef17e002a93046"),
-        (0x17ECCA, "082201462846b8f36cef24e0304602a9"),
-        (0x1850E0, "35fc00b905980ab010bd00bf41009100"),
-        (0x185168, "51e1212b00f0158411d8112b00f0ba83"),
+    lo_spec_guards = [
+        (0x000000, lo[:16].hex()),
+        (0x1A7F10, "ee700fc884e80f00002090bd012090bd"),
+        (0x1A7FE4, "67f754edcaf740fc002811dd294b3520"),
+        (0x24E388, "54002921bbf6b0ed07f1540007f17c01"),
+        (0x24E39C, "064628b139483146c1220023f3f7bcfb"),
+        (0x24E430, "df220023f3f776fb07f1540007f12c01"),
+        (0x24E444, "064628b10f483146e6220023f3f768fb"),
+        (0x264530, "a6f6d4ee1b224946b8823046a6f65aef"),
+        (0x264546, "2823a7f81ab03b83797787f81ca00246"),
     ]
-    sites: list[tuple[int, int, int, bytes, bytes]] = []
-    guards: list[tuple[int, bytes]] = []
-    for off, old_hx, new_hx in spec_sites:
+    vu_spec_sites = [
+        (0x76B5F2, "d4f80838022b06d1fb79012b03d1", "baf1100f03d2d4f80838022b03d1"),
+        (0x98CA18, "0000000000004e40", "0000000000003a40"),
+        (0x98CA28, "0000000000807640", "0000000000c07a40"),
+        (0x98CB38, "0000000000004e40", "0000000000003a40"),
+        (0x98CB48, "0000000000807640", "0000000000c07a40"),
+        (0x98CD78, "0000000000004e40", "0000000000003a40"),
+        (0x98CD88, "0000000000807640", "0000000000c07a40"),
+        (0x98CE98, "0000000000004e40", "0000000000003a40"),
+        (0x98CEA8, "0000000000807640", "0000000000c07a40"),
+        (0x9AD810, "0000000000004e40", "0000000000003a40"),
+        (0x9AD820, "0000000000807640", "0000000000c07a40"),
+        (0x9AD930, "0000000000004e40", "0000000000003a40"),
+        (0x9AD940, "0000000000807640", "0000000000c07a40"),
+        (0x9ADB70, "0000000000004e40", "0000000000003a40"),
+        (0x9ADB80, "0000000000807640", "0000000000c07a40"),
+        (0x9ADC90, "0000000000004e40", "0000000000003a40"),
+        (0x9ADCA0, "0000000000807640", "0000000000c07a40"),
+        (0x9E1428, "000000003c0000008002000068010000", "000000001a00000080020000ac010000"),
+        (0x9E288C, "000000003c0000008002000068010000", "000000001a00000080020000ac010000"),
+        (0x9E7608, "0000000000004e40", "0000000000003a40"),
+        (0x9E7618, "0000000000807640", "0000000000c07a40"),
+        (0x9E7728, "0000000000004e40", "0000000000003a40"),
+        (0x9E7738, "0000000000807640", "0000000000c07a40"),
+        (0x9E7968, "0000000000004e40", "0000000000003a40"),
+        (0x9E7978, "0000000000807640", "0000000000c07a40"),
+        (0x9E7A88, "0000000000004e40", "0000000000003a40"),
+        (0x9E7A98, "0000000000807640", "0000000000c07a40"),
+        (0x9EE878, "000000003c0000008002000068010000", "000000001a00000080020000ac010000"),
+    ]
+    vu_spec_guards = [
+        (0x000000, vu[:16].hex()),
+        (0x76B5E0, "01212846a0f0eaff284619491e4aa0f0"),
+        (0x98CA00, "0000000000d081400000000000c07a40"),
+        (0x98CB20, "0000000000d081400000000000c07a40"),
+        (0x98CD60, "00000000000084400000000000007e40"),
+        (0x98CE80, "00000000000084400000000000007e40"),
+        (0x9AD800, "0000000000c07a400000000000000000"),
+        (0x9AD920, "0000000000c07a400000000000000000"),
+        (0x9ADB60, "0000000000007e400000000000000000"),
+        (0x9ADC80, "0000000000007e400000000000000000"),
+        (0x9E13F8, "000000001a00000080020000ac010000"),
+        (0x9E285C, "000000001a00000080020000ac010000"),
+        (0x9E75E0, "00000000008041400000000000003a40"),
+        (0x9E7700, "00000000008041400000000000000000"),
+        (0x9E7940, "00000000000000000000000000000000"),
+        (0x9E7A60, "00000000000000000000000000000000"),
+        (0x9EE848, "000000001a00000080020000ac010000"),
+        (0x9EE8E8, "000000003c0000008002000068010000"),
+    ]
+    lo_sites: list[tuple[int, int, int, bytes, bytes]] = []
+    lo_guards: list[tuple[int, bytes]] = []
+    for off, old_hx, new_hx in lo_spec_sites:
         old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-        assert av[off:off + len(old)] == old, f"lcd32 stock mismatch @ {hex(off)}"
-        sites.append((off, 1, 0, old, new))
-    for off, g_hx in spec_guards:
+        assert off + len(old) <= 0x1359148
+        assert lo[off:off + len(old)] == old, f"libObj stock mismatch @ {hex(off)}"
+        lo_sites.append((off, 1, 0, old, new))
+    for off, g_hx in lo_spec_guards:
         g = bytes.fromhex(g_hx)
-        assert av[off:off + len(g)] == g, f"lcd32 guard mismatch @ {hex(off)}"
-        guards.append((off, g))
-    return sites, guards
+        assert lo[off:off + len(g)] == g, f"libObj guard mismatch @ {hex(off)}"
+        lo_guards.append((off, g))
+
+    vu_sites: list[tuple[int, int, int, bytes, bytes]] = []
+    vu_guards: list[tuple[int, bytes]] = []
+    for off, old_hx, new_hx in vu_spec_sites:
+        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
+        assert off + len(old) <= 0xAE52D0
+        assert vu[off:off + len(old)] == old, f"viewUnified2 stock mismatch @ {hex(off)}"
+        vu_sites.append((off, 1, 0, old, new))
+    for off, g_hx in vu_spec_guards:
+        g = bytes.fromhex(g_hx)
+        assert vu[off:off + len(g)] == g, f"viewUnified2 guard mismatch @ {hex(off)}"
+        vu_guards.append((off, g))
+    return lo_sites, lo_guards, vu_sites, vu_guards
 
 
 def emit_mp_header(
@@ -491,22 +562,29 @@ def emit_mp_header(
     *,
     needs_tv_sys: bool = False,
     bulk_entries=(),
+    lo_entries=(),
+    vu_entries=(),
+    lo_len: int = 0,
+    vu_len: int = 0,
 ):
     av_sorted = sorted(av_entries, key=lambda e: (e[0], e[2]))
     lm_sorted = sorted(lm_entries, key=lambda e: (e[0], e[2]))
-    for i in range(len(av_sorted) - 1):
-        assert av_sorted[i][0] + len(av_sorted[i][3]) <= av_sorted[i + 1][0], (
-            f"{design_name} av overlap at {hex(av_sorted[i][0])}"
-        )
-    for i in range(len(lm_sorted) - 1):
-        assert lm_sorted[i][0] + len(lm_sorted[i][3]) <= lm_sorted[i + 1][0], (
-            f"{design_name} lm overlap at {hex(lm_sorted[i][0])}"
-        )
+    lo_sorted = sorted(lo_entries, key=lambda e: (e[0], e[2]))
+    vu_sorted = sorted(vu_entries, key=lambda e: (e[0], e[2]))
+    for label, arr in (("av", av_sorted), ("lm", lm_sorted), ("lo", lo_sorted), ("vu", vu_sorted)):
+        for i in range(len(arr) - 1):
+            assert arr[i][0] + len(arr[i][3]) <= arr[i + 1][0], (
+                f"{design_name} {label} overlap at {hex(arr[i][0])}"
+            )
     assert all(off + len(old) <= ((av_len + 0xFFF) & ~0xFFF) for off, _, _, old, _ in av_sorted)
     assert all(off + len(old) <= lm_len for off, _, _, old, _ in lm_sorted)
+    if lo_sorted:
+        assert all(off + len(old) <= lo_len for off, _, _, old, _ in lo_sorted)
+    if vu_sorted:
+        assert all(off + len(old) <= vu_len for off, _, _, old, _ in vu_sorted)
 
     h16 = lambda b: hx(b.ljust(16, b"\0"))
-    longest = max(len(av_sorted), len(lm_sorted), 1)
+    longest = max(len(av_sorted), len(lm_sorted), len(lo_sorted), len(vu_sorted), 1)
     lines = [
         f"/* Generated by gen_a7c_packs.py for {MODEL} {FIRMWARE} ({design_name}). Do not edit. */",
         f"/* av-cam.bin {av_sha[:16]}..., libmpr.so {lm_sha[:16]}... */",
@@ -531,6 +609,18 @@ def emit_mp_header(
         assert len(old) <= 16
         lines.append(f"    {{ {off:#x}U, {len(old)}, {kind}, {tv_sys}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},")
     lines.append("};")
+    if lo_sorted:
+        lines.append("static const struct mp_site mp_lo[] = {")
+        for off, kind, tv_sys, old, new in lo_sorted:
+            assert len(old) <= 16
+            lines.append(f"    {{ {off:#x}U, {len(old)}, {kind}, {tv_sys}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},")
+        lines.append("};")
+    if vu_sorted:
+        lines.append("static const struct mp_site mp_vu[] = {")
+        for off, kind, tv_sys, old, new in vu_sorted:
+            assert len(old) <= 16
+            lines.append(f"    {{ {off:#x}U, {len(old)}, {kind}, {tv_sys}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},")
+        lines.append("};")
 
     if bulk_entries:
         shared_target_name = None
@@ -556,12 +646,18 @@ def emit_mp_header(
         "av_bulks": len(bulk_entries),
         "lm_sites": sum(1 for e in lm_sorted if e[1] == 1),
         "lm_guards": sum(1 for e in lm_sorted if e[1] == 0),
+        "lo_sites": sum(1 for e in lo_sorted if e[1] == 1),
+        "lo_guards": sum(1 for e in lo_sorted if e[1] == 0),
+        "vu_sites": sum(1 for e in vu_sorted if e[1] == 1),
+        "vu_guards": sum(1 for e in vu_sorted if e[1] == 0),
     }
 
 
 def main() -> None:
     av = (FW_DIR / "av-cam.bin").resolve().read_bytes()
     lm = (FW_DIR / "libmpr.so").resolve().read_bytes()
+    lo = (FW_DIR / "libObj.so").resolve().read_bytes()
+    vu = (FW_DIR / "viewUnified2.so").resolve().read_bytes()
     av_sha, lm_sha = sha256_bytes(av), sha256_bytes(lm)
 
     dg_sites, dg_guards = build_dfediag_a7c(av)
@@ -571,7 +667,7 @@ def main() -> None:
     oz_sites, oz_guards = build_outsz_a7c(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_a7c(av, lm)
     v19_lm_sites, v19_lm_guards = build_mp4_3x2_a7c(lm)
-    lcd_sites, lcd_guards = build_lcd32_a7c(av)
+    lo_sites, lo_guards, vu_sites, vu_guards = build_lcd32_a7c_v4(lo, vu)
 
     meta_dg = emit_mp_header(
         HERE / "expected_mp_dfediag_a7c_v1.h",
@@ -625,11 +721,14 @@ def main() -> None:
         len(av), len(lm),
     )
     meta_lcd = emit_mp_header(
-        HERE / "expected_mp_lcd32_a7c_v1.h",
-        "lcd32_a7c_v1", av_sha, lm_sha,
-        lcd_sites + [(a, 0, 0, g, b"") for a, g in lcd_guards],
+        HERE / "expected_mp_lcd32_a7c_v4.h",
+        "lcd32_a7c_v4", av_sha, lm_sha,
+        [(0, 0, 0, av[:16], b"")],
         [(0, 0, 0, lm[:16], b"")],
         len(av), len(lm),
+        lo_entries=lo_sites + [(a, 0, 0, g, b"") for a, g in lo_guards],
+        vu_entries=vu_sites + [(a, 0, 0, g, b"") for a, g in vu_guards],
+        lo_len=len(lo), vu_len=len(vu),
     )
 
     # Structural invariant: NO write site or bulk region may overlap any of the 170 BK4 CamShadow buffers.
@@ -644,15 +743,15 @@ def main() -> None:
         )
         for i in range(len(cam_shadow_ptrs))
     ]
-    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("lcd", lcd_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites)):
+    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites)):
         for off, _kind, _tv, old, _new in site_list:
             va = 0x635C6000 + off
-            for lo, hi in cam_shadow_ranges:
-                assert va + len(old) <= lo or va >= hi, f"CamShadow overlap in {label} @ {hex(off)} (VA {hex(va)})"
+            for lo_addr, hi_addr in cam_shadow_ranges:
+                assert va + len(old) <= lo_addr or va >= hi_addr, f"CamShadow overlap in {label} @ {hex(off)} (VA {hex(va)})"
     for off, _tv, old, _new in sc_bulks:
         va = 0x635C6000 + off
-        for lo, hi in cam_shadow_ranges:
-            assert va + len(old) <= lo or va >= hi, f"CamShadow overlap in sc_bulk @ {hex(off)} (VA {hex(va)})"
+        for lo_addr, hi_addr in cam_shadow_ranges:
+            assert va + len(old) <= lo_addr or va >= hi_addr, f"CamShadow overlap in sc_bulk @ {hex(off)} (VA {hex(va)})"
 
     # Combine all read-only check sites (norestart/DFELOG_VA appear once in GRP_DIAG; shared by S1 & L5).
     ro_av_sites: list[tuple[int, str, int, int, bytes, bytes]] = []
@@ -663,8 +762,6 @@ def main() -> None:
         else:
             ro_av_sites.append((off, f"og_{og_idx}", GRP_OG_CORE, tv, old, new))
             og_idx += 1
-    for i, (off, _, tv, old, new) in enumerate(lcd_sites):
-        ro_av_sites.append((off, f"lcd32_{i}", GRP_LCD32, tv, old, new))
     for i, (off, _, tv, old, new) in enumerate(oz_sites):
         ro_av_sites.append((off, f"outsz_{i}", GRP_OUTSZ, tv, old, new))
     for i, (off, _, tv, old, new) in enumerate(fl_av_sites):
@@ -684,10 +781,17 @@ def main() -> None:
         + [(off, f"mp4_{i}", GRP_MP4_3X2, tv, old, new) for i, (off, _, tv, old, new) in enumerate(v19_lm_sites)],
         key=lambda s: (s[0], s[3]),
     )
-    for i in range(len(all_lm_sites) - 1):
-        assert all_lm_sites[i][0] + len(all_lm_sites[i][4]) <= all_lm_sites[i + 1][0], (
-            f"ro lm overlap @ {hex(all_lm_sites[i][0])}"
-        )
+    all_lo_sites = sorted(
+        [(off, f"lo_{i}", GRP_LCD32, tv, old, new) for i, (off, _, tv, old, new) in enumerate(lo_sites)],
+        key=lambda s: (s[0], s[3]),
+    )
+    all_vu_sites = sorted(
+        [(off, f"vu_{i}", GRP_LCD32, tv, old, new) for i, (off, _, tv, old, new) in enumerate(vu_sites)],
+        key=lambda s: (s[0], s[3]),
+    )
+    for tag, arr in (("lm", all_lm_sites), ("lo", all_lo_sites), ("vu", all_vu_sites)):
+        for i in range(len(arr) - 1):
+            assert arr[i][0] + len(arr[i][4]) <= arr[i + 1][0], f"ro {tag} overlap @ {hex(arr[i][0])}"
 
     av_guard_pages = (
         ("av_hdr", 0x0, 0xD8),
@@ -704,6 +808,8 @@ def main() -> None:
         ("lm_hdr", 0x0, 0x1000),
         ("lm_comb0", 0xC42000, 0x1000),
     )
+    lo_guard_pages = (("lo_hdr", 0x0, 0x1000),)
+    vu_guard_pages = (("vu_hdr", 0x0, 0x1000),)
     # Ensure no guard page overlaps any mutable site or bulk region
     for _gname, goff, glen in av_guard_pages:
         gend = goff + glen
@@ -711,10 +817,11 @@ def main() -> None:
             assert off + len(old) <= goff or off >= gend, f"guard {_gname} overlaps site {hex(off)}"
         for off, _, old, _ in sc_bulks:
             assert off + len(old) <= goff or off >= gend, f"guard {_gname} overlaps bulk {hex(off)}"
-    for _gname, goff, glen in lm_guard_pages:
-        gend = goff + glen
-        for off, _, _, _, old, _ in all_lm_sites:
-            assert off + len(old) <= goff or off >= gend, f"lm guard {_gname} overlaps site {hex(off)}"
+    for guards_tbl, sites_tbl in ((lm_guard_pages, all_lm_sites), (lo_guard_pages, all_lo_sites), (vu_guard_pages, all_vu_sites)):
+        for _gname, goff, glen in guards_tbl:
+            gend = goff + glen
+            for off, _, _, _, old, _ in sites_tbl:
+                assert off + len(old) <= goff or off >= gend, f"guard {_gname} overlaps site {hex(off)}"
 
     ntsc_or_pal_site_count = sum(1 for s in ro_av_sites if s[3] in (0, 1)) + len(sc_bulks)
     assert ntsc_or_pal_site_count == sum(1 for s in ro_av_sites if s[3] in (0, 2)) + len(sc_bulks)
@@ -763,11 +870,16 @@ def main() -> None:
         out.append(f'    {{ "{gname}", {goff:#x}U, {glen:#x}U, {c_bytes(dig)} }},')
     out.append("};")
 
-    out.append("static const struct page_guard lm_guards[] = {")
-    for gname, goff, glen in lm_guard_pages:
-        dig = hashlib.sha256(lm[goff:goff + glen]).digest()
-        out.append(f'    {{ "{gname}", {goff:#x}U, {glen:#x}U, {c_bytes(dig)} }},')
-    out.append("};")
+    for arr_name, tbl, blob in (
+        ("lm_guards", lm_guard_pages, lm),
+        ("lo_guards", lo_guard_pages, lo),
+        ("vu_guards", vu_guard_pages, vu),
+    ):
+        out.append(f"static const struct page_guard {arr_name}[] = {{")
+        for gname, goff, glen in tbl:
+            dig = hashlib.sha256(blob[goff:goff + glen]).digest()
+            out.append(f'    {{ "{gname}", {goff:#x}U, {glen:#x}U, {c_bytes(dig)} }},')
+        out.append("};")
 
     out.append("static const struct mp_ro_site av_sites[] = {")
     for off, sname, grp, tv, old, new in ro_av_sites:
@@ -782,10 +894,11 @@ def main() -> None:
         out.append(f'    {{ "scine_b{idx}", {off:#x}U, {len(old)}U, {GRP_SCINE}, {tv}, ro_scine_s_{idx}, ro_scine_t }},')
     out.append("};")
 
-    out.append("static const struct mp_ro_site lm_sites[] = {")
-    for off, sname, grp, tv, old, new in all_lm_sites:
-        out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {tv}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
-    out.append("};")
+    for arr_name, tbl in (("lm_sites", all_lm_sites), ("lo_sites", all_lo_sites), ("vu_sites", all_vu_sites)):
+        out.append(f"static const struct mp_ro_site {arr_name}[] = {{")
+        for off, sname, grp, tv, old, new in tbl:
+            out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {tv}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
+        out.append("};")
 
     out.append("#if DUMP")
     out.append("static const struct dump_range dump_ranges[] = {")
@@ -796,6 +909,7 @@ def main() -> None:
 
     (HERE / "a7c_expected.h").write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
 
+    total_lm_sites = len(all_lm_sites) + len(all_lo_sites) + len(all_vu_sites)
     exp_json = {
         "model": MODEL,
         "firmware": FIRMWARE,
@@ -807,8 +921,13 @@ def main() -> None:
         "id_pages": {},
         "cp_sites": [],
         "av_sites": ntsc_or_pal_site_count,
-        "lm_sites": len(all_lm_sites),
-        "av_guards": [g[0] for g in lm_guard_pages] + [g[0] for g in av_guard_pages],
+        "lm_sites": total_lm_sites,
+        "av_guards": (
+            [g[0] for g in lm_guard_pages]
+            + [g[0] for g in lo_guard_pages]
+            + [g[0] for g in vu_guard_pages]
+            + [g[0] for g in av_guard_pages]
+        ),
         "dump_ranges": [[n, hex(a), k] for n, a, k in DUMP_RANGES],
         "designs": {
             "dfe_diag_guard": meta_dg,
@@ -823,9 +942,10 @@ def main() -> None:
     }
     (HERE / "a7c_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
     print(
-        f"a7C Kit v4 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={len(all_lm_sites)}, "
-        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32={meta_lcd['av_sites']}, "
-        f"dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
+        f"a7C Kit v7 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={total_lm_sites} "
+        f"(libmpr={len(all_lm_sites)}, libObj={len(all_lo_sites)}, viewUnified2={len(all_vu_sites)}), "
+        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32_lo={meta_lcd['lo_sites']}, "
+        f"lcd32_vu={meta_lcd['vu_sites']}, dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
     )
 
 

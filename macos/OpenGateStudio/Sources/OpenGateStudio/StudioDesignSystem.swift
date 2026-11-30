@@ -381,7 +381,7 @@ public struct ModularPackDescriptor: Identifiable {
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             case "a7c_203":
                 screenTitle = "3:2 LCD & EVF Live View"
-                screenSubtitle = "Renders 3:2 live view and matching AF boxes on rear LCD (640x428) and EVF (1024x684) while leaving HDMI untouched."
+                screenSubtitle = "Renders 3:2 live view on rear LCD (640x428) & EVF (1024x684) via libObj.so, plus matching 3x3 grid & AF brackets via viewUnified2.so while leaving HDMI untouched."
             default:
                 screenTitle = "3:2 LCD Framing & C2 Cycle"
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."

@@ -48,7 +48,7 @@ OPEN_GATE_LOW13_MODES = frozenset({0x08C0, 0x0820})
 
 VERIFIED_TARGETS = {
     "zve1_202": {
-        "drv_global": 0x11D70D0,
+        "drv_global": 0x17F2728,
         "r4_outer": 0x17F21F4,
         "r4_inner": 0x17F26E0,
         "r4_offset": 0x4EC,
@@ -58,7 +58,7 @@ VERIFIED_TARGETS = {
         "tail_cave_64": 0x2C7EE4,
     },
     "a7s3_501": {
-        "drv_global": 0x1032940,
+        "drv_global": 0x12A4BA8,
         "r4_outer": 0x12A4678,
         "r4_inner": 0x12A4B60,
         "r4_offset": 0x4E8,
@@ -68,7 +68,7 @@ VERIFIED_TARGETS = {
         "tail_cave_64": 0x2EAFA4,
     },
     "fx3_702": {
-        "drv_global": 0x100D740,
+        "drv_global": 0x127B520,
         "r4_outer": 0x127AFF0,
         "r4_inner": 0x127B4D8,
         "r4_offset": 0x4E8,

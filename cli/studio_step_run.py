@@ -276,6 +276,21 @@ EARLIER_LIBS: dict[str, str] = {
     # Superseded Kit v3 a7c_203 read-only builds (before Kit v4 screen_3x2 S16/S17)
     "65b5650c356542b24be3ea518e0351bf5ec4d06ee1e035bee828775ae13b22aa": "earlier a7c_203 Kit v3 check (libJit_a7c_check.so)",
     "01018eb5533938957dcdb0ef6d656eaf3b7f8be428b6e97f6b690e15226fb855": "earlier a7c_203 Kit v3 dump (libJit_a7c_dump.so)",
+    # Superseded Kit v4 (lcd32_a7c_v1) a7c_203 builds (before Kit v5 lcd32_a7c_v2 libObj+viewUnified2)
+    "347339b01d895a471a928fd06e06970f5e8297afe868a375b8dd3c37d0b35046": "earlier a7c_203 Kit v4 check (libJit_a7c_check.so)",
+    "dfd2189fe9b110d3813f48d3e0f1478f6ba58eb5f1c2b43bcdc3e5d8b3453413": "earlier a7c_203 Kit v4 dump (libJit_a7c_dump.so)",
+    "11604dbf6d53bfe1b9606c6d7e63ac1352983d2dd91b468b06775477d222580b": "earlier a7c_203 Kit v4 S16 (libJit_a7c_S16.so)",
+    "2834c584b9edbbe181c0073c7c9465bcb3ff4b42525e5c61888b7d6dadda7813": "earlier a7c_203 Kit v4 S17 (libJit_a7c_S17.so)",
+    # Superseded Kit v5 (lcd32_a7c_v2) a7c_203 builds (before Kit v6 lcd32_a7c_v3 ExecCommandSetYuvLayout)
+    "8e9d870b5c8d04be5fb9e908eb5f701d2f03d9de3076df81b2e845b7c6a559da": "earlier a7c_203 Kit v5 check (libJit_a7c_check.so)",
+    "1ab471d02a95f0511fa18242589ba5e0a13adad6daf90a01eb02f9ababb2126d": "earlier a7c_203 Kit v5 dump (libJit_a7c_dump.so)",
+    "20b4ed86a5553075b3c09860affb603a188eac86c1f1db63f3e0d5f2eac06825": "earlier a7c_203 Kit v5 S16 (libJit_a7c_S16.so)",
+    "91a04617016d7a4282e60b45844fe42c9708dada77248840ee1557a3cd831f86": "earlier a7c_203 Kit v5 S17 (libJit_a7c_S17.so)",
+    # Superseded Kit v6 (lcd32_a7c_v3) a7c_203 builds (before Kit v7 lcd32_a7c_v4)
+    "156a7b18cc7ef627cc3a1db2d21a8818a2f2998b879c5522646580a8455912be": "earlier a7c_203 Kit v6 check (libJit_a7c_check.so)",
+    "48afdf5c80d823de0c5dd539451c23d6f55411687f3c5c081543ee073b06d9bb": "earlier a7c_203 Kit v6 dump (libJit_a7c_dump.so)",
+    "5751538a2ef33af8a30418bf1493a7488f42ff54bd957fa7320a931422a7139d": "earlier a7c_203 Kit v6 S16 (libJit_a7c_S16.so)",
+    "7672eef6fd76b197596cc8ba2b4bb08de8216733d10c23d930302705a7267c9d": "earlier a7c_203 Kit v6 S17 (libJit_a7c_S17.so)",
     # Superseded v1 zve10_203 studio builds (before Jiritsu MOUNT + /tmp_network + ft_backup av_hdr fix)
     "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001": "earlier zve10_203 v1 check (libJit_zve10_check.so)",
     "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce": "earlier zve10_203 v1 dump (libJit_zve10_dump.so)",

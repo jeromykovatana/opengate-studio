@@ -62,7 +62,7 @@ BODIES = {
         "cp_lo": 0x000C0000,
         "cp_hi": 0x02100000,
         "ram_end": 0x01045818,
-        "drv_global": 0x0100D740,
+        "drv_global": 0x0127B520,
         "cave_base": 0x00B5FB00,
     },
     "a7s3_501": {
@@ -75,7 +75,7 @@ BODIES = {
         "cp_lo": 0x000C0000,
         "cp_hi": 0x02100000,
         "ram_end": 0x0106A7E0,
-        "drv_global": 0x01032940,
+        "drv_global": 0x012A4BA8,
         "cave_base": 0x00AE3600,
     },
     "zve1_202": {
@@ -88,7 +88,7 @@ BODIES = {
         "cp_lo": 0x000C0000,
         "cp_hi": 0x02700000,
         "ram_end": 0x0120E5A0,
-        "drv_global": 0x011D70D0,
+        "drv_global": 0x017F2728,
         "cave_base": 0x00C43EC0,
     },
 }
