@@ -300,6 +300,9 @@ static int av_read_both(i32 fd, u32 off, u32 len, u8 *out)
 }
 
 /* Per-page /dev/mem write followed by mmap + pread64 readback verification. */
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+static u32 le32(const u8 *p);
+#endif
 static int av_write_both(i32 fd, u32 off, u32 len, const u8 *bytes)
 {
     if (len == 0 || len > sizeof kv_buf) return 0;
@@ -310,7 +313,15 @@ static int av_write_both(i32 fd, u32 off, u32 len, const u8 *bytes)
     i32 m = sys_mmap_rw(fd, maplen, pg);
     if (m == -1) return 0;
     volatile u8 *p = (volatile u8 *)m + lead;
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    if ((phys & 3U) == 0U && len == 4U) {
+        *(volatile u32 *)p = le32(bytes);
+    } else {
+        for (u32 k = 0; k < len; k++) p[k] = bytes[k];
+    }
+#else
     for (u32 k = 0; k < len; k++) p[k] = bytes[k];
+#endif
     for (u32 k = 0; k < len; k++) {
         if (p[k] != bytes[k]) {
             sys_munmap((void *)m, maplen);
@@ -544,6 +555,18 @@ static void run(void)
     }
 
     int failed = 0, undo_bad = 0;
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS && !IS_APPLY
+    for (i32 ii = (i32)n_av - 1; ii >= 0 && !failed; ii--) {
+        const struct mp_site *e = &mp_av[ii];
+        if (mp_do_av[ii] != 1) continue;
+        mp_do_av[ii] = 2;
+        if (av_write_both(fd, e->off, e->len, MP_TO(e))) {
+            mp_where("av", e->off, e->kind); puts_(": written and read back\n");
+        } else {
+            puts_("!! "); mp_where("av", e->off, e->kind); puts_(": write not seen in both views\n"); failed = 1;
+        }
+    }
+#else
     for (u32 i = 0; i < n_av && !failed; i++) {
         const struct mp_site *e = &mp_av[i];
         if (mp_do_av[i] != 1) continue;
@@ -554,6 +577,7 @@ static void run(void)
             puts_("!! "); mp_where("av", e->off, e->kind); puts_(": write not seen in both views\n"); failed = 1;
         }
     }
+#endif
 #if MP_NUM_BULK > 0
     for (u32 i = 0; i < n_bulk && !failed; i++) {
         const struct mp_bulk *e = &mp_bulk[i];

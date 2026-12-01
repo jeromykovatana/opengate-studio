@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v7 in OpenGate Studio."""
+"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v8 in OpenGate Studio."""
 from __future__ import annotations
 
 import hashlib
@@ -443,36 +443,21 @@ def build_mp4_3x2_a7c(lm: bytes):
     return lm_sites, lm_guards
 
 
-def build_lcd32_a7c_v4(lo: bytes, vu: bytes):
-    """Build lcd32_a7c_v4 (S16/S17): ExecCommandSetYuvLayout + State_YuvLayout VdfCh::setYUVLayout 3:2 hooks (libObj.so) + CmnViewAfDraw/Grid/AF (viewUnified2.so)."""
-    lo_spec_sites = [
-        (0x1A7F20, "b0b586b006af0446caf7a0fc002809dd", "01b52046294600f00ef8bde80140697a"),
-        (0x1A7F30, "544b3520002103227b44009340f2af13", "95f808a0704707b5e06900f004f803bc"),
-        (0x1A7F40, "67f7a6edcaf792fc00280fdd4e4b3520", "63f728eb04bd70b582b004460d46002c"),
-        (0x1A7F50, "002103227b4400932389019363890293", "40d02a7a12f0030f3cd06b7a012b11d0"),
-        (0x1A7F60, "237b039340f2b11367f792ed0125caf7", "002b37d1eb68002b34d12b691a488342"),
-        (0x1A7F70, "7dfc00280cdd454b3520002103227b44", "30d16b694ff4701083422bd1ab691748"),
-        (0x1A7F80, "8de82800a37b029340f2b31367f780ed", "834227d1002301936ff0000300932368"),
-        (0x1A7F90, "caf76cfc002811dd3d4b352000210322", "de6c204641f2001101aab047204641f2"),
-        (0x1A7FA0, "7b440093238a0193638a0293a38a0393", "20116a46b047019a009b002a12d09a42"),
-        (0x1A7FB0, "e38a049340f2b51367f76aedcaf756fc", "10d12a7a02f003022a7200216972a972"),
-        (0x1A7FC0, "002811dd334b3520002103227b440093", "e960054b2b614ff4d0136b61044bab61"),
-        (0x1A7FD0, "238b0193638b0293a38b0393e38b0493", "2977697702b070bd8002e00180026801"),
-        (0x1A7FE0, "40f2b713", "8002ac01"),
-        (0x24E398, "bdf6fce8", "59f7cdfd"),
-        (0x24E440, "bdf6a8e8", "59f779fd"),
-        (0x264540, "697a95f808a0", "43f7eefc00bf"),
+def build_lcd32_a7c_v5(av: bytes, lo: bytes, vu: bytes):
+    """Build lcd32_a7c_v5 (S16/S17): av-cam.bin sub_15d80c OutYuv 3:2 hook (stock YUV_LAYOUT_AUTO) + CmnViewAfDraw/Grid/AF (viewUnified2.so)."""
+    av_spec_sites = [
+        (0x154184, "30b589b004462bf085ff0022144994f9", "0020acb1e16c012912d1616b01290fd1"),
+        (0x154194, "00300092019201329bb2054602a8ddf1", "084b196806290bd1d3f8d41841b96a46"),
+        (0x1541A4, "f4f702a92846ddf12ef3f0f1fcf194f9", "9020043823581350fbd1144602236363"),
+        (0x1541B4, "0220069294f90020", "704700bf74d22664"),
+        (0x15D81C, "d7f186f3", "f6f7b2fc"),
     ]
-    lo_spec_guards = [
-        (0x000000, lo[:16].hex()),
-        (0x1A7F10, "ee700fc884e80f00002090bd012090bd"),
-        (0x1A7FE4, "67f754edcaf740fc002811dd294b3520"),
-        (0x24E388, "54002921bbf6b0ed07f1540007f17c01"),
-        (0x24E39C, "064628b139483146c1220023f3f7bcfb"),
-        (0x24E430, "df220023f3f776fb07f1540007f12c01"),
-        (0x24E444, "064628b10f483146e6220023f3f768fb"),
-        (0x264530, "a6f6d4ee1b224946b8823046a6f65aef"),
-        (0x264546, "2823a7f81ab03b83797787f81ca00246"),
+    av_spec_guards = [
+        (0x000000, "0a0000ea4f52494c0400000044605c63"),
+        (0x154174, "08330360704700bf5088f300e0170000"),
+        (0x1541BC, "002a03d00ddb022a0bdc04e003680e21"),
+        (0x15D80C, "70b5a6b0284d0e4604467d44f5f76efc"),
+        (0x15D820, "58b126a80023244940f8083d234a7944"),
     ]
     vu_spec_sites = [
         (0x76B5F2, "d4f80838022b06d1fb79012b03d1", "baf1100f03d2d4f80838022b03d1"),
@@ -524,17 +509,20 @@ def build_lcd32_a7c_v4(lo: bytes, vu: bytes):
         (0x9EE848, "000000001a00000080020000ac010000"),
         (0x9EE8E8, "000000003c0000008002000068010000"),
     ]
-    lo_sites: list[tuple[int, int, int, bytes, bytes]] = []
-    lo_guards: list[tuple[int, bytes]] = []
-    for off, old_hx, new_hx in lo_spec_sites:
+    lcd_av_sites: list[tuple[int, int, int, bytes, bytes]] = []
+    lcd_av_guards: list[tuple[int, bytes]] = []
+    for off, old_hx, new_hx in av_spec_sites:
         old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
-        assert off + len(old) <= 0x1359148
-        assert lo[off:off + len(old)] == old, f"libObj stock mismatch @ {hex(off)}"
-        lo_sites.append((off, 1, 0, old, new))
-    for off, g_hx in lo_spec_guards:
+        assert off + len(old) <= len(av)
+        assert av[off:off + len(old)] == old, f"av-cam stock mismatch @ {hex(off)}"
+        lcd_av_sites.append((off, 1, 0, old, new))
+    for off, g_hx in av_spec_guards:
         g = bytes.fromhex(g_hx)
-        assert lo[off:off + len(g)] == g, f"libObj guard mismatch @ {hex(off)}"
-        lo_guards.append((off, g))
+        assert av[off:off + len(g)] == g, f"av-cam guard mismatch @ {hex(off)}"
+        lcd_av_guards.append((off, g))
+
+    lo_sites: list[tuple[int, int, int, bytes, bytes]] = []
+    lo_guards: list[tuple[int, bytes]] = [(0x000000, lo[:16])]
 
     vu_sites: list[tuple[int, int, int, bytes, bytes]] = []
     vu_guards: list[tuple[int, bytes]] = []
@@ -547,7 +535,7 @@ def build_lcd32_a7c_v4(lo: bytes, vu: bytes):
         g = bytes.fromhex(g_hx)
         assert vu[off:off + len(g)] == g, f"viewUnified2 guard mismatch @ {hex(off)}"
         vu_guards.append((off, g))
-    return lo_sites, lo_guards, vu_sites, vu_guards
+    return lcd_av_sites, lcd_av_guards, lo_sites, lo_guards, vu_sites, vu_guards
 
 
 def emit_mp_header(
@@ -667,7 +655,7 @@ def main() -> None:
     oz_sites, oz_guards = build_outsz_a7c(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_a7c(av, lm)
     v19_lm_sites, v19_lm_guards = build_mp4_3x2_a7c(lm)
-    lo_sites, lo_guards, vu_sites, vu_guards = build_lcd32_a7c_v4(lo, vu)
+    lcd_av_sites, lcd_av_guards, lo_sites, lo_guards, vu_sites, vu_guards = build_lcd32_a7c_v5(av, lo, vu)
 
     meta_dg = emit_mp_header(
         HERE / "expected_mp_dfediag_a7c_v1.h",
@@ -721,9 +709,9 @@ def main() -> None:
         len(av), len(lm),
     )
     meta_lcd = emit_mp_header(
-        HERE / "expected_mp_lcd32_a7c_v4.h",
-        "lcd32_a7c_v4", av_sha, lm_sha,
-        [(0, 0, 0, av[:16], b"")],
+        HERE / "expected_mp_lcd32_a7c_v5.h",
+        "lcd32_a7c_v5", av_sha, lm_sha,
+        lcd_av_sites + [(a, 0, 0, g, b"") for a, g in lcd_av_guards],
         [(0, 0, 0, lm[:16], b"")],
         len(av), len(lm),
         lo_entries=lo_sites + [(a, 0, 0, g, b"") for a, g in lo_guards],
@@ -743,7 +731,7 @@ def main() -> None:
         )
         for i in range(len(cam_shadow_ptrs))
     ]
-    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites)):
+    for label, site_list in (("dg", dg_sites), ("og", og_sites), ("nr", nr_sites), ("oz", oz_sites), ("fl", fl_av_sites), ("lcd32", lcd_av_sites)):
         for off, _kind, _tv, old, _new in site_list:
             va = 0x635C6000 + off
             for lo_addr, hi_addr in cam_shadow_ranges:
@@ -768,6 +756,8 @@ def main() -> None:
         ro_av_sites.append((off, f"ogfile_{i}", GRP_OGFILE, tv, old, new))
     for i, (off, _, tv, old, new) in enumerate(nr_sites):
         ro_av_sites.append((off, f"nrmov_{i}", GRP_NR, tv, old, new))
+    for i, (off, _, tv, old, new) in enumerate(lcd_av_sites):
+        ro_av_sites.append((off, f"lcd32_{i}", GRP_LCD32, tv, old, new))
     ro_av_sites.sort(key=lambda s: (s[0], s[3]))
 
     # Assert non-overlap per TV system view (common + NTSC, and common + PAL)
@@ -894,7 +884,10 @@ def main() -> None:
         out.append(f'    {{ "scine_b{idx}", {off:#x}U, {len(old)}U, {GRP_SCINE}, {tv}, ro_scine_s_{idx}, ro_scine_t }},')
     out.append("};")
 
+    out.append(f"#define NUM_LO_SITES {len(all_lo_sites)}U")
     for arr_name, tbl in (("lm_sites", all_lm_sites), ("lo_sites", all_lo_sites), ("vu_sites", all_vu_sites)):
+        if arr_name == "lo_sites" and not tbl:
+            continue
         out.append(f"static const struct mp_ro_site {arr_name}[] = {{")
         for off, sname, grp, tv, old, new in tbl:
             out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {tv}, 0, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
@@ -942,10 +935,10 @@ def main() -> None:
     }
     (HERE / "a7c_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
     print(
-        f"a7C Kit v7 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={total_lm_sites} "
+        f"a7C Kit v8 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={total_lm_sites} "
         f"(libmpr={len(all_lm_sites)}, libObj={len(all_lo_sites)}, viewUnified2={len(all_vu_sites)}), "
-        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32_lo={meta_lcd['lo_sites']}, "
-        f"lcd32_vu={meta_lcd['vu_sites']}, dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
+        f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32_av={meta_lcd['av_sites']}, "
+        f"lcd32_lo={meta_lcd['lo_sites']}, lcd32_vu={meta_lcd['vu_sites']}, dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"
     )
 
 
