@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "body_id": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "toolchain": "ziglang 0.13.0 (clang 18.1.6)",
+  "persistent_writes": false,
+  "device_info": {
+    "file": "DeviceInfo.xml",
+    "sha256": "e44713178fad970870ead845c93abdfcf150c418de11b306da91f2d09d67c1b7",
+    "size": 517
+  },
+  "readonly": {
+    "check": {
+      "file": "libJit_a7iv_check.so",
+      "sha256": "447661833b0680c27f720bd3d973a7fe333e048cd8373f03b76fcaf34346d959",
+      "size": 45448,
+      "level": 101,
+      "summary": "Coherent read-only preflight check (a7ivread_v1: 26 ogsq + 4 dmm + 1 outsz + 7 screen + 114 mp sites)"
+    },
+    "dump": {
+      "file": "libJit_a7iv_dump.so",
+      "sha256": "c7ed1770521fc23d8839c486e3edfeabe315a585925db7f4aea03e6aa44910c8",
+      "size": 46880,
+      "level": 102,
+      "summary": "Coherent read-only diagnostic dump + coprocessor pages (a7ivread_v1)"
+    },
+    "cineprobe": {
+      "file": "libJit_a7iv_cineprobe.so",
+      "sha256": "32d189642ac1568dc7afbda11749392fa9167920e41eefec1269edffe956c65f",
+      "size": 39752,
+      "level": 103,
+      "summary": "Read-only appFw/cpapp inspection probe (a7ivread cineprobe_v1)"
+    }
+  },
+  "steps": {
+    "L13": {
+      "file": "libJit_a7iv_L13.so",
+      "sha256": "7aeeeaa329e02dcdf8cde2847db02754c0367af01110c920638b4ca030166855",
+      "size": 19960,
+      "level": 13,
+      "summary": "Apply DMM RAW write buffer growth 27,864,320 -> 33,003,520 B (grp 0x8a) + key 0x57f->0x8fe (grp 0x89) (dmmwb_a7iv_602)"
+    },
+    "L14": {
+      "file": "libJit_a7iv_L14.so",
+      "sha256": "4830419328c3806373e8a7d0d117a592d889a50b9c773f94d6e12b0f5be14384",
+      "size": 19960,
+      "level": 14,
+      "summary": "Put back DMM RAW write buffer growth & key 0x57f (dmmwb_a7iv_602)"
+    },
+    "L5": {
+      "file": "libJit_a7iv_L5.so",
+      "sha256": "ec3b143e2de89baf9e2a53532d81ba703b1ad2ae15920266ae8af809faa2e1e4",
+      "size": 50320,
+      "level": 5,
+      "summary": "Apply 7040x4672 -> 3840x2560 3:2 sensor readout across 0x8c0/0x880 NTSC/PAL (ogsq_a7iv_602)"
+    },
+    "L6": {
+      "file": "libJit_a7iv_L6.so",
+      "sha256": "fcce457d86422925b53cdceb512e3458f0bd4b1442248d2c4beb4639c0465ac2",
+      "size": 50336,
+      "level": 6,
+      "summary": "Put back stock 16:9 sensor readout across 0x8c0/0x880 NTSC/PAL (ogsq_a7iv_602)"
+    },
+    "L16": {
+      "file": "libJit_a7iv_L16.so",
+      "sha256": "7290c3698c297b14c51f02acde5f0af41e85fc0bc6ce171aae6b2dcb3f6aeb99",
+      "size": 16376,
+      "level": 16,
+      "summary": "Apply coprocessor output size class 3 3840x2560 (outsz2560_a7iv_602)"
+    },
+    "L17": {
+      "file": "libJit_a7iv_L17.so",
+      "sha256": "f9bb86a46091a621d7411fe2bc6f718484dd2343b3a596035fd4287e9a9c17ee",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back coprocessor output size class 3 3840x2160 (outsz2560_a7iv_602)"
+    },
+    "L19": {
+      "file": "libJit_a7iv_L19.so",
+      "sha256": "cc53fcb159e794f49e603d090fc9077f663a83dc25608e9f0eae011d9b345a6d",
+      "size": 25672,
+      "level": 19,
+      "summary": "Apply 3840x2560 base encoder COMB & av-cam.bin tables without MP4/NRT hooks (ogfile2560_nometa_a7iv_602)"
+    },
+    "L20": {
+      "file": "libJit_a7iv_L20.so",
+      "sha256": "63b1e0b47f23b3a740a7fbf941b8d41ed134a350b2098fa27db65ba6b396763d",
+      "size": 25704,
+      "level": 20,
+      "summary": "Put back stock 3840x2160 base encoder COMB & av-cam.bin tables (ogfile2560_nometa_a7iv_602)"
+    },
+    "V19": {
+      "file": "libJit_a7iv_V19.so",
+      "sha256": "e7a0679ba4de8b5c90f0401a162da6bec3fd9d9a907f8799ee146f6332e8a6cf",
+      "size": 26616,
+      "level": 19,
+      "summary": "Apply 3840x2560 encoder tables + native 3:2 MP4/NrtMetaWrapper/playback (mp4_3x2_a7iv_602)"
+    },
+    "V20": {
+      "file": "libJit_a7iv_V20.so",
+      "sha256": "7732406674a4d033db576458c30ce195b1eadf45a078b05c956f7a386e0b72f4",
+      "size": 26616,
+      "level": 20,
+      "summary": "Put back stock 3840x2160 encoder tables + MP4/NrtMetaWrapper/playback (mp4_3x2_a7iv_602)"
+    },
+    "S16": {
+      "file": "libJit_a7iv_S16.so",
+      "sha256": "233442fa5ffcc9753d82df439229f6000837e436a1008644298c3e0335ba6d8c",
+      "size": 16792,
+      "level": 16,
+      "summary": "Apply 3:2 rear LCD fill & AF/tracking frame tables (lcdfill_a7iv_602)"
+    },
+    "S17": {
+      "file": "libJit_a7iv_S17.so",
+      "sha256": "d9a921f4e4ff76dc8b7dbe1fc8ff13929d48439daa4350f00d9c421c78c91c56",
+      "size": 16792,
+      "level": 17,
+      "summary": "Put back 16:9 rear LCD letterbox & AF/tracking frame tables (lcdfill_a7iv_602)"
+    },
+    "N16": {
+      "file": "libJit_a7iv_N16.so",
+      "sha256": "96845db860c1870a471468b1cacb83c1789c97034633a94d34a2d70d8e1ed9fb",
+      "size": 16712,
+      "level": 16,
+      "summary": "Apply Spatial + Temporal NR Off (nr_off_a7iv_602)"
+    },
+    "N17": {
+      "file": "libJit_a7iv_N17.so",
+      "sha256": "d5e59ce62da5809986be89a95b0e037f06f575101b0f1eab385777db5800e8ea",
+      "size": 16760,
+      "level": 17,
+      "summary": "Put back Spatial + Temporal NR Off (nr_off_a7iv_602)"
+    },
+    "K5": {
+      "file": "libJit_a7iv_K5.so",
+      "sha256": "70616addcf5936403fc813a5af3bed4298b6a252bf3d763768be30ccb98e3dbc",
+      "size": 50320,
+      "level": 5,
+      "summary": "Apply 5.7K (5760x3840 1:1) sensor readout across 0x8c0/0x880 NTSC/PAL (og57n_a7iv_602)"
+    },
+    "K6": {
+      "file": "libJit_a7iv_K6.so",
+      "sha256": "4deb3d602f45b9ba9dce4f46f90e6505a96ffb59381925898cb111fbb8a661c0",
+      "size": 50336,
+      "level": 6,
+      "summary": "Put back stock 16:9 sensor readout from 5.7K (og57n_a7iv_602)"
+    },
+    "K16": {
+      "file": "libJit_a7iv_K16.so",
+      "sha256": "cc419d61623503f449310fc713a0dcc52c42682ab10b4d23143370720ad6d6aa",
+      "size": 16760,
+      "level": 16,
+      "summary": "Apply 5.7K coprocessor split-rule + output buffer 0x43f + size class 3 (og57cp_a7iv_602)"
+    },
+    "K17": {
+      "file": "libJit_a7iv_K17.so",
+      "sha256": "7f37b530b1da9d29d27d8fb2657aedabcc8a266ed47e2a1b79697741b597d123",
+      "size": 16760,
+      "level": 17,
+      "summary": "Put back 5.7K coprocessor split-rule + size class 3 (og57cp_a7iv_602)"
+    },
+    "K19": {
+      "file": "libJit_a7iv_K19.so",
+      "sha256": "55766701157269c7def3e889d9ef1165fe40177c7352a924ca28dd1bdc8b05bf",
+      "size": 34544,
+      "level": 19,
+      "summary": "Apply 5.7K XAVC S/HS 300M M=1 encoder tables & stsd/PROF/elst (ogfile57r300m1_a7iv_602)"
+    },
+    "K20": {
+      "file": "libJit_a7iv_K20.so",
+      "sha256": "12562a0e15f42a32571957d61b4a87d78fc18fc00a796e374765311f237cf57e",
+      "size": 34544,
+      "level": 20,
+      "summary": "Put back stock 4K encoder tables & stsd/PROF/elst (ogfile57r300m1_a7iv_602)"
+    },
+    "Q19": {
+      "file": "libJit_a7iv_Q19.so",
+      "sha256": "295a88d24af563b3a7a78bc019b5bee978c5309dfaa180b5b24ff3a1c874b2da",
+      "size": 52792,
+      "level": 19,
+      "summary": "Fused Safe Daily 4K 3:2 single-pass apply (L13 + L5 + L16 + S16 + V19)"
+    },
+    "Q20": {
+      "file": "libJit_a7iv_Q20.so",
+      "sha256": "4ba9add595efbd4b5454af904907c115328161035b833a2e75ee40b27f96086a",
+      "size": 52744,
+      "level": 20,
+      "summary": "Fused Safe Daily 4K 3:2 single-pass put back (V20 + S17 + L17 + L6 + L14)"
+    }
+  },
+  "packs": {
+    "core_open_gate": {
+      "label": "Core 3:2 Open Gate (DMM + Sensor + Output Size)",
+      "required": true,
+      "apply_steps": [
+        "L13",
+        "L5",
+        "L16"
+      ],
+      "putback_steps": [
+        "L17",
+        "L6",
+        "L14"
+      ],
+      "summary": "Grows DMM WB (0x57f 27.86M->33.00M + grp 0x89 key rebind), enables 7040x4672->3840x2560 readout across 0x8c0/0x880 (NTSC/PAL), and sets CP size class 3 to 3840x2560"
+    },
+    "mp4_3x2": {
+      "label": "Native 3:2 MP4/NRT/Playback + 3840x2560 Encoder Tables",
+      "required": false,
+      "apply_steps": [
+        "V19"
+      ],
+      "putback_steps": [
+        "V20"
+      ],
+      "fallback_apply_steps": [
+        "L19"
+      ],
+      "fallback_putback_steps": [
+        "L20"
+      ],
+      "summary": "Patches av-cam.bin (23.98p/25p/29.97p, 29 descriptors) and libmpr.so (COMB + 9 MP4/NrtMetaWrapper/playback/level/CompareResolution sites); falls back to L19/L20 (16:9 container tags) when disabled"
+    },
+    "screen_3x2": {
+      "label": "3:2 Rear LCD Fill & Focus Frames",
+      "required": false,
+      "apply_steps": [
+        "S16"
+      ],
+      "putback_steps": [
+        "S17"
+      ],
+      "summary": "Sets VDF rear LCD fit mode to fill (0) and stretches AF, remote-AF, and tracking live-view rectangles to 640x480"
+    },
+    "nr_off": {
+      "label": "Spatial + Temporal NR Off",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "N16"
+      ],
+      "putback_steps": [
+        "N17"
+      ],
+      "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
+    },
+    "og_57k": {
+      "label": "5.7K (5760x3840) 3:2 Native Open Gate (Experimental)",
+      "required": false,
+      "default_enabled": false,
+      "standalone": true,
+      "conflicts_with": [
+        "core_open_gate",
+        "mp4_3x2"
+      ],
+      "apply_steps": [
+        "L13",
+        "K5",
+        "K16",
+        "K19"
+      ],
+      "putback_steps": [
+        "K20",
+        "K17",
+        "K6",
+        "L14"
+      ],
+      "summary": "Standalone 5760x3840 1:1 sensor readout + split-rule/0x43f buffer + XAVC S/HS 300M M=1 (mutually exclusive with 4K core_open_gate & mp4_3x2)"
+    }
+  },
+  "fused_presets": {
+    "safe_daily": {
+      "packs": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2"
+      ],
+      "apply_step": "Q19",
+      "putback_step": "Q20"
+    }
+  }
+}

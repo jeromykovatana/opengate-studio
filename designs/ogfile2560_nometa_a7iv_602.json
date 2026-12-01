@@ -1,0 +1,1092 @@
+{
+  "schema_version": 1,
+  "design": "ogfile2560_nometa_a7iv_602",
+  "build": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "title": "XAVC HS/S 3840x2560 (23.98p/25p/29.97p) base COMB + av-cam.bin tables (16:9 container tags untouched)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "av-cam.bin": "d70ea2d700bc5fb7aa1bcfdb46eb5adb45e7d8ed703f2167fb7526f89d177d3f",
+    "libmpr.so": "1a7a8007828810f948eb4fb95b9a269176355553a69977f6d8f2ae59516f5532"
+  },
+  "rates": [
+    "23.98p",
+    "25p",
+    "29.97p"
+  ],
+  "descriptor_count": 29,
+  "summary": {
+    "av-cam.bin": {
+      "sites": 101,
+      "bytes": 284,
+      "guards": 31
+    },
+    "libmpr.so": {
+      "sites": 4,
+      "bytes": 8,
+      "guards": 5
+    }
+  },
+  "patches": [
+    {
+      "binary": "av-cam.bin",
+      "kind": "A3-clip",
+      "file_off": "0x381b04",
+      "old": "00200000e010000001000000",
+      "new": "000f0000000a000010000000",
+      "note": "clip-format row 1 -> 3840x2560 class 16"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A0-unit",
+      "file_off": "0x3838cc",
+      "old": "00000000730400007604000079040000",
+      "new": "8604000074040000770400007a040000",
+      "note": "unit-type row 3 -> (0x486,0x474,0x477,0x47a)"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x383c8c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #5 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x383d1c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #6 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x383e3c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #8 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x383ecc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #9 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38503c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #40 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3850cc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #41 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3851ec",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #43 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38527c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #44 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x385a5c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #58 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x385aec",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #59 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x385c0c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #61 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x385c9c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #62 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3863ec",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #75 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38647c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #76 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38659c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #78 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38662c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #79 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x38890c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #141 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x391e1c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #406 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x391eac",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #407 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x391f3c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #408 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x392a7c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #428 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3947bc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #480 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x39484c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #481 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x39592c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #511 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3959bc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #512 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x395e3c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #520 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x395ecc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #521 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x3967cc",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #537 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A1-desc",
+      "file_off": "0x39766c",
+      "old": "7008",
+      "new": "000a",
+      "note": "desc #563 height 2160->2560"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c0d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 3 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c104",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 3 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c1d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 4 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c204",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 4 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c3d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 6 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c404",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 6 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c4d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 7 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39c504",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 7 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e3d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102501 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e404",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102501 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e4d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102600 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e504",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102600 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e6d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102503 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e704",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102503 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e7d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102601 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39e804",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102601 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f5d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102909 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f604",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102909 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f6d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 103004 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f704",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 103004 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f8d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102911 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f904",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102911 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39f9d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 103005 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x39fa04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 103005 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a06d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102409 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a0704",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102409 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a07d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102410 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a0804",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102410 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a09d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102603 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a0a04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102603 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a0ad2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102604 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a0b04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102604 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a48d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102607 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3a4904",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102607 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b53d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101702 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5404",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101702 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5458",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101702 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b54d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101901 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5504",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101901 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5558",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101901 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b55d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102000 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5604",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102000 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b5658",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102000 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b69d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101609 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b6a04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101609 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b6a58",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101609 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9dd2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101607 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9e04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101607 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9e58",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101607 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9ed2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101703 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9f04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101703 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3b9f58",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101703 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbcd2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101907 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbd04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101907 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbd58",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101907 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbdd2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102003 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbe04",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102003 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bbe58",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102003 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc5d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101905 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc604",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101905 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc658",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101905 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc6d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102002 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc704",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 102002 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bc758",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 102002 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bd6d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101705 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bd704",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101705 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bd758",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101705 +0x8c height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bf0d2",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101611 +0x06 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bf104",
+      "old": "70080000",
+      "new": "000a0000",
+      "note": "prof key 101611 +0x38 height"
+    },
+    {
+      "binary": "av-cam.bin",
+      "kind": "A2-profile",
+      "file_off": "0x3bf158",
+      "old": "7008",
+      "new": "000a",
+      "note": "prof key 101611 +0x8c height"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L1-comb",
+      "file_off": "0x2d32be",
+      "old": "7008",
+      "new": "000a",
+      "note": "COMB row 0 height 2160->2560"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L1-comb",
+      "file_off": "0x2d32ee",
+      "old": "7008",
+      "new": "000a",
+      "note": "COMB row 2 height 2160->2560"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L1-comb",
+      "file_off": "0x2d3336",
+      "old": "7008",
+      "new": "000a",
+      "note": "COMB row 5 height 2160->2560"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L1-comb",
+      "file_off": "0x2d3366",
+      "old": "7008",
+      "new": "000a",
+      "note": "COMB row 7 height 2160->2560"
+    }
+  ],
+  "guards": [
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x381b54",
+      "bytes": "00080000380400001200000001000000",
+      "note": "clip-format row 5 guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3838dc",
+      "bytes": "8604000074040000770400007a040000",
+      "note": "unit-type row 4 guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x383c0c",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #5 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x383c9c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #6 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x383dbc",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #8 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x383e4c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #9 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x384fbc",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #40 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38504c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #41 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38516c",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #43 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3851fc",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #44 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3859dc",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #58 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x385a6c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #59 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x385b8c",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #61 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x385c1c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #62 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38636c",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #75 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3863fc",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #76 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38651c",
+      "bytes": "04000000000000000300000000000000",
+      "note": "desc #78 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3865ac",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #79 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x38888c",
+      "bytes": "04000000000000000500000000000000",
+      "note": "desc #141 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x391d9c",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #406 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x391e2c",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #407 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x391ebc",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #408 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3929fc",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #428 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x39473c",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #480 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3947cc",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #481 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3958ac",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #511 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x39593c",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #512 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x395dbc",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #520 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x395e4c",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #521 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x39674c",
+      "bytes": "0e000000000000000500000000000000",
+      "note": "desc #537 header guard"
+    },
+    {
+      "binary": "av-cam.bin",
+      "file_off": "0x3975ec",
+      "bytes": "0e000000000000000300000000000000",
+      "note": "desc #563 header guard"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x0",
+      "bytes": "7f454c46020101030000000000000000",
+      "note": "libmpr ELF header anchor"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x2d32b8",
+      "bytes": "00000000000f",
+      "note": "COMB row 0 prefix guard"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x2d32e8",
+      "bytes": "00000000000f",
+      "note": "COMB row 2 prefix guard"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x2d3330",
+      "bytes": "01000000000f",
+      "note": "COMB row 5 prefix guard"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x2d3360",
+      "bytes": "01000000000f",
+      "note": "COMB row 7 prefix guard"
+    }
+  ]
+}

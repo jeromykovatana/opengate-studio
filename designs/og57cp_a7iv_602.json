@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "design": "og57cp_a7iv_602",
+  "build": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "title": "Coprocessor 5760x3840 split-rule + output buffer 0x43f + size class 3",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b"
+  },
+  "sites": [
+    {
+      "ram_address": "0x143c9b8",
+      "old": "00000000",
+      "new": "03000000",
+      "note": "split rule unit count 0 -> 3 (4 units, 0x430d5c)"
+    },
+    {
+      "ram_address": "0x1faeb0c",
+      "old": "080bfb01",
+      "new": "e00bfb01",
+      "note": "id table row 241 key-list pointer -> 0x01fb0be0 (key 0x5f2, 30,824,400 B)"
+    },
+    {
+      "ram_address": "0x1faeb08",
+      "old": "46040000",
+      "new": "3f040000",
+      "note": "id table row 241 id 0x446 -> 0x43f"
+    },
+    {
+      "ram_address": "0x143c7c0",
+      "old": "d9020000",
+      "new": "3f040000",
+      "note": "size class 3 second entry output buffer id 0x2d9 -> 0x43f"
+    },
+    {
+      "ram_address": "0x143c7bc",
+      "old": "000f7008",
+      "new": "8016000f",
+      "note": "size class 3 second entry output 3840x2160 -> 5760x3840"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x143c7b4",
+      "bytes": "000f70083e040000",
+      "note": "entry before: 3840x2160, memory id 0x43e"
+    },
+    {
+      "ram_address": "0x0430d5c",
+      "bytes": "b0b502af14460d46002b4dd195f238fb",
+      "note": "split rule function prologue"
+    },
+    {
+      "ram_address": "0x0b00c8e",
+      "bytes": "4ef2803840f280344ff000090026c0f2",
+      "note": "id table setup function prologue"
+    }
+  ]
+}

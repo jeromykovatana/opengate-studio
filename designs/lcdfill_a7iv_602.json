@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "design": "lcdfill_a7iv_602",
+  "build": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "title": "Rear LCD 3:2 fill (VDF 0x1e4bcc) & AF/tracking frame tables (0xd7b5a0/618/690)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b"
+  },
+  "sites": [
+    {
+      "ram_address": "0x1e4bcc",
+      "old": "03000000",
+      "new": "00000000",
+      "note": "VDF fit mode for 16:9 picture on 3:2 panel: 3 letterbox -> 0 fill"
+    },
+    {
+      "ram_address": "0xd7b5a0",
+      "old": "00002600",
+      "new": "00000000",
+      "note": "cpActAfWindow (0x128438): x,y (0,38) -> (0,0)"
+    },
+    {
+      "ram_address": "0xd7b5a4",
+      "old": "80029401",
+      "new": "8002e001",
+      "note": "cpActAfWindow (0x128438): w,h (640,404) -> (640,480)"
+    },
+    {
+      "ram_address": "0xd7b618",
+      "old": "00002600",
+      "new": "00000000",
+      "note": "cpActAfWindowRemoteSend (0x128d60): x,y (0,38) -> (0,0)"
+    },
+    {
+      "ram_address": "0xd7b61c",
+      "old": "80029401",
+      "new": "8002e001",
+      "note": "cpActAfWindowRemoteSend (0x128d60): w,h (640,404) -> (640,480)"
+    },
+    {
+      "ram_address": "0xd7b690",
+      "old": "00002600",
+      "new": "00000000",
+      "note": "cpActTrackingFrame (0x1297e8): x,y (0,38) -> (0,0)"
+    },
+    {
+      "ram_address": "0xd7b694",
+      "old": "80029401",
+      "new": "8002e001",
+      "note": "cpActTrackingFrame (0x1297e8): w,h (640,404) -> (640,480)"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x1e4bbc",
+      "bytes": "0020032a38bf0320704700bf03000000",
+      "note": "VDF table routine + prev entry"
+    },
+    {
+      "ram_address": "0x1e4bd0",
+      "bytes": "00000000000000000000000002000000",
+      "note": "VDF table trailing entries"
+    },
+    {
+      "ram_address": "0xd7b590",
+      "bytes": "240000003802e0016b000000aa01e001",
+      "note": "cpActAfWindow row 1 columns before 0x2600"
+    },
+    {
+      "ram_address": "0xd7b5a8",
+      "bytes": "0000320080027c0100001a008002ac01",
+      "note": "cpActAfWindow row 1 columns after 0x194"
+    },
+    {
+      "ram_address": "0xd7b608",
+      "bytes": "240000003802e0016b000000aa01e001",
+      "note": "cpActAfWindowRemoteSend row 1 columns before"
+    },
+    {
+      "ram_address": "0xd7b620",
+      "bytes": "0000320080027c0100001a008002ac01",
+      "note": "cpActAfWindowRemoteSend row 1 columns after"
+    },
+    {
+      "ram_address": "0xd7b680",
+      "bytes": "240000003802e0016b000000aa01e001",
+      "note": "cpActTrackingFrame row 1 columns before"
+    },
+    {
+      "ram_address": "0xd7b698",
+      "bytes": "0000320080027c0100001a008002ac01",
+      "note": "cpActTrackingFrame row 1 columns after"
+    }
+  ]
+}

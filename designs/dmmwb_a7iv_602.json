@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "design": "dmmwb_a7iv_602",
+  "build": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "title": "DMM movie RAW write buffer growth (27,864,320 -> 33,003,520 B in grp 0x8a + key 0x57f->0x8fe in grp 0x89)",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "DmmCfg.bin": "7e7c09a3bb6922d5a1e5cfbddd29600b2fbc709264ac40bbde35b3f5ea2c54fd",
+    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b"
+  },
+  "dmm_ram": {
+    "dmm_globals": "0x1472000",
+    "g_workspace": "0xabc",
+    "g_units": "0x610",
+    "unit_records_base": "0x1f735bc",
+    "fit_unit_size": 33003520,
+    "fit_count": 2,
+    "busy_keys": [
+      "0x57f",
+      "0x634",
+      "0x635",
+      "0x8fe"
+    ]
+  },
+  "sites": [
+    {
+      "ram_address": "0x1f78708",
+      "file_offset": "0x7dfc",
+      "old": "002da901",
+      "new": "0098f701",
+      "old_value": 27864320,
+      "new_value": 33003520,
+      "note": "key 0x57f size in group 0x8a (27,864,320 -> 33,003,520)"
+    },
+    {
+      "ram_address": "0x1f7871c",
+      "file_offset": "0x7e10",
+      "old": "002da901",
+      "new": "0098f701",
+      "old_value": 27864320,
+      "new_value": 33003520,
+      "note": "key 0x57f size in group 0x8a (27,864,320 -> 33,003,520)"
+    },
+    {
+      "ram_address": "0x1f786a0",
+      "file_offset": "0x7d44",
+      "old": "7f050000",
+      "new": "fe080000",
+      "old_value": "0x57f",
+      "new_value": "0x8fe",
+      "note": "key 0x57f rebind in group 0x89 (0x57f -> 0x8fe)"
+    },
+    {
+      "ram_address": "0x1f786b4",
+      "file_offset": "0x7d58",
+      "old": "7f050000",
+      "new": "fe080000",
+      "old_value": "0x57f",
+      "new_value": "0x8fe",
+      "note": "key 0x57f rebind in group 0x89 (0x57f -> 0x8fe)"
+    }
+  ],
+  "recs": [
+    {
+      "ram_address": "0x1f786fc",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000002da9010f010000"
+    },
+    {
+      "ram_address": "0x1f78710",
+      "site_off": 12,
+      "file_bytes": "00000000070000007f050000002da9010f010000"
+    },
+    {
+      "ram_address": "0x1f78698",
+      "site_off": 8,
+      "file_bytes": "00000000070000007f050000002da9010f010000"
+    },
+    {
+      "ram_address": "0x1f786ac",
+      "site_off": 8,
+      "file_bytes": "00000000070000007f050000002da9010f010000"
+    }
+  ],
+  "parents": [
+    {
+      "ram_address": "0x1f76244",
+      "file_offset": "0x3958",
+      "key": "0x6fa",
+      "size": 73400320,
+      "file_bytes": "0000000014000000fa060000000060040f010000"
+    },
+    {
+      "ram_address": "0x1f76258",
+      "file_offset": "0x396c",
+      "key": "0x6fa",
+      "size": 73400320,
+      "file_bytes": "0000000014000000fa060000000060040f010000"
+    },
+    {
+      "ram_address": "0x1f762bc",
+      "file_offset": "0x3a70",
+      "key": "0x6fa",
+      "size": 73400320,
+      "file_bytes": "0000000014000000fa060000000060040f010000"
+    },
+    {
+      "ram_address": "0x1f762d0",
+      "file_offset": "0x3a84",
+      "key": "0x6fa",
+      "size": 73400320,
+      "file_bytes": "0000000014000000fa060000000060040f010000"
+    }
+  ]
+}

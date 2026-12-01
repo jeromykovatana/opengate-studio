@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "design": "nr_off_a7iv_602",
+  "build": "a7iv_602",
+  "camera": "ILCE-7M4 (A7 IV)",
+  "firmware": "6.02",
+  "version_txt": "30181_18.2026041801",
+  "title": "Spatial NR (CAMNRS) + Temporal NR (CamNrv) Off",
+  "persistent_writes": false,
+  "artifact_sha256": {
+    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b"
+  },
+  "sites": [
+    {
+      "ram_address": "0x143ca54",
+      "old": "00000000",
+      "new": "00010000",
+      "note": "Temporal NR CamNrv bypass byte (0x0143ca55 = 1)"
+    },
+    {
+      "ram_address": "0x1a39188",
+      "old": "00000000",
+      "new": "00010000",
+      "note": "Spatial NR CAMNRS bypass byte (0x01a39189 = 1)"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x0431748",
+      "bytes": "c0f2431250440aeb040192f8ad20032a",
+      "note": "CamNrv ldrb [0x0143c9a8 + 0xad]"
+    },
+    {
+      "ram_address": "0x032b754",
+      "bytes": "49f28002c0f2a31292f88020002a7dd0",
+      "note": "sjob_IsCamNrsDisabled load/compare"
+    },
+    {
+      "ram_address": "0x0339d78",
+      "bytes": "f0b503af2de9000f91b0164606919b46",
+      "note": "CAMNRS::job_YC_CalcParam prologue"
+    }
+  ]
+}
