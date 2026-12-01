@@ -394,7 +394,12 @@ def take_over_from_macos(session, inner):
     try:
         inner.reset()
     except usb.core.USBError as exc:
-        raise c.StopTest("macOS did not let go of the camera's mass-storage driver (%s)" % exc)
+        session.log("macos_detach_failed", error=str(exc))
+        raise c.StopTest(
+            "macOS did not let go of the camera's mass-storage driver (%s). "
+            "On macOS 27+, run directly from Terminal.app (or click 'Use Terminal Instead') and check "
+            "Removable Volumes permission. Nothing was sent to the camera." % exc
+        )
 
     deadline = time.monotonic() + 5.0
     while time.monotonic() < deadline:
@@ -408,6 +413,29 @@ def take_over_from_macos(session, inner):
 
     dev = getattr(getattr(inner, "backend", None), "dev", None)
     if dev is not None:
+        is_active = getattr(dev, "is_kernel_driver_active", None)
+        if callable(is_active):
+            try:
+                still_active = bool(is_active(0))
+            except NotImplementedError:
+                still_active = False
+            except usb.core.USBError as exc:
+                session.log("macos_detach_check_failed", interface=0, error=str(exc))
+                raise c.StopTest(
+                    "macOS could not verify that its mass-storage driver detached from interface 0 (%s). "
+                    "On macOS 27+, processes launched outside Terminal.app cannot capture USB Mass Storage even "
+                    "as root — run directly from Terminal.app (or click 'Use Terminal Instead') and allow "
+                    "Removable Volumes access. Nothing was sent to the camera." % exc
+                )
+            if still_active:
+                session.log("macos_detach_still_active", interface=0)
+                raise c.StopTest(
+                    "macOS kept its mass-storage driver attached to interface 0 even after reset(). "
+                    "On macOS 27+, non-Terminal launchers (such as IDE terminals, app wrappers, or launchd jobs, "
+                    "even as root) do not receive USB capture attribution — run directly from Terminal.app "
+                    "(or click 'Use Terminal Instead') and check System Settings > Privacy & Security > "
+                    "Files & Folders > Removable Volumes. Nothing was sent to the camera."
+                )
         time.sleep(0.15)
         last_exc = None
         reopened = False
@@ -439,9 +467,11 @@ def take_over_from_macos(session, inner):
             msg = "macOS did not let go of the camera interface (%s)" % last_exc
             if "other error" in str(last_exc).lower() or getattr(last_exc, "backend_error_code", None) == -99:
                 msg += (
-                    ". On macOS, USB Mass Storage access requires Removable Volumes permission "
-                    "(click Allow if prompted, check System Settings > Privacy & Security > Files & Folders, "
-                    "or click 'Use Terminal Instead')."
+                    ". On macOS (especially macOS 27+), USB Mass Storage capture requires Removable Volumes "
+                    "permission and Terminal attribution — non-Terminal hosts (IDE terminals, app wrappers, or "
+                    "launchd jobs) can fail even as root (click Allow if prompted, check System Settings > "
+                    "Privacy & Security > Files & Folders > Removable Volumes, or run directly in Terminal.app / "
+                    "click 'Use Terminal Instead')."
                 )
             raise c.StopTest(msg)
 
@@ -512,14 +542,14 @@ def main():
         print("\n".join(dry_run_lines()))
         return
     if args.list:
-        c.use_pmca()
-        session = c.Session("list", write=False)
-        c.print_pnp(session, "now")
         try:
+            c.use_pmca()
+            session = c.Session("list", write=False)
+            c.print_pnp(session, "now")
             msc, senser = libusb_devices()
         except c.StopTest as exc:
-            print(exc)
-            return
+            print(exc, file=sys.stderr)
+            raise SystemExit(1)
         print("libusb sees: %d Sony mass-storage device(s) %s, %d Sony service device(s) %s"
               % (len(msc), ["%04x:%04x" % (d.idVendor, d.idProduct) for d in msc],
                  len(senser), ["%04x:%04x" % (d.idVendor, d.idProduct) for d in senser]))

@@ -1,0 +1,45 @@
+# Enforce LF line endings for source, JSON, scripts, and docs across macOS/Linux/Windows
+# (prevents Windows core.autocrlf=true from altering SHA-256 pinned files like PINNED.json).
+* text=auto eol=lf
+
+*.py text eol=lf
+*.json text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.swift text eol=lf
+*.kt text eol=lf
+*.kts text eol=lf
+*.gradle text eol=lf
+*.pro text eol=lf
+*.plist text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Windows batch scripts use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Preserve exact byte digests of SHA-256 pinned upstream/device artifacts
+transport/third_party/sony-pmca-re/PINNED.json text eol=lf
+transport/third_party/sony-pmca-re/pmca/** -text
+transport/third_party/sony-pmca-re/LICENSE.txt -text
+kits/*/DeviceInfo.xml -text
+
+# Binary artifacts
+*.so binary
+*.bin binary
+*.dat binary
+*.png binary
+*.jpg binary
+*.icns binary
+*.ico binary
+*.zip binary
+*.apk binary
+*.jar binary

@@ -38,6 +38,12 @@ DUMP_RANGES = (
     ("outsz", AVCAM_PHYS + 0x87D000, 2),
     ("clip_prof", AVCAM_PHYS + 0x89D000, 2),
     ("desc", AVCAM_PHYS + 0x8C8000, 2),
+    ("fe_rec_a", AVCAM_PHYS + 0x8A1000, 1),
+    ("fe_rec_b", AVCAM_PHYS + 0x8A2000, 1),
+    ("dfe_lists", AVCAM_PHYS + 0x8AB000, 3),
+    ("timing_rom", AVCAM_PHYS + 0x8B2000, 1),
+    ("refresh_state", AVCAM_PHYS + 0xE10000, 1),
+    ("imx284_reg", AVCAM_PHYS + 0xFF5000, 2),
 )
 
 ID_FILES = {

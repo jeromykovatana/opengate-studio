@@ -58,14 +58,33 @@ def sha256(data):
 def check_pmca():
     """Return the pinned PMCA-RE commit after confirming PINNED.json and every vendored file are unmodified."""
     pinned_path = PMCA_ROOT / "PINNED.json"
-    if not pinned_path.is_file() or sha256(pinned_path.read_bytes()) != PINNED_JSON_SHA256:
+    if not pinned_path.is_file():
         raise StopTest("PMCA-RE PINNED.json is missing or modified")
-    pinned = json.loads(pinned_path.read_text(encoding="utf-8"))
+    pinned_raw = pinned_path.read_bytes()
+    if sha256(pinned_raw) != PINNED_JSON_SHA256:
+        if b"\r\n" in pinned_raw and sha256(pinned_raw.replace(b"\r\n", b"\n")) == PINNED_JSON_SHA256:
+            raise StopTest(
+                "PMCA-RE PINNED.json is missing or modified (detected Windows CRLF line endings, likely from "
+                "git core.autocrlf=true; run 'git -c core.autocrlf=false checkout -- "
+                "transport/third_party/sony-pmca-re/PINNED.json' to restore LF)"
+            )
+        raise StopTest("PMCA-RE PINNED.json is missing or modified")
+    pinned = json.loads(pinned_raw.decode("utf-8"))
     if pinned["commit"] != PMCA_COMMIT:
         raise StopTest("vendored PMCA-RE is %s, expected %s" % (pinned["commit"], PMCA_COMMIT))
     for rel, want in pinned["files"].items():
         path = PMCA_ROOT / rel
-        if not path.is_file() or sha256(path.read_bytes()) != want:
+        if not path.is_file():
+            raise StopTest("PMCA-RE file %s is missing or modified" % rel)
+        raw = path.read_bytes()
+        if sha256(raw) != want:
+            if (b"\r\n" not in raw and sha256(raw.replace(b"\n", b"\r\n")) == want) or (
+                b"\r\n" in raw and sha256(raw.replace(b"\r\n", b"\n")) == want
+            ):
+                raise StopTest(
+                    "PMCA-RE file %s is missing or modified (line-ending mismatch from git EOL conversion; "
+                    "run 'git -c core.autocrlf=false checkout -- transport/third_party/sony-pmca-re')" % rel
+                )
             raise StopTest("PMCA-RE file %s is missing or modified" % rel)
     extra = []
     for p in PMCA_ROOT.rglob("*"):
@@ -507,6 +526,7 @@ class GuardedDriver:
         self._label = label
         self.stop_senser_sent = None
         self.stop_senser_error = None
+        self.stop_senser_exc = None
 
     def getId(self):
         return self._inner.getId()
@@ -549,20 +569,28 @@ class GuardedDriver:
         except NotImplementedError as exc:
             if name == "STOP_SENSER":
                 self.stop_senser_sent = False
-                self.stop_senser_error = "%s: %s" % (type(exc).__name__, exc)
+                self.stop_senser_error = _fmt_exc(exc)
+                self.stop_senser_exc = exc
                 self._session.log("senser_stop_unsupported", dev=self._label, error=str(exc))
                 return
             raise StopTest(WINDOWS_SENSER_DRIVER_HELP) from exc
         except Exception as exc:
             if name == "STOP_SENSER":
                 self.stop_senser_sent = False
-                self.stop_senser_error = "%s: %s" % (type(exc).__name__, exc)
+                self.stop_senser_error = _fmt_exc(exc)
+                self.stop_senser_exc = exc
                 self._session.log("usb_vendor_out_failed", dev=self._label, name=name,
                                   error=self.stop_senser_error)
             raise
         if name == "STOP_SENSER":
             self.stop_senser_sent = True
             self.stop_senser_error = None
+            self.stop_senser_exc = None
+
+
+def _fmt_exc(exc):
+    msg = str(exc).strip()
+    return ("%s: %s" % (type(exc).__name__, msg)) if msg else type(exc).__name__
 
 
 def send_stop_request(session, auth, driver=None):
@@ -577,13 +605,33 @@ def send_stop_request(session, auth, driver=None):
     if sent:
         session.say("Stop request sent")
         return True
+    exc_obj = stop_exc if stop_exc is not None else getattr(driver, "stop_senser_exc", None)
     err = (
-        ("%s: %s" % (type(stop_exc).__name__, stop_exc))
+        _fmt_exc(stop_exc)
         if stop_exc is not None
         else (getattr(driver, "stop_senser_error", None) or "USB control transfer failed")
     )
-    session.log("stop_request_failed", error=err)
-    session.say("Stop request failed (%s)" % err)
+    likely_disconnect = (
+        exc_obj is not None
+        and type(exc_obj).__name__ == "GenericUsbException"
+        and not str(exc_obj).strip()
+    )
+    if likely_disconnect:
+        backend = str(session.results.get("libusb_backend") or "")
+        session.log("stop_request_failed", error=err, likely_disconnect=True)
+        if "libusb0" in backend:
+            session.say(
+                "Stop request failed (%s — common on Windows libusb0 when the camera disconnects immediately "
+                "while exiting service mode; check the USB list below to confirm it returned to Mass Storage)" % err
+            )
+        else:
+            session.say(
+                "Stop request failed (%s — the camera may have disconnected immediately while exiting service mode; "
+                "check the USB list below to confirm it returned to Mass Storage)" % err
+            )
+    else:
+        session.log("stop_request_failed", error=err)
+        session.say("Stop request failed (%s)" % err)
     return False
 
 

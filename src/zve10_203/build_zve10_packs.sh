@@ -88,15 +88,15 @@ man = {
     },
     "readonly": {
         "check": meta("libJit_zve10_check.so", 101, "Coherent read-only preflight check (zve10read_v2: 45 av + 40 lm sites)"),
-        "dump": meta("libJit_zve10_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog pages (zve10read_v2)"),
+        "dump": meta("libJit_zve10_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog/IMX284/FE/DFE/timing pages (zve10read_v2)"),
     },
     "packs": {
         "core_open_gate": {
-            "label": "Core 3:2 Open Gate (Sensor Squeezed 3840x2160)",
+            "label": "Core 3:2 Open Gate (Experimental — dfe_drv Only)",
             "required": True,
             "apply_steps": ["L5"],
             "putback_steps": ["L6"],
-            "summary": "Expands 4K24p unsplit sensor readout to full 6000x4000 (3:2) vertically squeezed into standard 3840x2160 XAVC S 4K",
+            "summary": "Experimental dfe_drv-only L5/L6 (16 sites); real ZV-E10 2.03 test (#1) stayed at stock 16:9 40.461 ms until IMX284/FE/DFE/timing readout stages are ported",
         },
         "raster_2560": {
             "label": "True 3840x2560 3:2 Raster (Experimental)",

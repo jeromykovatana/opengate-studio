@@ -1005,7 +1005,7 @@
       "fps": "23.98p",
       "codec": "XAVC S 4K 100M",
       "pack": "core_open_gate",
-      "tier": "recommended",
+      "tier": "experimental",
       "evidence": {
         "byte_verified": "yes",
         "emulator_verified": "yes",
@@ -1018,7 +1018,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "BIONZ X CXD90045 ARM32 L5/L6: 6000x4000 full-height sensor readout squeezed into 3840x2160 container (1.185x post vertical de-squeeze)."
+      "notes": "BIONZ X CXD90045 (IMX284) ARM32: USB preflight/L5 apply/Movie-mode dump hardware-verified on 2.03 (#1), but current ogsq_zve10_v1 patches only the 16-site dfe_drv geometry record (0x8A6654) and leaves IMX284 register matrix (0xFF5D34), FE scaler records (0x8A1790/0x8A2750), single-channel DFE lists (0x8AB02C..0x8AD218), and timing_rom (0x8B2A00/0x8B2C28) stock — so 4K 23.98p stays stock 16:9 (40.461 ms). Expanded read-only dump now captures those stages for the full readout port."
     },
     {
       "body_id": "zve10_203",

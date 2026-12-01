@@ -300,6 +300,8 @@ EARLIER_LIBS: dict[str, str] = {
     "b31cd2aa356eaacde07b52fad1fcdce97693b70ab1e2974d030042871253a21b": "earlier zve10_203 v1 L17 (libJit_zve10_L17.so)",
     "d204ebd3d17dca9098f236642e728b901675762bba1ae76ff3dc9e62ee672733": "earlier zve10_203 v1 L19 (libJit_zve10_L19.so)",
     "16a6246b232af6a28095ed22afc0888788f1a9723a44948ff447b88ad58e02dc": "earlier zve10_203 v1 L20 (libJit_zve10_L20.so)",
+    # Superseded v2 zve10_203 dump build (before adding IMX284/FE/DFE/timing_rom/refresh_state pages)
+    "ac6e3a9f6cec848ffcf832cf58f071b03a67c64942c6ef72e37ef6709a70d277": "earlier zve10_203 v2 dump (libJit_zve10_dump.so)",
     # Superseded v0.2.0-alpha zve1_202, a7s3_501, fx3_702 builds (prior to Phase-2 readcheck/fused hardening)
     "81f5faa2801c6b27fe2997cc9685e496fa9ab3180876f625ee24d1713b1c8cf6": "earlier v0.2.0 zve1_202 check (libJit_zv_check.so)",
     "107e5e0d816093945842e3514eee76cca55f3aac40b37900e63fb1dc0b7e278d": "earlier v0.2.0 zve1_202 dump (libJit_zv_dump.so)",
