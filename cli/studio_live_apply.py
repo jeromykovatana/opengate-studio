@@ -64,6 +64,28 @@ class CancelledRun(Exception):
         self.step_id = step_id
 
 
+class ListerError(RuntimeError):
+    """Raised when the USB device lister (ct1_stage2_service.py --list) fails instead of reporting devices."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        returncode: int | None = None,
+        stderr: str = "",
+        stdout: str = "",
+        step_index: int | None = None,
+        step_id: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.returncode = returncode
+        self.stderr = stderr
+        self.stdout = stdout
+        self.step_index = step_index
+        self.step_id = step_id
+
+
 class RunContext:
     """Holds optional event streaming, log teeing, cancellation, and non-interactive confirmation settings."""
 
@@ -430,8 +452,24 @@ def usb_state() -> str:
         errors="replace",
         cwd=str(LISTER.parent),
     )
+    if r.returncode != 0:
+        detail = (r.stderr or "").strip() or (r.stdout or "").strip() or f"exit code {r.returncode}"
+        raise ListerError(
+            f"USB device check failed (ct1_stage2_service.py --list exited {r.returncode}):\n{detail}",
+            returncode=r.returncode,
+            stderr=r.stderr or "",
+            stdout=r.stdout or "",
+        )
     m = re.search(r"libusb sees: (\d+) Sony mass-storage device\(s\).*?, (\d+) Sony service device\(s\)", r.stdout)
     if not m:
+        detail = (r.stderr or "").strip() or (r.stdout or "").strip()
+        if detail:
+            raise ListerError(
+                f"USB device check did not report libusb devices:\n{detail}",
+                returncode=r.returncode,
+                stderr=r.stderr or "",
+                stdout=r.stdout or "",
+            )
         return "other"
     msc, senser = int(m.group(1)), int(m.group(2))
     if msc == 1 and senser == 0:
@@ -461,7 +499,13 @@ def wait_for_drive(
     end = time.time() + timeout
     while True:
         active_ctx.check_cancelled(cancel_msg, step_index=step_index, step_id=step_id)
-        if usb_state() == "drive":
+        try:
+            state = usb_state()
+        except ListerError as exc:
+            exc.step_index = step_index
+            exc.step_id = step_id
+            raise
+        if state == "drive":
             return True
         if not asked:
             title, detail = _drive_prompt_copy(body_id, first)
@@ -496,14 +540,26 @@ def wait_for_replug(timeout: int = 900, *, ctx: RunContext | None = None) -> boo
     end = time.time() + timeout
     while True:
         active_ctx.check_cancelled(cancel_msg, step_index=None, step_id="dump")
-        if usb_state() == "other":
+        try:
+            state = usb_state()
+        except ListerError as exc:
+            exc.step_index = None
+            exc.step_id = "dump"
+            raise
+        if state == "other":
             break
         if time.time() > end:
             return False
         _sleep_cancelable(1.0, active_ctx, step_index=None, step_id="dump", message=cancel_msg)
     while True:
         active_ctx.check_cancelled(cancel_msg, step_index=None, step_id="dump")
-        if usb_state() == "drive":
+        try:
+            state = usb_state()
+        except ListerError as exc:
+            exc.step_index = None
+            exc.step_id = "dump"
+            raise
+        if state == "drive":
             return True
         if time.time() > end:
             return False
@@ -2159,6 +2215,8 @@ def main(argv: list[str] | None = None) -> int:
             args.no_closing_check,
             ctx=ctx,
         )
+    except ListerError as exc:
+        return _fail(ctx, exc.message, step_index=exc.step_index, step_id=exc.step_id)
     except CancelledRun as exc:
         ctx.emit(
             "cancelled",

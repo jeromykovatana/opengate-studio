@@ -804,5 +804,258 @@ class TestMacosResetUnmountAndAutoMount(unittest.TestCase):
         ssr._check_batch_guard_refusals(lib_bytes, lib_sha, allow_mount=True, result_paths=result_paths)
 
 
+class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
+    def test_gitattributes_and_pinned_json_crlf_diagnostics(self) -> None:
+        ga = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("*.json text eol=lf", ga)
+        self.assertIn("*.py text eol=lf", ga)
+        self.assertIn("transport/third_party/sony-pmca-re/PINNED.json text eol=lf", ga)
+        self.assertIn("transport/third_party/sony-pmca-re/pmca/** -text", ga)
+        self.assertIn("kits/*/DeviceInfo.xml -text", ga)
+
+        with tempfile.TemporaryDirectory() as td:
+            copy_root = Path(td) / "sony-pmca-re"
+            shutil.copytree(c.PMCA_ROOT, copy_root)
+
+            with mock.patch.object(c, "PMCA_ROOT", copy_root):
+                # 1. CRLF-converted PINNED.json still raises StopTest with exact prefix + CRLF recovery guidance
+                pj = copy_root / "PINNED.json"
+                orig_pj = pj.read_bytes()
+                self.assertNotIn(b"\r\n", orig_pj)
+                pj.write_bytes(orig_pj.replace(b"\n", b"\r\n"))
+                with self.assertRaises(c.StopTest) as cm_pj:
+                    c.check_pmca()
+                msg_pj = str(cm_pj.exception)
+                self.assertIn("PMCA-RE PINNED.json is missing or modified", msg_pj)
+                self.assertIn("CRLF", msg_pj)
+                self.assertIn("core.autocrlf", msg_pj)
+                pj.write_bytes(orig_pj)
+                self.assertEqual(c.check_pmca(), c.PMCA_COMMIT)
+
+                # 2. LF-converted vendored pmca file (originally CRLF) gives line-ending mismatch guidance
+                sony_py = copy_root / "pmca" / "usb" / "sony.py"
+                orig_sony = sony_py.read_bytes()
+                self.assertIn(b"\r\n", orig_sony)
+                sony_py.write_bytes(orig_sony.replace(b"\r\n", b"\n"))
+                with self.assertRaises(c.StopTest) as cm_py:
+                    c.check_pmca()
+                msg_py = str(cm_py.exception)
+                self.assertIn("PMCA-RE file pmca/usb/sony.py is missing or modified", msg_py)
+                self.assertIn("line-ending mismatch", msg_py)
+                sony_py.write_bytes(orig_sony)
+                self.assertEqual(c.check_pmca(), c.PMCA_COMMIT)
+
+    def test_live_apply_lister_stderr_fails_fast_instead_of_spinning(self) -> None:
+        import studio_live_apply as sla
+
+        # 1. ct1_stage2_service.py --list exits 1 and writes StopTest to stderr (e.g., PINNED.json CRLF)
+        err_buf = io.StringIO()
+        with (
+            mock.patch.object(sys, "argv", ["ct1_stage2_service.py", "--list"]),
+            mock.patch.object(c, "use_pmca", side_effect=c.StopTest("PMCA-RE PINNED.json is missing or modified (CRLF)")),
+            contextlib.redirect_stderr(err_buf),
+            self.assertRaises(SystemExit) as cm_list,
+        ):
+            s2.main()
+        self.assertEqual(cm_list.exception.code, 1)
+        self.assertIn("PINNED.json", err_buf.getvalue())
+
+        # 2. studio_live_apply.usb_state() & wait_for_drive() raise ListerError immediately without sleeping
+        fake_proc = subprocess.CompletedProcess(
+            args=["python", "-I", "-B", "ct1_stage2_service.py", "--list"],
+            returncode=1,
+            stdout="",
+            stderr="PMCA-RE PINNED.json is missing or modified (detected Windows CRLF line endings)\n",
+        )
+        with (
+            mock.patch.object(sla.subprocess, "run", return_value=fake_proc),
+            mock.patch.object(sla.time, "sleep") as m_sleep,
+        ):
+            with self.assertRaises(sla.ListerError) as cm_state:
+                sla.usb_state()
+            self.assertIn("PINNED.json", cm_state.exception.message)
+            self.assertIn("CRLF", cm_state.exception.message)
+
+            out_wait = io.StringIO()
+            with contextlib.redirect_stdout(out_wait), self.assertRaises(sla.ListerError) as cm_wait:
+                sla.wait_for_drive("zve10_203", first=True, timeout=60, step_index=1, step_id="check")
+            self.assertEqual(cm_wait.exception.step_index, 1)
+            self.assertEqual(cm_wait.exception.step_id, "check")
+            self.assertNotIn("Waiting for the camera", out_wait.getvalue())
+            self.assertEqual(m_sleep.call_count, 0)
+
+        # 3. studio_live_apply.main() surfaces stderr, emits JSON error event, and exits 1 cleanly
+        with tempfile.TemporaryDirectory() as td:
+            out_main = io.StringIO()
+            err_main = io.StringIO()
+            with (
+                mock.patch.object(sla.subprocess, "run", return_value=fake_proc),
+                contextlib.redirect_stdout(out_main),
+                contextlib.redirect_stderr(err_main),
+            ):
+                rc = sla.main([
+                    "--body", "zve10_203",
+                    "preflight",
+                    "--session-dir", td,
+                    "--firmware-confirmed", "2.03",
+                    "--json-events",
+                ])
+            self.assertEqual(rc, 1)
+            self.assertIn("PINNED.json", err_main.getvalue())
+            self.assertIn("CRLF", err_main.getvalue())
+            self.assertNotIn("Waiting for the camera", out_main.getvalue())
+            events = [
+                json.loads(line[len("@OG_EVENT "):])
+                for line in out_main.getvalue().splitlines()
+                if line.startswith("@OG_EVENT ")
+            ]
+            err_events = [e for e in events if e.get("type") == "error"]
+            self.assertEqual(len(err_events), 1, events)
+            self.assertIn("PINNED.json", err_events[0]["message"])
+
+    def test_bare_generic_usb_exception_on_libusb0_stop_is_clarified(self) -> None:
+        c.use_pmca()
+        from pmca.usb.driver.generic import GenericUsbException
+
+        class _BareDisconnectStopSim(ct1_sim.SimDriver):
+            def __init__(self) -> None:
+                super().__init__("senser")
+
+            def vendorRequestOut(self, request, value, index, data=b""):
+                super().vendorRequestOut(request, value, index, data)
+                if (request, value, index) == (1, 0xC800, 0x2855):
+                    raise GenericUsbException()
+
+        # Windows libusb0 backend
+        sess0 = c.Session("stop_bare_libusb0", write=False, test="CT1")
+        sess0.results["libusb_backend"] = "usb.backend.libusb0"
+        buf0 = io.StringIO()
+        with contextlib.redirect_stdout(buf0):
+            s2.service_session(sess0, _BareDisconnectStopSim(), lambda _cam: None)
+        out0 = buf0.getvalue()
+        self.assertIs(sess0.results["stop_request_sent"], False)
+        self.assertNotIn("Stop request sent", out0)
+        self.assertNotIn("GenericUsbException: )", out0)
+        self.assertIn("Stop request failed (GenericUsbException", out0)
+        self.assertIn("libusb0", out0)
+        self.assertIn("Mass Storage", out0)
+        stop_ev0 = [e for e in sess0.events if e.get("kind") == "stop_request_failed"]
+        self.assertEqual(len(stop_ev0), 1)
+        self.assertIs(stop_ev0[0].get("likely_disconnect"), True)
+        self.assertEqual(stop_ev0[0].get("error"), "GenericUsbException")
+
+        # Non-libusb0 backend
+        sess1 = c.Session("stop_bare_libusb1", write=False, test="CT1")
+        sess1.results["libusb_backend"] = "usb.backend.libusb1"
+        buf1 = io.StringIO()
+        with contextlib.redirect_stdout(buf1):
+            s2.service_session(sess1, _BareDisconnectStopSim(), lambda _cam: None)
+        out1 = buf1.getvalue()
+        self.assertIs(sess1.results["stop_request_sent"], False)
+        self.assertNotIn("Stop request sent", out1)
+        self.assertIn("Stop request failed (GenericUsbException", out1)
+        self.assertNotIn("libusb0", out1)
+        self.assertIn("Mass Storage", out1)
+
+    def test_macos_takeover_detects_silent_kernel_driver_active_and_notimplemented(self) -> None:
+        class _FakeUSBError(Exception):
+            pass
+
+        class _FakeDev:
+            def __init__(self, active_result: Any) -> None:
+                self._active_result = active_result
+                self.checked_ifaces: list[int] = []
+
+            def is_kernel_driver_active(self, iface: int) -> bool:
+                self.checked_ifaces.append(iface)
+                if isinstance(self._active_result, BaseException):
+                    raise self._active_result
+                return bool(self._active_result)
+
+        class _FakeDriver:
+            def __init__(self, dev: Any) -> None:
+                self.backend = types.SimpleNamespace(dev=dev)
+                self.reset_calls = 0
+
+            def reset(self) -> None:
+                self.reset_calls += 1
+
+        fake_usb_core = types.ModuleType("usb.core")
+        fake_usb_core.USBError = _FakeUSBError
+        fake_usb_util = types.ModuleType("usb.util")
+        claim_calls = {"n": 0}
+
+        def _claim(dev: Any, iface: int) -> None:
+            claim_calls["n"] += 1
+
+        fake_usb_util.claim_interface = _claim
+        fake_usb_util.dispose_resources = lambda dev: None
+        fake_usb_pkg = types.ModuleType("usb")
+        fake_usb_pkg.core = fake_usb_core
+        fake_usb_pkg.util = fake_usb_util
+
+        with (
+            mock.patch.dict(
+                sys.modules,
+                {"usb": fake_usb_pkg, "usb.core": fake_usb_core, "usb.util": fake_usb_util},
+            ),
+            mock.patch("os.geteuid", return_value=0),
+            mock.patch.object(c, "unmount_sony_disks"),
+            mock.patch.object(c, "ioreg_sony_devices", return_value=[{"service": "none"}]),
+            mock.patch("time.sleep"),
+        ):
+            # 1. Silent detach no-op (macOS 27.2 non-Terminal): stops immediately without claiming or saying released
+            dev_active = _FakeDev(True)
+            sess_active = c.Session("macos27_active", write=False, test="CT1")
+            buf_active = io.StringIO()
+            with contextlib.redirect_stdout(buf_active), self.assertRaises(c.StopTest) as cm_active:
+                s2.take_over_from_macos(sess_active, _FakeDriver(dev_active))
+            msg_active = str(cm_active.exception)
+            self.assertEqual(dev_active.checked_ifaces, [0])
+            self.assertEqual(claim_calls["n"], 0)
+            self.assertNotIn("macOS let go of the camera", buf_active.getvalue())
+            self.assertIn("macOS 27+", msg_active)
+            self.assertIn("Terminal.app", msg_active)
+            self.assertIn("Use Terminal Instead", msg_active)
+            self.assertIn("Removable Volumes", msg_active)
+            self.assertIn("Nothing was sent", msg_active)
+            self.assertTrue(
+                any(e.get("kind") == "macos_detach_still_active" and e.get("interface") == 0 for e in sess_active.events)
+            )
+
+            # 2. Clean detach (is_kernel_driver_active(0) == False): claims interface and reports release
+            dev_ok = _FakeDev(False)
+            sess_ok = c.Session("macos27_ok", write=False, test="CT1")
+            buf_ok = io.StringIO()
+            drv_ok = _FakeDriver(dev_ok)
+            with contextlib.redirect_stdout(buf_ok):
+                ret_ok = s2.take_over_from_macos(sess_ok, drv_ok)
+            self.assertIs(ret_ok, drv_ok)
+            self.assertEqual(dev_ok.checked_ifaces, [0])
+            self.assertEqual(claim_calls["n"], 1)
+            self.assertIn("macOS let go of the camera", buf_ok.getvalue())
+
+            # 3. NotImplementedError from is_kernel_driver_active: gracefully falls through to claim_interface
+            dev_ni = _FakeDev(NotImplementedError("unsupported"))
+            sess_ni = c.Session("macos27_ni", write=False, test="CT1")
+            buf_ni = io.StringIO()
+            with contextlib.redirect_stdout(buf_ni):
+                s2.take_over_from_macos(sess_ni, _FakeDriver(dev_ni))
+            self.assertEqual(claim_calls["n"], 2)
+            self.assertIn("macOS let go of the camera", buf_ni.getvalue())
+
+            # 4. USBError during is_kernel_driver_active: logs macos_detach_check_failed and stops cleanly
+            dev_err = _FakeDev(_FakeUSBError("access denied"))
+            sess_err = c.Session("macos27_err", write=False, test="CT1")
+            buf_err = io.StringIO()
+            with contextlib.redirect_stdout(buf_err), self.assertRaises(c.StopTest) as cm_err:
+                s2.take_over_from_macos(sess_err, _FakeDriver(dev_err))
+            self.assertEqual(claim_calls["n"], 2)
+            self.assertNotIn("macOS let go of the camera", buf_err.getvalue())
+            self.assertIn("Terminal.app", str(cm_err.exception))
+            self.assertIn("Nothing was sent", str(cm_err.exception))
+            self.assertTrue(any(e.get("kind") == "macos_detach_check_failed" for e in sess_err.events))
+
+
 if __name__ == "__main__":
     unittest.main()

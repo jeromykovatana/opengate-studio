@@ -490,6 +490,11 @@ class TestZve10V2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("VERDICT READY (stock preflight)", out_dump)
         self.assertIn("ddrpage sensor_geom ", out_dump)
+        for tag in ("fe_rec_a", "fe_rec_b", "dfe_lists", "timing_rom", "refresh_state", "imx284_reg"):
+            self.assertIn(f"ddrpage {tag} ", out_dump)
+        facts_dump = ssr.parse_readonly_result("zve10_203", "dump", out_dump.encode("utf8"))
+        self.assertTrue(facts_dump["s3"]["ready"], facts_dump["s3"])
+        self.assertEqual(facts_dump["s3"]["pages"], 30)
         self.assertIn("camlog subsystem phys 0x03173054 header ", out_dump)
         self.assertIn("  as expected\n", out_dump)
         self.assertIn("CAMLOG_LAST wlan mac xx:xx:xx:xx:xx:xx ok", out_dump)

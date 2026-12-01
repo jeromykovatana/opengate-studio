@@ -154,7 +154,7 @@ def render_readme_block(data: dict[str, Any]) -> str:
         "fx3a_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜",
         "a6700_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜",
         "a7c_203": "Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜",
-        "zve10_203": "Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜",
+        "zve10_203": "Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜",
     }
     for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200", "a7c_203", "zve10_203"):
         b = bodies[bid]

@@ -131,5 +131,11 @@ static const struct dump_range dump_ranges[] = {
     { "outsz", 0x3e43000U, 2U },
     { "clip_prof", 0x3e63000U, 2U },
     { "desc", 0x3e8e000U, 2U },
+    { "fe_rec_a", 0x3e67000U, 1U },
+    { "fe_rec_b", 0x3e68000U, 1U },
+    { "dfe_lists", 0x3e71000U, 3U },
+    { "timing_rom", 0x3e78000U, 1U },
+    { "refresh_state", 0x43d6000U, 1U },
+    { "imx284_reg", 0x45bb000U, 2U },
 };
 #endif
