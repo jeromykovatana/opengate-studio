@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v6."""
+"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v8."""
 from __future__ import annotations
 
 import contextlib
@@ -744,25 +744,21 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v4 across libObj.so + viewUnified2.so, 0 av-cam.bin / libmpr.so writes)
+        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v5: 5 av-cam.bin sites + 28 viewUnified2.so writes, 0 libObj.so / libmpr.so writes)
         cf_s16: list[tuple[int, int]] = []
         out_s16 = self._run_helper_strict_no_vfp(
             "libJit_a7c_S16.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s16
         )
         self.assertIn("DONE: every site holds the target bytes", out_s16)
-        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
-        # Verify __ARM_NR_cacheflush (0x0f0002) was called for all 16 libObj.so + 28 viewUnified2.so writes
-        self.assertEqual(len(cf_s16), 44, f"Expected 44 cacheflush syscalls on S16, got {len(cf_s16)}")
-        self.assertIn((LO_BASE + 0x24E398, LO_BASE + 0x24E39C), cf_s16)
-        self.assertIn((LO_BASE + 0x24E440, LO_BASE + 0x24E444), cf_s16)
-        self.assertIn((LO_BASE + 0x264540, LO_BASE + 0x264546), cf_s16)
+        # Verify __ARM_NR_cacheflush (0x0f0002) was called for all 28 viewUnified2.so writes (0 libObj.so writes)
+        self.assertEqual(len(cf_s16), 28, f"Expected 28 cacheflush syscalls on S16, got {len(cf_s16)}")
         self.assertIn((VU_BASE + 0x76B5F2, VU_BASE + 0x76B600), cf_s16)
-        self.assertEqual(libobj[0x1A7F20:0x1A7F30], bytes.fromhex("01b52046294600f00ef8bde80140697a"))
-        self.assertEqual(libobj[0x1A7F84:0x1A7F8E], bytes.fromhex("002301936ff000030093"))
-        self.assertEqual(libobj[0x24E398:0x24E39C], bytes.fromhex("59f7cdfd"))
-        self.assertEqual(libobj[0x24E440:0x24E444], bytes.fromhex("59f779fd"))
-        self.assertEqual(libobj[0x264540:0x264546], bytes.fromhex("43f7eefc00bf"))
+        self.assertEqual(avcam[0x154184:0x154194], bytes.fromhex("0020acb1e16c012912d1616b01290fd1"))
+        self.assertEqual(avcam[0x154194:0x1541B4], bytes.fromhex("084b196806290bd1d3f8d41841b96a469020043823581350fbd1144602236363"))
+        self.assertEqual(avcam[0x1541B4:0x1541BC], bytes.fromhex("704700bf74d22664"))
+        self.assertEqual(avcam[0x15D81C:0x15D820], bytes.fromhex("f6f7b2fc"))
         self.assertEqual(viewunified[0x76B5F2:0x76B600], bytes.fromhex("baf1100f03d2d4f80838022b03d1"))
         self.assertEqual(viewunified[0x98CA18:0x98CA20], bytes.fromhex("0000000000003a40"))
         self.assertEqual(viewunified[0x9AD810:0x9AD818], bytes.fromhex("0000000000003a40"))
@@ -777,7 +773,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
                 "libJit_a7c_S17.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s17
             ),
         )
-        self.assertEqual(len(cf_s17), 44)
+        self.assertEqual(len(cf_s17), 28)
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
         self.assertEqual(bytes(libobj), self.stock_libobj)
@@ -832,7 +828,44 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(viewunified), self.stock_viewunified)
 
-        # Simultaneous recommended Kit v5 stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
+        # Kit v8 default apply/putback round-trip: stock check -> L5 + V19 + S16 -> check -> S17 -> check -> V20 + L6
+        chk_init = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
+        self.assertIn("VERDICT READY (stock preflight)", chk_init, chk_init[-600:])
+        parsed_init = ssr.parse_readonly_result("a7c_203", "check", chk_init.encode("utf8"))
+        self.assertEqual((parsed_init["s3"]["avcam_stock"], parsed_init["s3"]["avcam_target"], parsed_init["s3"]["avcam_other"]), (235, 0, 0))
+        self.assertEqual(len(parsed_init["s3"]["libmpr_sites"]), 118)
+
+        for step_so in ("libJit_a7c_L5.so", "libJit_a7c_V19.so", "libJit_a7c_S16.so"):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr, libobj=libobj, viewunified=viewunified)
+            self.assertIn("DONE: every site holds the target bytes", out, out)
+
+        chk_k8 = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
+        self.assertIn("VERDICT READY (open gate applied)", chk_k8, chk_k8[-600:])
+        parsed_k8 = ssr.parse_readonly_result("a7c_203", "check", chk_k8.encode("utf8"))
+        self.assertTrue(parsed_k8["s3"]["ready"], parsed_k8["s3"])
+        self.assertEqual(parsed_k8["s3"]["state"], "applied")
+        self.assertEqual((parsed_k8["s3"]["avcam_stock"], parsed_k8["s3"]["avcam_target"], parsed_k8["s3"]["avcam_other"]), (33, 202, 0))
+        self.assertEqual(len(parsed_k8["s3"]["libmpr_sites"]), 118)
+        self.assertTrue(all(ln.endswith("  TARGET") for ln in parsed_k8["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
+
+        out_s17_k8 = self._run_helper_strict_no_vfp("libJit_a7c_S17.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
+        self.assertIn("DONE: every site holds the target bytes", out_s17_k8, out_s17_k8)
+        chk_k8_post_s17 = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
+        self.assertIn("VERDICT READY (open gate applied)", chk_k8_post_s17, chk_k8_post_s17[-600:])
+        parsed_k8_post_s17 = ssr.parse_readonly_result("a7c_203", "check", chk_k8_post_s17.encode("utf8"))
+        self.assertTrue(parsed_k8_post_s17["s3"]["ready"], parsed_k8_post_s17["s3"])
+        self.assertEqual((parsed_k8_post_s17["s3"]["avcam_stock"], parsed_k8_post_s17["s3"]["avcam_target"], parsed_k8_post_s17["s3"]["avcam_other"]), (38, 197, 0))
+        self.assertTrue(all(ln.endswith("  STOCK") for ln in parsed_k8_post_s17["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
+        self.assertEqual(bytes(libobj), self.stock_libobj)
+        self.assertEqual(bytes(viewunified), self.stock_viewunified)
+
+        for step_so in ("libJit_a7c_V20.so", "libJit_a7c_L6.so"):
+            out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr, libobj=libobj, viewunified=viewunified)
+            self.assertIn("DONE: every site holds the target bytes", out, out)
+        self.assertEqual(bytes(avcam), stock_avcam)
+        self.assertEqual(bytes(libmpr), self.stock_libmpr)
+
+        # Simultaneous recommended Kit v8 full stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
         for idx, step_so in enumerate(
             (
                 "libJit_a7c_L5.so",
@@ -933,7 +966,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # 2a. Fail pwrite64 on the 4th libObj.so site write of S16
+        # 2a. Fail pread64 verification on the 3rd av-cam.bin site write of S16 (lcd32_a7c_v5)
         avcam_lo, stock_avcam_lo, libmpr_lo = self._new_state("ntsc")
         libobj_lo = bytearray(self.stock_libobj)
         viewunified_lo = bytearray(self.stock_viewunified)
@@ -943,17 +976,17 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             libmpr_lo,
             libobj=libobj_lo,
             viewunified=viewunified_lo,
-            fail_lo_pwrite_n=4,
+            fail_av_pread_on_write_n=3,
         )
-        self.assertIn("/proc/self/mem write failed", out_s16_lo_fail)
+        self.assertIn("write not seen in both views", out_s16_lo_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_lo_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v4", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v5", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_lo), stock_avcam_lo)
         self.assertEqual(bytes(libmpr_lo), self.stock_libmpr)
         self.assertEqual(bytes(libobj_lo), self.stock_libobj)
         self.assertEqual(bytes(viewunified_lo), self.stock_viewunified)
 
-        # 2b. Fail pwrite64 on the 4th viewUnified2.so site write of S16 (after all libObj.so writes succeeded)
+        # 2b. Fail pwrite64 on the 4th viewUnified2.so site write of S16 (after all 5 av-cam.bin writes succeeded)
         avcam_vu, stock_avcam_vu, libmpr_vu = self._new_state("ntsc")
         libobj_vu = bytearray(self.stock_libobj)
         viewunified_vu = bytearray(self.stock_viewunified)
@@ -967,7 +1000,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("/proc/self/mem write failed", out_s16_vu_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_vu_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v4", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v5", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_vu), stock_avcam_vu)
         self.assertEqual(bytes(libmpr_vu), self.stock_libmpr)
         self.assertEqual(bytes(libobj_vu), self.stock_libobj)
@@ -1001,7 +1034,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam2), stock_avcam2)
         self.assertEqual(bytes(libmpr2), self.stock_libmpr)
 
-    def test_lcd32_v4_real_libobj_and_viewunified_layout_and_grid(self) -> None:
+    def test_lcd32_v5_real_avcam_and_viewunified_layout_and_grid(self) -> None:
         try:
             from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, UC_PROT_ALL, Uc
             from unicorn.arm_const import (
@@ -1013,23 +1046,12 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
                 UC_ARM_REG_R1,
                 UC_ARM_REG_R2,
                 UC_ARM_REG_R3,
+                UC_ARM_REG_R4,
                 UC_ARM_REG_SP,
             )
         except ImportError as exc:  # pragma: no cover
             raise unittest.SkipTest(f"unicorn unavailable: {exc}") from exc
 
-        uc2_path = (
-            WORKSPACE_ROOT
-            / "firmwares"
-            / "a7c"
-            / "extracted"
-            / "firmware_tar"
-            / "0110_backup"
-            / "SYSASTRA-DSLR"
-            / "NB"
-            / "CX88600_UC2.bin"
-        )
-        uc2 = uc2_path.read_bytes()
         avcam, _stock_avcam, libmpr = self._new_state("ntsc")
         libobj = bytearray(self.stock_libobj)
         viewunified = bytearray(self.stock_viewunified)
@@ -1072,295 +1094,163 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             uc.emu_start(va | 1, stop, count=200000)
             return uc.reg_read(UC_ARM_REG_R0)
 
-        # --- Part 1: Patched libObj.so + real CX88600_UC2.bin ---
-        uc_lo = Uc(UC_ARCH_ARM, UC_MODE_ARM)
-        map_elf(uc_lo, bytes(libobj))
-        uc_lo.mem_map(STOP, 0x10000, UC_PROT_ALL)
-        uc_lo.mem_map(0x20000000, 0x100000, UC_PROT_ALL)
-        uc_lo.mem_map(0x30000000, 0x100000, UC_PROT_ALL)
-        stack_top, alloc_ptr = 0x30100000, [0x20010000]
-        w32 = lambda va, v: uc_lo.mem_write(va, struct.pack("<I", v & 0xFFFFFFFF))
-        u32 = lambda va: struct.unpack("<I", uc_lo.mem_read(va, 4))[0]
+        # --- Part 1: Patched av-cam.bin sub_15d80c -> 0x15D81C -> 0x154184 -> 0x4AD204 -> 0x4B3358 & sub_818c78 ---
+        AV_BASE = 0x635C6000
+        DISP_MODE_ADDR = 0x6426D274
+        DISP_PB_STATE_ADDR = 0x6426DB48
+        uc_av = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        uc_av.mem_map(AV_BASE, 0x01200000, UC_PROT_ALL)
+        uc_av.mem_write(AV_BASE, bytes(avcam))
+        uc_av.mem_map(STOP, 0x10000, UC_PROT_ALL)
+        uc_av.mem_map(0x20000000, 0x100000, UC_PROT_ALL)
+        uc_av.mem_map(0x30000000, 0x100000, UC_PROT_ALL)
+        stack_top = 0x30100000
+        w32 = lambda va, v: uc_av.mem_write(va, struct.pack("<I", v & 0xFFFFFFFF))
+        r32 = lambda va: struct.unpack("<I", uc_av.mem_read(va, 4))[0]
 
-        def alloc(sz: int) -> int:
-            p = (alloc_ptr[0] + 15) & ~15
-            alloc_ptr[0] = p + sz
-            return p
+        guard_obj, guard_vt, guard_fn = 0x20000100, 0x20000200, 0x20000300
+        w32(guard_obj, guard_vt)
+        w32(guard_vt, guard_fn)
+        w32(guard_fn, 0xE12FFF1E)  # bx lr
 
-        thunk_base = 0x20001000
-        for i in range(64):
-            w32(thunk_base + i * 4, 0xE12FFF1E)
-        mgr_vt, accs_vt, sink_vt, seq_accs_vt = 0x20002000, 0x20002100, 0x20002200, 0x20002300
-        for i in range(32):
-            w32(mgr_vt + i * 4, thunk_base + i * 4)
-            w32(accs_vt + i * 4, thunk_base + (32 + i) * 4)
-            w32(sink_vt + i * 4, thunk_base + 53 * 4)
-            w32(seq_accs_vt + i * 4, thunk_base + 53 * 4)
-        w32(sink_vt + 0x0C, thunk_base + 50 * 4)
-        w32(seq_accs_vt + 0x1C, thunk_base + 51 * 4)
-        w32(seq_accs_vt + 0x3C, thunk_base + 52 * 4)
-        mgr_obj, accs_obj, sink_obj, seq_accs_obj = 0x20003000, 0x20003100, 0x20003200, 0x20003300
-        cb_obj, exec_this, state_obj = 0x20003600, 0x20003700, 0x20003800
-        w32(mgr_obj, mgr_vt)
-        w32(accs_obj, accs_vt)
-        w32(sink_obj, sink_vt)
-        w32(seq_accs_obj, seq_accs_vt)
-        w32(seq_accs_obj + 0x14, seq_accs_obj)
-        w32(cb_obj + 4, seq_accs_obj)
-        cb_lcd40, cb_evf40, cb_hdmi40, cb_info = 0x20004000, 0x20004040, 0x20004080, 0x200040C0
-        for o, p in ((0x14, cb_info), (0x18, cb_lcd40), (0x1C, cb_evf40), (0x20, cb_hdmi40),
-                     (0x24, cb_info), (0x28, cb_lcd40), (0x2C, cb_evf40), (0x30, cb_hdmi40)):
-            w32(cb_obj + o, p)
-        w32(state_obj + 4, seq_accs_obj)
-        w32(state_obj + 8, 1)
-        w32(state_obj + 0x0C, 1)
-        uc_lo.mem_write(state_obj + 0x5C, b"\x01")
-
-        props: dict[int, int] = {
-            0x1100: 0x2205, 0x1120: 0x2205, 0x111F: 0x1204, 0x1164: 0x2206, 0x1163: 0x2207, 0x1089: 0, 0x10DD: 0,
-        }
-        state_rc = [1, 1]  # (row, col) returned by 0x2b54f0 for State_YuvLayout
-        mgr_written: dict[int, int] = {}
-        osal_msgs: list[bytes] = []
-        vdfch_msgs: list[bytes] = []
-        lo_hooks: dict[int, Any] = {}
+        ad204_descs: list[tuple[int, bytes]] = []
+        memcpy_calls: list[tuple[int, int, int]] = []
+        ipc_msgs: list[tuple[int, bytes]] = []
         ret0 = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 0)
-        lo_hooks[0x10E45C] = lambda uc, a, s, u: (
-            uc.mem_write(uc.reg_read(UC_ARM_REG_R1), uc2[0xBD458 : 0xBD458 + uc.reg_read(UC_ARM_REG_R2)] if uc.reg_read(UC_ARM_REG_R2) == 0x16C else uc2[0xBF1B4 : 0xBF1B4 + uc.reg_read(UC_ARM_REG_R2)]),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        for a in (0x10FA90, 0x10EB1C, 0x10AAE4, 0x10BAD8, 0x10EEC4, 0x109EF0, 0x10F660, 0x10B75C, 0x10A154,
-                  0x109C6C, 0x10BC64, 0x10D848, 0x10D3F0):
-            lo_hooks[a] = ret0
-        for a in (0x17286C, 0x2CC668, 0x27E978, 0x241B24, 0x241B8C, 0x241D28):
-            uc_lo.mem_write(a, struct.pack("<H", 0x4770))
-            lo_hooks[a] = ret0
-        uc_lo.mem_write(0x2B54F0, struct.pack("<H", 0x4770))
-        lo_hooks[0x2B54F0] = lambda uc, a, s, u: (
-            uc.mem_write(uc.reg_read(UC_ARM_REG_R1), bytes([state_rc[0]])),
-            uc.mem_write(uc.reg_read(UC_ARM_REG_R2), bytes([state_rc[1]])),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[0x10B118] = lambda uc, a, s, u: (
-            uc.mem_write(uc.reg_read(UC_ARM_REG_R0), bytes([uc.reg_read(UC_ARM_REG_R1) & 0xFF]) * uc.reg_read(UC_ARM_REG_R2)),
-            uc.reg_write(UC_ARM_REG_R0, uc.reg_read(UC_ARM_REG_R0)),
-        )
-        lo_hooks[0x10AB58] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, accs_obj)
-        lo_hooks[0x108ED4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, sink_obj)
-        lo_hooks[0x10FAB8] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, cb_info)
-        lo_hooks[0x10B2DC] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, uc.reg_read(UC_ARM_REG_R1))
-        lo_hooks[0x10B3F4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, uc.reg_read(UC_ARM_REG_R2))
-        lo_hooks[0x10DC90] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, u32(uc.reg_read(UC_ARM_REG_R0) + 4) if uc.reg_read(UC_ARM_REG_R1) == 0xE001 else 0)
-        lo_hooks[0x10A1DC] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, u32(uc.reg_read(UC_ARM_REG_R0) + 4))
-        lo_hooks[0x10843C] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, u32(uc.reg_read(UC_ARM_REG_R0)))
-        lo_hooks[0x10D7B8] = lambda uc, a, s, u: (
-            (szc := alloc(4)), w32(szc, uc.reg_read(UC_ARM_REG_R2)),
-            w32(uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1)),
-            w32(uc.reg_read(UC_ARM_REG_R0) + 4, szc),
-        )
-        lo_hooks[0x10B304] = lambda uc, a, s, u: (
-            w32(uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R2)),
-            w32(uc.reg_read(UC_ARM_REG_R0) + 4, 0),
-        )
-        lo_hooks[0x10E404] = lambda uc, a, s, u: (
-            (sp0 := u32(uc.reg_read(UC_ARM_REG_R2))),
-            (ln := u32(u32(uc.reg_read(UC_ARM_REG_R2) + 4))),
-            (cp := alloc(ln)), uc.mem_write(cp, bytes(uc.mem_read(sp0, ln))),
-            (stc := alloc(8)), (szc := alloc(4)), w32(szc, ln), w32(stc, cp), w32(stc + 4, szc),
-            w32(uc.reg_read(UC_ARM_REG_R0) + 4, stc), uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[0x10A1C4] = lambda uc, a, s, u: (
-            osal_msgs.append(bytes(uc.mem_read(uc.reg_read(UC_ARM_REG_R2), uc.reg_read(UC_ARM_REG_R3)))),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[0x10B594] = lambda uc, a, s, u: (
-            vdfch_msgs.append(bytes(uc.mem_read(uc.reg_read(UC_ARM_REG_R1), 0x28))),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        for plt_a in (0x10E45C, 0x10FA90, 0x10EB1C, 0x10AAE4, 0x10BAD8, 0x10B118, 0x10AB58, 0x108ED4,
-                      0x10FAB8, 0x10B2DC, 0x10B3F4, 0x109C6C, 0x10D7B8, 0x10843C, 0x10B304, 0x10E404,
-                      0x10A1C4, 0x10DC90, 0x10A1DC, 0x10EEC4, 0x109EF0, 0x10F660, 0x10B75C, 0x10A154,
-                      0x10B594, 0x10BC64, 0x10D848, 0x10D3F0):
-            w32(plt_a, 0xE12FFF1E)
-        lo_hooks[thunk_base + (32 + 14) * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 1)
-        lo_hooks[thunk_base + (32 + 15) * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, mgr_obj)
-        lo_hooks[thunk_base + (32 + 7) * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, sink_obj)
-        lo_hooks[thunk_base + 51 * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, sink_obj)
-        lo_hooks[thunk_base + 52 * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, mgr_obj)
-        lo_hooks[thunk_base + 53 * 4] = ret0
-        lo_hooks[thunk_base + 50 * 4] = ret0
-        lo_hooks[thunk_base + 5 * 4] = lambda uc, a, s, u: (
-            mgr_written.__setitem__(uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)) if uc.reg_read(UC_ARM_REG_R1) == 0x10ED else None,
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[thunk_base + 7 * 4] = lambda uc, a, s, u: (
-            mgr_written.__setitem__(uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[thunk_base + 12 * 4] = lambda uc, a, s, u: (
-            uc.mem_write(uc.reg_read(UC_ARM_REG_R2), bytes([props.get(uc.reg_read(UC_ARM_REG_R1), 0) & 0xFF])),
-            uc.reg_write(UC_ARM_REG_R0, 0),
-        )
-        lo_hooks[thunk_base + 18 * 4] = lambda uc, a, s, u: (w32(uc.reg_read(UC_ARM_REG_R2), props.get(uc.reg_read(UC_ARM_REG_R1), 0)), uc.reg_write(UC_ARM_REG_R0, 0))
-        lo_hooks[thunk_base + 19 * 4] = lo_hooks[thunk_base + 18 * 4]
-        lo_hooks[thunk_base + 14 * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 1)
-        lo_hooks[thunk_base + 15 * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, mgr_obj)
-        uc_lo.hook_add(UC_HOOK_CODE, lambda uc, a, s, u: lo_hooks[a](uc, a, s, u) if a in lo_hooks else None)
 
-        call_thumb(uc_lo, 0x26488C, (), stack_top)
-        call_thumb(uc_lo, 0x264980, (), stack_top)
+        for off in (0x1530F8, 0x18001C, 0x734C20, 0x734F30, 0x15D718, 0x15D26C, 0x4C769C, 0x4C76B4, 0x4B7730,
+                    0x15E324, 0x15E3F0, 0x817A1A, 0x817A1E):
+            uc_av.mem_write(AV_BASE + off, struct.pack("<H", 0x4770))
+        for off in (0x537BAC, 0x538290):
+            uc_av.mem_write(AV_BASE + off, struct.pack("<I", 0xE12FFF1E))
 
-        def run_exec(buf_ptr: int) -> bytes:
-            osal_msgs.clear()
-            mgr_written.clear()
-            szc = alloc(4)
-            w32(szc, 0x28)
-            st = alloc(8)
-            w32(st, buf_ptr)
-            w32(st + 4, szc)
-            msg = alloc(8)
-            w32(msg, 0x2733)
-            w32(msg + 4, st)
-            call_thumb(uc_lo, 0x264314, (exec_this, accs_obj, msg, 0, 0), stack_top)
-            self.assertEqual(len(osal_msgs), 1)
-            return osal_msgs[0]
+        def on_memcpy(uc: Uc, _a: int, _s: int, _u: object) -> None:
+            dst, src, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
+            memcpy_calls.append((dst, src, n))
+            uc.mem_write(dst, bytes(uc.mem_read(src, n)))
 
-        # 1a. Hook A: SequenceSetYuvAllLayoutCmd sel=7 -> sel=3, layout=0, opt=0, aspect=0, In=(0,0,640,480), Out=(0,26,640,428)
-        w32(0x1455314, 0)
-        b_all = alloc(0x28)
-        call_thumb(uc_lo, 0x2404B8, (b_all,), stack_top)
-        uc_lo.mem_write(b_all + 0x20, bytes([3]))
-        uc_lo.mem_write(b_all + 0x0A, bytes([1]))
-        uc_lo.mem_write(b_all + 0x1D, bytes([0]))
-        w32(b_all + 0x24, 0)
-        call_thumb(uc_lo, 0x266370, (seq_accs_obj, b_all, 1, 7, 1, 0, 0), stack_top)
-        sent_all = run_exec(b_all)
-        self.assertEqual((sent_all[8], sent_all[9], sent_all[10], sent_all[28], sent_all[29]), (3, 0, 0, 0, 0))
-        self.assertEqual(struct.unpack_from("<4H", sent_all, 12), (0, 0, 640, 480))
-        self.assertEqual(struct.unpack_from("<4H", sent_all, 20), (0, 26, 640, 428))
-        self.assertEqual(mgr_written[0x10ED], 0)
-        self.assertEqual([mgr_written[k] for k in range(0x1140, 0x1148)], [0, 0, 640, 480, 0, 26, 640, 428])
+        def on_memset(uc: Uc, _a: int, _s: int, _u: object) -> None:
+            dst, ch, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
+            uc.mem_write(dst, bytes([ch & 0xFF]) * n)
 
-        # 1b. Hook A: Display]CallbackFuncRsrc case 1 clobber (0x280b24): LCD & EVF stay MAN 3:2 opt=0, HDMI stays AUTO
-        w32(0x1455314, 0)
-        uc_lo.mem_write(cb_info, bytes([1, 3, 2, 0]) + bytes(12))
-        uc_lo.mem_write(cb_obj + 0x10, bytes([1, 1, 1]))
-        uc_lo.reg_write(UC_ARM_REG_R0, cb_obj)
-        uc_lo.reg_write(UC_ARM_REG_R1, 0)
-        uc_lo.reg_write(UC_ARM_REG_R2, cb_info)
-        uc_lo.reg_write(UC_ARM_REG_SP, stack_top)
-        uc_lo.reg_write(UC_ARM_REG_LR, STOP)
-        uc_lo.reg_write(UC_ARM_REG_CPSR, uc_lo.reg_read(UC_ARM_REG_CPSR) & ~0x20)
-        uc_lo.emu_start(0x2807E8 | 1, 0x280B50, count=200000)
-        for p, exp_sel, exp_layout in ((cb_lcd40, 1, 0), (cb_evf40, 2, 0), (cb_hdmi40, 4, 1)):
-            m = run_exec(p)
-            self.assertEqual((m[8], m[9]), (exp_sel, exp_layout))
-            if exp_layout == 0:
-                self.assertEqual((m[10], m[28], m[29]), (0, 0, 0))
-                self.assertEqual(struct.unpack_from("<4H", m, 20), (0, 26, 640, 428))
+        def on_ipc(uc: Uc, _a: int, _s: int, _u: object) -> None:
+            ch_flag, buf, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
+            ipc_msgs.append((ch_flag, bytes(uc.mem_read(buf, n))))
+            uc.reg_write(UC_ARM_REG_R0, 0)
 
-        # 1c. Kit v7 regression: Stills Aspect Ratio (0x118c) pre-filled isCrop!=0 / Out!=0 on AUTO=1 AND 16:9 MAN=0 (0,60,640,360)
-        for init_layout, init_opt, init_in, init_out, init_crop in (
-            (1, 1, (0, 0, 640, 480), (0, 0, 0, 0), 1),        # 3:2 Stills Aspect (0x118c=0) + case 1 AUTO clobber
-            (1, 1, (0, 0, 640, 480), (36, 0, 568, 426), 1),   # 16:9 Stills Aspect + case 1 AUTO clobber
-            (1, 1, (0, 0, 640, 480), (0, 0, 640, 428), 3),    # 4:3/1:1 Stills Aspect + case 1 AUTO clobber
-            (0, 1, (0, 0, 640, 480), (0, 60, 640, 360), 0),   # 16:9 MAN (0,60,640,360)
+        av_hooks: dict[int, Any] = {
+            guard_fn: ret0,
+            AV_BASE + 0x1530F8: ret0,
+            AV_BASE + 0x18001C: ret0,
+            AV_BASE + 0x734C20: ret0,
+            AV_BASE + 0x734F30: ret0,
+            AV_BASE + 0x15D718: ret0,
+            AV_BASE + 0x15D26C: ret0,
+            AV_BASE + 0x4C769C: ret0,
+            AV_BASE + 0x4C76B4: ret0,
+            AV_BASE + 0x4B7730: ret0,
+            AV_BASE + 0x15E324: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, guard_obj),
+            AV_BASE + 0x15E3F0: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 1),
+            AV_BASE + 0x537BAC: on_memcpy,
+            AV_BASE + 0x538290: on_memset,
+            AV_BASE + 0x817A1A: on_ipc,
+            AV_BASE + 0x817A1E: on_ipc,
+            AV_BASE + 0x4AD204: lambda uc, a, s, u: ad204_descs.append(
+                (uc.reg_read(UC_ARM_REG_R0), bytes(uc.mem_read(uc.reg_read(UC_ARM_REG_R0), 0x90)))
+            ),
+        }
+        uc_av.hook_add(UC_HOOK_CODE, lambda uc, a, s, u: av_hooks[a](uc, a, s, u) if a in av_hooks else None)
+
+        # 1a. All 10 runtime cases through patched sub_15d80c (0x15D80C -> 0x15D81C -> 0x154184 -> 0x4AD204 -> 0x4B3358)
+        desc_buf = 0x20001000
+        runtime_cases = (
+            # (label, ch, asp, mode, pb_state, field84, exp_asp, expect_sp_override)
+            ("movie_lv_f84_1", 1, 1, 6, 0, 1, 2, True),
+            ("movie_lv_f84_0", 1, 1, 6, 0, 0, 2, True),
+            ("movie_hdmi", 0, 1, 6, 0, 1, 1, False),
+            ("snq_lv", 1, 1, 2, 0, 1, 1, False),
+            ("stills_asp2", 1, 2, 1, 0, 1, 2, False),
+            ("stills_asp1", 1, 1, 1, 0, 1, 1, False),
+            ("stills_asp0", 1, 0, 1, 0, 1, 0, False),
+            ("focus_mag", 1, 1, 8, 0, 1, 1, False),
+            ("playback_1", 1, 1, 6, 1, 1, 1, False),
+            ("playback_2", 1, 1, 6, 2, 1, 1, False),
+        )
+        for idx, (label, ch, asp, mode, pb_state, field84, exp_asp, exp_sp) in enumerate(runtime_cases):
+            ad204_descs.clear()
+            memcpy_calls.clear()
+            ipc_msgs.clear()
+            uc_av.mem_write(desc_buf, bytes(0x90))
+            w32(desc_buf + 0x04, idx + 1)  # force shadow cache miss in 0x4b3530
+            w32(desc_buf + 0x34, asp)
+            w32(desc_buf + 0x4C, ch)
+            w32(desc_buf + 0x84, field84)
+            orig_desc = bytes(uc_av.mem_read(desc_buf, 0x90))
+            w32(DISP_MODE_ADDR, mode)
+            w32(DISP_PB_STATE_ADDR, pb_state)
+
+            rc = call_thumb(uc_av, AV_BASE + 0x15D80C, (desc_buf, 0), stack_top)
+            self.assertEqual(rc, 0, label)
+            # Caller descriptor buffer must NEVER be mutated
+            self.assertEqual(bytes(uc_av.mem_read(desc_buf, 0x90)), orig_desc, label)
+            self.assertEqual(len(ad204_descs), 1, label)
+            passed_ptr, passed_bytes = ad204_descs[0]
+            out_asp = struct.unpack_from("<I", passed_bytes, 0x34)[0]
+            self.assertEqual(out_asp, exp_asp, f"{label}: expected out_asp={exp_asp}, got {out_asp}")
+            if exp_sp:
+                self.assertNotEqual(passed_ptr, desc_buf, f"{label}: expected cave sp copy")
+                self.assertEqual(r32(passed_ptr + 0x34), 2, label)
+                if field84 == 0:
+                    # Verify sub_15d80c 0x15d870 calls 0x537bac(sp, sp, 0x90) self-copy without corrupting sp+0x34
+                    self.assertIn((passed_ptr, passed_ptr, 0x90), memcpy_calls, label)
+            else:
+                if field84 == 1:
+                    self.assertEqual(passed_ptr, desc_buf, label)
+            # sub_4b3358 IPC verification: [0xB0, 0x6F] byte 0x2D == out_asp, byte 0x37 == ch
+            self.assertGreaterEqual(len(ipc_msgs), 1, label)
+            ch_flag, ipc_pkt = ipc_msgs[0]
+            self.assertEqual(ch_flag, 1 if ch else 2, label)
+            self.assertEqual(ipc_pkt[:2], b"\xb0\x6f", label)
+            self.assertEqual(ipc_pkt[0x2D], exp_asp, label)
+            self.assertEqual(ipc_pkt[0x37], ch, label)
+
+        # 1b. Cave null-safety (r4 == 0 at 0x154184 -> r0 == 0, r4 == 0)
+        uc_av.reg_write(UC_ARM_REG_R4, 0)
+        uc_av.reg_write(UC_ARM_REG_R0, 0x12345678)
+        uc_av.reg_write(UC_ARM_REG_SP, stack_top)
+        uc_av.reg_write(UC_ARM_REG_LR, STOP)
+        uc_av.reg_write(UC_ARM_REG_CPSR, uc_av.reg_read(UC_ARM_REG_CPSR) & ~0x20)
+        uc_av.emu_start((AV_BASE + 0x154184) | 1, STOP, count=2000)
+        self.assertEqual(uc_av.reg_read(UC_ARM_REG_R0), 0)
+        self.assertEqual(uc_av.reg_read(UC_ARM_REG_R4), 0)
+
+        # 1c. Direct sub_4b3358 check ([0xB0, 0x6F] IPC byte 0x2D == 2, byte 0x37 == 1)
+        ipc_msgs.clear()
+        uc_av.mem_write(desc_buf, bytes(0x90))
+        w32(desc_buf + 0x34, 2)
+        w32(desc_buf + 0x4C, 1)
+        call_thumb(uc_av, AV_BASE + 0x4B3358, (desc_buf, 1), stack_top)
+        self.assertEqual(len(ipc_msgs), 1)
+        self.assertEqual(ipc_msgs[0][1][:2], b"\xb0\x6f")
+        self.assertEqual(len(ipc_msgs[0][1]), 0x5E)
+        self.assertEqual(ipc_msgs[0][1][0x2D], 2)
+        self.assertEqual(ipc_msgs[0][1][0x37], 1)
+
+        # 1d. Unstubbed sub_818c78 (0x818C78 -> 0x4C9DB8) for 640x480 LCD (type=0x10) & 1024x768 EVF (type=0x0B)
+        disp_info, out_rect = 0x20002000, 0x20002100
+        for is_evf, _vdf_type, pw, ph, exp_rect in (
+            (0, 0x10, 640, 480, (0, 26, 640, 428)),
+            (1, 0x0B, 1024, 768, (0, 43, 1024, 682)),
         ):
-            b_fix = alloc(0x28)
-            call_thumb(uc_lo, 0x2404B8, (b_fix,), stack_top)
-            uc_lo.mem_write(b_fix + 8, bytes([1, init_layout, init_opt]))
-            uc_lo.mem_write(b_fix + 12, struct.pack("<4H", *init_in))
-            uc_lo.mem_write(b_fix + 20, struct.pack("<4H", *init_out))
-            uc_lo.mem_write(b_fix + 0x1C, bytes([init_crop, 2]))
-            m_fix = run_exec(b_fix)
-            self.assertEqual((m_fix[8], m_fix[9], m_fix[10], m_fix[28], m_fix[29]), (1, 0, 0, 0, 0))
-            self.assertEqual(struct.unpack_from("<4H", m_fix, 12), (0, 0, 640, 480))
-            self.assertEqual(struct.unpack_from("<4H", m_fix, 20), (0, 26, 640, 428))
-
-        # 1d. Kit v7 guard: non-16:9 MAN (e.g. FocusMag PiP) remains 100% untouched even in Movie mode
-        b_pip = alloc(0x28)
-        call_thumb(uc_lo, 0x2404B8, (b_pip,), stack_top)
-        uc_lo.mem_write(b_pip + 8, bytes([3, 0, 1]))
-        uc_lo.mem_write(b_pip + 12, struct.pack("<4H", 0, 0, 640, 480))
-        uc_lo.mem_write(b_pip + 20, struct.pack("<4H", 160, 120, 320, 240))
-        m_pip = run_exec(b_pip)
-        self.assertEqual((m_pip[8], m_pip[9], m_pip[10]), (3, 0, 1))
-        self.assertEqual(struct.unpack_from("<4H", m_pip, 20), (160, 120, 320, 240))
-
-        # 1e. Hooks B (0x24e398 LCD) & C (0x24e440 EVF) via real State_YuvLayout<SequencePinDeliverProc> (0x24e1a0)
-        vdfch_msgs.clear()
-        w32(0x1455314, 0)
-        state_rc[0], state_rc[1] = 1, 1
-        props[0x1089] = 0
-        call_thumb(uc_lo, 0x24E1A0, (state_obj, 0, 0), stack_top)
-        self.assertEqual(len(vdfch_msgs), 2, f"Expected 2 VdfCh::setYUVLayout calls (LCD+EVF), got {len(vdfch_msgs)}")
-        for idx, exp_sel in enumerate((1, 2)):
-            vm = vdfch_msgs[idx]
-            self.assertEqual((vm[8], vm[9], vm[10], vm[28], vm[29]), (exp_sel, 0, 0, 0, 0))
-            self.assertEqual(struct.unpack_from("<4H", vm, 12), (0, 0, 640, 480))
-            self.assertEqual(struct.unpack_from("<4H", vm, 20), (0, 26, 640, 428))
-
-        # Focus Magnifier / 0x2b57e0 path inside State_YuvLayout (props[0x1089]=1): In=(0,60,640,360), Out=(0,0,640,480), isCrop=1 untouched!
-        vdfch_msgs.clear()
-        uc_lo.mem_write(state_obj + 0x10, b"\x00")
-        props[0x1089] = 1
-        call_thumb(uc_lo, 0x24E1A0, (state_obj, 0, 0), stack_top)
-        self.assertEqual(len(vdfch_msgs), 2)
-        for vm in vdfch_msgs:
-            self.assertEqual((vm[9], vm[28]), (0, 1))
-            self.assertEqual(struct.unpack_from("<4H", vm, 12), (0, 60, 640, 360))
-            self.assertEqual(struct.unpack_from("<4H", vm, 20), (0, 0, 640, 480))
-        props[0x1089] = 0
-
-        # Stills negative control (0x1100 = 0x1204) remains untouched AUTO sel=7 (Hook A) and sel=1/2 AUTO (Hooks B+C)
-        props[0x1100] = 0x1204
-        w32(0x1455314, 0)
-        b_st = alloc(0x28)
-        call_thumb(uc_lo, 0x2404B8, (b_st,), stack_top)
-        uc_lo.mem_write(b_st + 0x20, bytes([3]))
-        uc_lo.mem_write(b_st + 0x0A, bytes([1]))
-        uc_lo.mem_write(b_st + 0x1D, bytes([0]))
-        w32(b_st + 0x24, 0)
-        call_thumb(uc_lo, 0x266370, (seq_accs_obj, b_st, 0, 7, 1, 0, 0), stack_top)
-        sent_st = run_exec(b_st)
-        self.assertEqual((sent_st[8], sent_st[9]), (7, 1))
-        self.assertEqual(struct.unpack_from("<4H", sent_st, 20), (0, 0, 0, 0))
-
-        vdfch_msgs.clear()
-        uc_lo.mem_write(state_obj + 0x10, b"\x00")
-        state_rc[0], state_rc[1] = 0, 1
-        call_thumb(uc_lo, 0x24E1A0, (state_obj, 0, 0), stack_top)
-        self.assertEqual(len(vdfch_msgs), 2)
-        self.assertEqual([(m[8], m[9]) for m in vdfch_msgs], [(1, 1), (2, 1)])
-
-        # Failed ParamMgr query (0x1100 = 0) fails closed (remains AUTO untouched)
-        props[0x1100] = 0
-        b_fail = alloc(0x28)
-        call_thumb(uc_lo, 0x2404B8, (b_fail,), stack_top)
-        uc_lo.mem_write(b_fail + 8, bytes([7, 1, 1]))
-        sent_fail = run_exec(b_fail)
-        self.assertEqual((sent_fail[8], sent_fail[9]), (7, 1))
-        self.assertEqual(struct.unpack_from("<4H", sent_fail, 20), (0, 0, 0, 0))
-
-        # Failed-GetParameter stack sentinel check: pre-dirty stack with matching Movie words (0x2205),
-        # fail vtable[0x4c] without writing *out, and verify State_YuvLayout (0x24e1a0) leaves layout=1 untouched.
-        orig_get_param = lo_hooks[thunk_base + 19 * 4]
-        try:
-            props[0x1100] = 0x2205
-            vdfch_msgs.clear()
-            uc_lo.mem_write(state_obj + 0x10, b"\x00")
-            state_rc[0], state_rc[1] = 1, 1
-            props[0x1089] = 0
-            uc_lo.mem_write(stack_top - 0x200, struct.pack("<I", 0x2205) * 0x80)
-            lo_hooks[thunk_base + 19 * 4] = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 1)
-            call_thumb(uc_lo, 0x24E1A0, (state_obj, 0, 0), stack_top)
-            self.assertEqual(len(vdfch_msgs), 2)
-            for idx, exp_sel in enumerate((1, 2)):
-                vm = vdfch_msgs[idx]
-                self.assertEqual((vm[8], vm[9], vm[28]), (exp_sel, 1, 0))
-                self.assertEqual(struct.unpack_from("<4H", vm, 20), (0, 0, 0, 0))
-        finally:
-            lo_hooks[thunk_base + 19 * 4] = orig_get_param
+            uc_av.mem_write(disp_info, bytes(0x20))
+            uc_av.mem_write(out_rect, bytes(0x10))
+            w32(disp_info + 0x00, 0)  # aspect = 0 (3:2)
+            w32(disp_info + 0x04, 2)  # panel_aspect = 0x02
+            w32(disp_info + 0x08, 1)  # internal panel device (LCD / EVF)
+            uc_av.mem_write(disp_info + 0x10, struct.pack("<HH", pw, ph))
+            call_thumb(uc_av, AV_BASE + 0x818C78, (is_evf, disp_info, out_rect), stack_top)
+            _l, _r, top, _bot, rw, rh = struct.unpack_from("<6H", uc_av.mem_read(out_rect, 0x10), 4)
+            self.assertEqual((_l, top, rw, rh), exp_rect)
 
         # --- Part 2: Patched viewUnified2.so ACT_IconGridLine (0x76b3a0) ---
         uc_vu = Uc(UC_ARCH_ARM, UC_MODE_ARM)
@@ -1407,66 +1297,6 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             ww, wh = struct.unpack("<ff", uc_vu.mem_read(widget_obj + 0x1E4, 8))
             _wx, wy = struct.unpack("<ff", uc_vu.mem_read(widget_obj + 0x610, 8))
             self.assertEqual((wy, ww, wh), (exp_wy, 640.0, 428.0))
-
-        # --- Part 3: Unstubbed av-cam.bin scaling (0x743c82 + 0x743d84 -> 0x73774e/0x737752 -> 0x19020) ---
-        uc_av = Uc(UC_ARCH_ARM, UC_MODE_ARM)
-        uc_av.mem_map(0x00000000, 0x01100000, UC_PROT_ALL)
-        uc_av.mem_write(0x00000000, self.raw_avcam)
-        uc_av.mem_map(STOP, 0x10000, UC_PROT_ALL)
-        uc_av.mem_map(0x20000000, 0x100000, UC_PROT_ALL)
-        uc_av.mem_map(0x30000000, 0x100000, UC_PROT_ALL)
-        disp_obj, disp_vt = 0x20000000, 0x20000400
-        lcd_panel_rect, evf_panel_rect = 0x20001000, 0x20001020
-        av_out_rect, av_msg_cmd, av_in_area = 0x20002000, 0x20002100, 0x20002200
-        av_thunk_lcd, av_thunk_evf = 0x20003000, 0x20003010
-        uc_av.mem_write(disp_obj, struct.pack("<I", disp_vt))
-        uc_av.mem_write(disp_vt + 0x1FC, struct.pack("<I", av_thunk_lcd))
-        uc_av.mem_write(disp_vt + 0x204, struct.pack("<I", av_thunk_evf))
-        for ta in (av_thunk_lcd, av_thunk_evf):
-            uc_av.mem_write(ta, struct.pack("<I", 0xE12FFF1E))
-        uc_av.mem_write(lcd_panel_rect, struct.pack("<4H", 0, 0, 640, 480))
-        uc_av.mem_write(evf_panel_rect, struct.pack("<4H", 0, 0, 1024, 768))
-        av_hooks = {
-            av_thunk_lcd: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, lcd_panel_rect),
-            av_thunk_evf: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, evf_panel_rect),
-        }
-        uc_av.hook_add(UC_HOOK_CODE, lambda uc, a, s, u: av_hooks[a](uc, a, s, u) if a in av_hooks else None)
-
-        uc_av.mem_write(av_msg_cmd, bytes(0x28))
-        uc_av.mem_write(av_msg_cmd + 0x18, struct.pack("<2H", 0, 0))
-        uc_av.mem_write(av_msg_cmd + 0x1C, struct.pack("<4H", 0, 26, 640, 428))
-        uc_av.mem_write(av_in_area, bytes(0x20))
-        uc_av.mem_write(av_in_area + 0x0C, struct.pack("<4H", 0, 0, 640, 480))
-
-        # Note: 0x743c82 / 0x743d84 compute x=(w*panel.x)//640 + x, y=(h*panel.y)//480 + y, w=(w*panel.w)//640, h=(h*panel.h)//480
-        # so with panel=(0,0,1024,768), EVF Output=(0, 26, 640, 428) maps to (0, 26, 1024, 684) here,
-        # while the panel-ratio scaling helpers 0x73774e/0x737752/0x73772e/0x73773e (used by 0x164676) yield (0, 41, 1024, 684).
-        for sel, exp_out, exp_in in (
-            (1, (0, 26, 640, 428), (0, 0, 640, 480)),
-            (2, (0, 26, 1024, 684), (0, 0, 1024, 768)),
-        ):
-            uc_av.mem_write(av_out_rect, bytes(0x20))
-            call_thumb(uc_av, 0x743C82, (av_out_rect, av_msg_cmd, disp_obj, sel), stack_top)
-            self.assertEqual(struct.unpack("<4H", uc_av.mem_read(av_out_rect + 8, 8)), exp_out)
-
-            uc_av.mem_write(av_out_rect, bytes(0x20))
-            call_thumb(uc_av, 0x743D84, (av_out_rect, av_msg_cmd, av_in_area, disp_obj, sel), stack_top)
-            self.assertEqual(struct.unpack("<4H", uc_av.mem_read(av_out_rect + 8, 8)), exp_in)
-
-            # Scale Out=(0, 26, 640, 428) through 0x743d84 (area path) -> exact same panel Out rect
-            uc_av.mem_write(av_in_area + 0x0C, struct.pack("<4H", 0, 26, 640, 428))
-            uc_av.mem_write(av_out_rect, bytes(0x20))
-            call_thumb(uc_av, 0x743D84, (av_out_rect, av_msg_cmd, av_in_area, disp_obj, sel), stack_top)
-            self.assertEqual(struct.unpack("<4H", uc_av.mem_read(av_out_rect + 8, 8)), exp_out)
-            uc_av.mem_write(av_in_area + 0x0C, struct.pack("<4H", 0, 0, 640, 480))
-
-        evf_scaled_out = (
-            call_thumb(uc_av, 0x73774E, (1024, 0), stack_top),
-            call_thumb(uc_av, 0x737752, (768, 26), stack_top),
-            call_thumb(uc_av, 0x73772E, (1024, 640), stack_top),
-            call_thumb(uc_av, 0x73773E, (768, 428), stack_top),
-        )
-        self.assertEqual(evf_scaled_out, (0, 41, 1024, 684))
 
 
 class TestA7cV2JiritsuMountAndGuards(unittest.TestCase):

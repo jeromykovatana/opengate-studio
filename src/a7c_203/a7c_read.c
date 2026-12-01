@@ -586,7 +586,9 @@ static void mp_part(void)
     check_proc_lib_guards("/libObj.so", lo_guards, sizeof lo_guards / sizeof lo_guards[0]);
     check_proc_lib_guards("/viewUnified2.so", vu_guards, sizeof vu_guards / sizeof vu_guards[0]);
     check_proc_lib_sites("/libmpr.so", lm_sites, sizeof lm_sites / sizeof lm_sites[0]);
+#if NUM_LO_SITES > 0
     check_proc_lib_sites("/libObj.so", lo_sites, sizeof lo_sites / sizeof lo_sites[0]);
+#endif
     check_proc_lib_sites("/viewUnified2.so", vu_sites, sizeof vu_sites / sizeof vu_sites[0]);
 
     puts_("== main-processor sites: av-cam.bin in reserved DDR\n");

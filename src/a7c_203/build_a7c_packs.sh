@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v7 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
+# Build Sony a7C Mark I (ILCE-7C v2.03) Kit v8 volatile-RAM helpers and emit kits/a7c_203/manifest.json.
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -53,8 +53,8 @@ CC_BASE=(
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_a7c_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_a7c_L20.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V19.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_mp4_3x2_a7c_v1.h"'         "$WRITE_C" -o "$KIT_DIR/libJit_a7c_V20.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 -DMP_ENABLE_UI_LIBS=1 '-DMP_H="expected_mp_lcd32_a7c_v4.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S16.so"
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 -DMP_ENABLE_UI_LIBS=1 '-DMP_H="expected_mp_lcd32_a7c_v4.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S17.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 -DMP_ENABLE_UI_LIBS=1 '-DMP_H="expected_mp_lcd32_a7c_v5.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S16.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 -DMP_ENABLE_UI_LIBS=1 '-DMP_H="expected_mp_lcd32_a7c_v5.h"' "$WRITE_C" -o "$KIT_DIR/libJit_a7c_S17.so"
 
 # Assert every .so fits within one Jiritsu upload packet (<= 65,520 bytes)
 for so in "$KIT_DIR"/libJit_a7c_*.so; do
@@ -123,7 +123,7 @@ man = {
             "default_enabled": True,
             "apply_steps": ["S16"],
             "putback_steps": ["S17"],
-            "summary": "Renders 3:2 live view (ExecCommandSetYuvLayout + State_YuvLayout VdfCh::setYUVLayout LCD/EVF hooks -> YUV_LAYOUT_MAN 640x428 / 1024x684 via libObj.so + __ARM_NR_cacheflush) plus matching 3x3 grid & red AF brackets (viewUnified2.so), leaving HDMI untouched",
+            "summary": "Renders 3:2 Movie live view on Rear LCD (640x428) & OLED EVF (1024x682) via av-cam.bin sub_15d80c OutYuv hook in stock YUV_LAYOUT_AUTO plus matching 3x3 grid & AF brackets (viewUnified2.so), leaving libObj.so, HDMI, S&Q, Stills, Magnifier & Playback untouched",
         },
         "dfe_diag_guard": {
             "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -163,8 +163,8 @@ man = {
         "L6": meta("libJit_a7c_L6.so", 206, "Put back DFE +624 open-gate readout, LnkSGC window & timing (ogdfe_a7c_v5)"),
         "V19": meta("libJit_a7c_V19.so", 619, "Apply anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1: 50 lm sites)"),
         "V20": meta("libJit_a7c_V20.so", 620, "Put back anamorphic 3:2 MP4 container/VPRF/comb/XML metadata (mp4_3x2_a7c_v1)"),
-        "S16": meta("libJit_a7c_S16.so", 316, "Apply 3:2 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v4: 16 lo + 28 vu sites)"),
-        "S17": meta("libJit_a7c_S17.so", 317, "Put back 16:9 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) & grid/AF boxes (lcd32_a7c_v4)"),
+        "S16": meta("libJit_a7c_S16.so", 316, "Apply 3:2 Movie live view (av-cam.bin sub_15d80c OutYuv hook) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v5: 5 av + 28 vu sites)"),
+        "S17": meta("libJit_a7c_S17.so", 317, "Put back 16:9 Movie live view (av-cam.bin sub_15d80c OutYuv hook) & grid/AF boxes (lcd32_a7c_v5)"),
         "S1": meta("libJit_a7c_S1.so", 301, "Apply DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "S2": meta("libJit_a7c_S2.so", 302, "Put back DFE norestart + dfelog switches (dfediag_a7c_v1)"),
         "C1": meta("libJit_a7c_C1.so", 401, "Apply analytic S-Cinetone LUT to Cine1 Bank 0/1 (scinetone_gamma_a7c_v1)"),

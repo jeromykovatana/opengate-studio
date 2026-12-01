@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a7c_check.so",
-      "sha256": "887193ee1b422bea5b749b93fdc16166b473ed4d9efdf0c6e52411add7a42d67",
-      "size": 63784,
+      "sha256": "788cfeb88ec908154ebdadfc3264cf9aad32bf3d22c4b8c8b92df36bc454c9b4",
+      "size": 63132,
       "level": 101,
       "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"
     },
     "dump": {
       "file": "libJit_a7c_dump.so",
-      "sha256": "4984f8f37b2926df43484504e4d25f4db6ecff13c9ea29ecf53d39c32f7ddf0d",
-      "size": 45780,
+      "sha256": "23b8547fbb4b27bbdaae5a8e1be1deef3e7444bf7d1471433310f52876140050",
+      "size": 45092,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"
     }
@@ -61,7 +61,7 @@
       "putback_steps": [
         "S17"
       ],
-      "summary": "Renders 3:2 live view (ExecCommandSetYuvLayout + State_YuvLayout VdfCh::setYUVLayout LCD/EVF hooks -> YUV_LAYOUT_MAN 640x428 / 1024x684 via libObj.so + __ARM_NR_cacheflush) plus matching 3x3 grid & red AF brackets (viewUnified2.so), leaving HDMI untouched"
+      "summary": "Renders 3:2 Movie live view on Rear LCD (640x428) & OLED EVF (1024x682) via av-cam.bin sub_15d80c OutYuv hook in stock YUV_LAYOUT_AUTO plus matching 3x3 grid & AF brackets (viewUnified2.so), leaving libObj.so, HDMI, S&Q, Stills, Magnifier & Playback untouched"
     },
     "dfe_diag_guard": {
       "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -145,17 +145,17 @@
     },
     "S16": {
       "file": "libJit_a7c_S16.so",
-      "sha256": "7f1095f4223de6067ac3eafac25f26c3f2606d47f85ae7f8e1f29a21b1787f8c",
-      "size": 18080,
+      "sha256": "5d9189424f59215022518f1817654da54790e9a5824b31a7fd1034740f296dce",
+      "size": 20324,
       "level": 316,
-      "summary": "Apply 3:2 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v4: 16 lo + 28 vu sites)"
+      "summary": "Apply 3:2 Movie live view (av-cam.bin sub_15d80c OutYuv hook) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v5: 5 av + 28 vu sites)"
     },
     "S17": {
       "file": "libJit_a7c_S17.so",
-      "sha256": "49cc336aa66fd64f9b8f1268b0686567521b8e6927eac21b4934f59410c61739",
-      "size": 18096,
+      "sha256": "bc2178d23eb4b13bac04e5420eb36ecba5094440de288ee76557fc3459ecacae",
+      "size": 20344,
       "level": 317,
-      "summary": "Put back 16:9 Movie live view (ExecCommandSetYuvLayout + VdfCh::setYUVLayout) & grid/AF boxes (lcd32_a7c_v4)"
+      "summary": "Put back 16:9 Movie live view (av-cam.bin sub_15d80c OutYuv hook) & grid/AF boxes (lcd32_a7c_v5)"
     },
     "S1": {
       "file": "libJit_a7c_S1.so",
