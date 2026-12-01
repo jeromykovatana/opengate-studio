@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "design": "outsz2560_fx3a_202",
+  "build": "fx3a_202",
+  "version_txt": "39181_05.2025122504",
+  "camera": "ILME-FX3A (FX3A), firmware 2.02",
+  "kind": "ram_words",
+  "persistent_writes": false,
+  "title": "Output size of the stock 4K movie request: 3840 x 2160 -> 3840 x 2560 (size class 3, second entry)",
+  "emulated_image_sha256": "7dd27e9d1b2e2a9fbb00a0936acc72a83589da8c1de588cfbba8b7e611249657",
+  "sites": [
+    {
+      "ram_address": "0x13c31c8",
+      "old": "000f7008",
+      "new": "000f000a",
+      "what": "size class 3, second entry: width, height"
+    }
+  ],
+  "guards": [
+    {
+      "ram_address": "0x13c31c0",
+      "bytes": "000f70083e040000",
+      "what": "size class 3, first entry and raw write buffer id 0x43e"
+    },
+    {
+      "ram_address": "0x13c31cc",
+      "bytes": "d9020000",
+      "what": "output buffer memory id 0x2d9"
+    }
+  ],
+  "emulated": {
+    "function": "0x4008ec",
+    "table": "0x13c3190"
+  }
+}
