@@ -41,25 +41,46 @@ OFF_OSD_BUF      = 0x40  # char[32] formatted live angle UTF-8 ("180°", etc.)
 
 STATE_MAGIC = 0x5A565341
 DEFAULT_ANGLE_IDX = 6  # 180.0 deg
-TOGGLE_KEY_C1 = 0x02150002  # C1 (Product Showcase/Custom1) - conflict-free with C2 (0x2150003)
-OSD_SENTINEL = 0x41         # 'A' in x1_out + 0x40 (bulb byte slot)
+TOGGLE_KEY_C1 = 0x02150000         # EVENT_INPUT_KEY_TACT_CUSTOM_ON (top C1 / Background Defocus; conflict-free with C2 0x02150003)
+TOGGLE_KEY_C1_OFF = 0x02150001     # EVENT_INPUT_KEY_TACT_CUSTOM_OFF
+TOGGLE_KEY_C1_REPEAT = 0x02150002  # EVENT_INPUT_KEY_TACT_CUSTOM_REPEAT
+KEY_NONE = 0x20000001
+KEY_CUR_SHUTTER = 0x037F
+OSD_SENTINEL = 0x41         # 'A' in x1_out + 0x3f (unused pad byte before u32 numer @ +0x40)
 OSD_RAW_STR_PAT = 0x0200a0c2  # ZV-E1 stock "%1" verbatim string pattern ID
 
 # ZV-E1 2.02 verified firmware addresses
-ADDR_DIAL_TV             = 0x01c42874
-ADDR_DIAL_WHEEL          = 0x01c4e28c
-ADDR_FPS_SYNC            = 0x025d7728
-ADDR_SQ_FPS_SYNC         = 0x026b15f0
-ADDR_KEY_DISPATCH_BL     = 0x01f7c7b8
-ADDR_KEY_DISPATCH_INNER  = 0x01f7b6ac
-ADDR_OSD_FORMAT          = 0x0248c674
+ADDR_SET_SHUT_SEQ        = 0x0268e8d0  # unified shutter dial/wheel/touch/Fn stepper
+RET_BYPASS_MODE_SYNC     = 0x01d68ca4  # internal mode-switch reset caller (bl 0x0268e8d0 @ 0x01d68ca0)
+RET_BYPASS_ABS_A         = 0x01c44bb8  # internal abs caller A (bl 0x0268e8d0 @ 0x01c44bb4)
+RET_BYPASS_ABS_B         = 0x01c44c40  # internal abs caller B (bl 0x0268e8d0 @ 0x01c44c3c)
+ADDR_MOVIE_FPS_SYNC      = 0x0266cf54  # model::detail::set_movie_rec_frame_rate outer
+ADDR_FILE_FORMAT_SYNC    = 0x026f482c  # model::detail::set_file_format outer
+ADDR_SQ_FPS_SYNC         = 0x026b15f0  # model::detail::set_sq_frame_rate outer
+ADDR_KEY_REMAP_BL        = 0x01f7c718  # bl 0x01910cd8 (pre-remap raw key, conflict-free with C2 @ 0x01f7c61c)
+ADDR_KEY_REMAP_FN        = 0x01910cd8
+ADDR_OSD_FORMAT          = 0x0248cc54  # inside real shutter OSD formatter 0x0248cb6c
+ADDR_OSD_FORMAT_EPILOGUE = 0x0248cd1c
 ADDR_OSD_VIEW_MP         = 0x01990fb0
-ADDR_OSD_LIVEVIEW        = 0x022449b4
+ADDR_OSD_VIEW_MP_JOIN    = 0x01991008
+ADDR_VIEW_MP_UPDATE      = 0x01991080  # ldrb w0, [x19, #0x2b4] inside view_mp_shutter_speed::update
+ADDR_VIEW_MP_UPDATE_DRAW = 0x01991088  # Linux UX position/size/0x01990e3c draw path
+ADDR_VIEW_MP_UPDATE_RET  = 0x01991130  # view_mp_shutter_speed::update epilogue
+ADDR_MP_DESC_MODE_BL     = 0x01991d80  # bl 0x017dd820 inside fill_mp_descriptor (check w0 == 3 HIDDEN)
+ADDR_MP_SYNC_MODE_BL     = 0x01991f6c  # bl 0x017dd820 inside send_rect_if_changed (check w0 == 3 HIDDEN)
+ADDR_OSD_LV1             = 0x0224484c
+ADDR_OSD_LV1_JOIN        = 0x022447d4
+ADDR_OSD_LV2             = 0x0224a048
+ADDR_OSD_LV2_JOIN        = 0x02249fd0
+ADDR_OSD_LV3             = 0x02250c58
+ADDR_OSD_LV3_JOIN        = 0x02250be0
 
-ADDR_SET_SHUT_SEQ        = 0x0268e8d0
+ADDR_WIDGET_GET_MODE     = 0x017dd820  # ux::wgtsys::Widget::getMode() -> 0=VISIBLE..3=HIDDEN
+ADDR_WIDGET_SET_MODE     = 0x017e0310  # ux::wgtsys::Widget::setMode(WidgetMode)
 ADDR_BUILD_VALID_LIST    = 0x02d13e28
-ADDR_IS_MANUAL_A         = 0x01cac648
-ADDR_IS_MANUAL_B         = 0x01cac670
+ADDR_IS_MANUAL_A         = 0x01cac648  # is_2398p_mode (used as w3 arg to ADDR_BUILD_VALID_LIST only!)
+ADDR_IS_MANUAL_B         = 0x01cac670  # is_2400p_mode (used as w4 arg to ADDR_BUILD_VALID_LIST only!)
+ADDR_GET_FLEX_TV_MANUAL  = 0x028b05b8  # Flex-Exp Tv Manual (1) vs Auto (0), verified @ 0x01c4f144
 ADDR_GET_SYSMODE         = 0x028bf4a8
 ADDR_SYSMODE_IS_STILL    = 0x02d0e1a8
 ADDR_SYSMODE_IS_MOVIE    = 0x02d0e278
@@ -67,9 +88,11 @@ ADDR_SYSMODE_IS_SQ       = 0x02d0e364
 ADDR_GET_CUR_SHUTTER     = 0x028aada4
 ADDR_GET_EXP_MODE        = 0x028b06a8
 ADDR_GET_LIMIT_MODE      = 0x028d4ddc
-ADDR_GET_MOVIE_FPS       = 0x028a6a34
-ADDR_GET_NTSC_PAL        = 0x025b79f0
-ADDR_GET_SQ_FPS          = 0x028a9b60
+ADDR_GET_FILE_FORMAT     = 0x028ad6b4
+ADDR_GET_FILE_FORMAT_ATTR= 0x028ad6c8
+ADDR_GET_MOVIE_FPS_BASE  = 0x028ad704  # per-format table stride +0x28, attr at [ptr+8] if val==7
+ADDR_GET_SQ_FPS          = 0x028a9b60  # +0x28 = 0x028a9b88 for DCI 4K S&Q, attr at [ptr+8] if val==16
+ADDR_MODEL_NOTIFY        = 0x0259ec3c  # cur_shutter notify(0x37f), called with zero locks held
 ADDR_LOCK_ACQUIRE        = 0x02dba780
 ADDR_LOCK_RELEASE        = 0x02dba38c
 ADDR_CTRL_LOCK           = 0x025b4624
@@ -94,8 +117,8 @@ ANGLES_OSD = [
     "22.5\u00b0", "11.25\u00b0", "5.6\u00b0",
 ]
 
-# FX3 7.02 verified FPS tables
-MOVIE_FPS_X100 = [5994, 5000, 2997, 2500, 2398, 11988, 10000, 2400]
+# ZV-E1 2.02 verified Movie & S&Q FPS tables (note idx 7 = INVALID fallback, idx 8 = 24.00p DCI 4K)
+MOVIE_FPS_X100 = [5994, 5000, 2997, 2500, 2398, 11988, 10000, 2398, 2400]
 SQ_FPS_LIST = [240, 200, 120, 100, 60, 50, 30, 25, 15, 12, 8, 6, 4, 3, 2, 1]
 
 
@@ -541,6 +564,7 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.label("tbl_sq_fps")
     a.bytes_data(bytes(SQ_FPS_LIST))
 
+    a.align(4)
     a.label("tbl_angles_osd")
     for s in ANGLES_OSD:
         raw = s.encode("utf-8")
@@ -567,57 +591,44 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.ret()
 
     # --- Helper: zvsa_is_movie_manual_tv() -> w0 = 0/1 ---
-    # Strictly checks:
-    #   1) NOT Still mode (sysmode_is_still == 0)
-    #   2) Either Movie Manual-Tv (is_manual_a() | is_manual_b()),
-    #      OR S&Q Manual-Tv (is_manual_b() || (sysmode_is_sq() && vtable+0xae8 == 4))
+    # Mirrors execute_shutter_speed (0x01c4f034, jump table 0x03a5a5c0) 1-for-1:
+    #   Active ONLY for:
+    #     - Movie S (15), Movie M (16)
+    #     - S&Q S (20), S&Q M (21)
+    #     - Movie Flex-Exp (27) / S&Q Flex-Exp (28) when Flex-Tv-Manual (0x028b05b8) == 1
+    #   All Still (0..11), Movie/S&Q Auto/P/A (12..14, 17..19), Time-Lapse (22..26,29),
+    #   and Flex-Exp Tv-Auto (== 0) return 0 and pass cleanly to stock.
     a.label("fn_is_movie_manual_tv")
-    a.stp_pre("x29", "x30", "sp", -0x30)
+    a.stp_pre("x29", "x30", "sp", -0x40)
     a.mov_reg("x29", "sp")
     a.stp_uoff("x19", "x20", "sp", 0x10)
-    a.add_imm("x19", "x29", 0x28)
+    a.stp_uoff("x21", "x22", "sp", 0x20)
+    a.add_imm("x19", "x29", 0x30)
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_ACQUIRE)
     a.bl(ADDR_GET_SYSMODE)
     a.ldr_uoff("w20", "x0", 0)
+    a.bl(ADDR_GET_FLEX_TV_MANUAL)
+    a.ldr_uoff("w21", "x0", 0)
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_RELEASE)
-    # Gate out Still mode explicitly
-    a.mov_reg("w0", "w20")
-    a.bl(ADDR_SYSMODE_IS_STILL)
-    a.tst_imm1("w0", 0xff)
-    a.b_cond("ne", "manual_tv_false")
-    # Check Movie or S&Q system mode
-    a.mov_reg("w0", "w20")
-    a.bl(ADDR_SYSMODE_IS_MOVIE)
-    a.tst_imm1("w0", 0xff)
-    a.b_cond("ne", "manual_tv_check_pred")
-    a.mov_reg("w0", "w20")
-    a.bl(ADDR_SYSMODE_IS_SQ)
-    a.tst_imm1("w0", 0xff)
-    a.b_cond("eq", "manual_tv_false")
-    a.label("manual_tv_check_pred")
-    a.bl(ADDR_IS_MANUAL_A)
-    a.and_imm("w19", "w0", 1)
-    a.cbnz("w19", "manual_tv_true")
-    a.bl(ADDR_IS_MANUAL_B)
-    a.and_imm("w19", "w0", 1)
-    a.cbnz("w19", "manual_tv_true")
-    # Also support S&Q Tv-Priority (S mode: vtable+0xae8 == 4)
-    a.mov_reg("w0", "w20")
-    a.bl(ADDR_SYSMODE_IS_SQ)
-    a.tst_imm1("w0", 0xff)
-    a.b_cond("eq", "manual_tv_false")
-    a.adrp_add("x0", ADDR_VTABLE_PTR_GOT)
-    a.ldr_uoff("x0", "x0", 0)
-    a.cbz("x0", "manual_tv_false")
-    a.add_imm("x0", "x0", 0x10)
-    a.str_uoff("x0", "x29", 0x28)
-    a.ldr_uoff("x1", "x0", 0xae8)
-    a.add_imm("x0", "x29", 0x28)
-    a.blr("x1")
-    a.cmp_imm("w0", 4)
+
+    a.cmp_imm("w20", 15)
     a.b_cond("eq", "manual_tv_true")
+    a.cmp_imm("w20", 16)
+    a.b_cond("eq", "manual_tv_true")
+    a.cmp_imm("w20", 20)
+    a.b_cond("eq", "manual_tv_true")
+    a.cmp_imm("w20", 21)
+    a.b_cond("eq", "manual_tv_true")
+    a.cmp_imm("w20", 27)
+    a.b_cond("eq", "manual_tv_check_flex")
+    a.cmp_imm("w20", 28)
+    a.b_cond("ne", "manual_tv_false")
+    a.label("manual_tv_check_flex")
+    a.cmp_imm("w21", 1)
+    a.b_cond("eq", "manual_tv_true")
+
     a.label("manual_tv_false")
     a.movz("w0", 0)
     a.b("manual_tv_done")
@@ -628,33 +639,53 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.adrp_add("x1", RW_STATE_BASE)
     a.str_uoff("w19", "x1", OFF_MODE_OK)
     a.mov_reg("w0", "w19")
+    a.ldp_uoff("x21", "x22", "sp", 0x20)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
+    a.ldp_post("x29", "x30", "sp", 0x40)
     a.ret()
 
     # --- Helper: zvsa_get_effective_fps_x100() -> w0 = fps_x100 ---
-    # Reads sysmode -> if S&Q: get_sq_fps() -> tbl_sq_fps[idx]*100
-    #               else:     get_movie_rec_fps()[get_ntsc_pal()] -> tbl_movie_fps_x100[idx]
+    # Reads sysmode + file_format (fallback attr @ 0x028ad6c8 if == 0xb).
+    #   S&Q:   get_sq_fps() (+0x28 if file_format == 12 DCI 4K), fallback [x0+8] if == 16
+    #   Movie: get_movie_fps_base() + tbl_idx * 0x28, fallback [x0+8] if == 7 -> tbl_movie_fps_x100[idx]
     a.label("fn_get_fps_x100")
-    a.stp_pre("x29", "x30", "sp", -0x30)
+    a.stp_pre("x29", "x30", "sp", -0x40)
     a.mov_reg("x29", "sp")
     a.stp_uoff("x19", "x20", "sp", 0x10)
-    a.add_imm("x19", "x29", 0x28)
+    a.stp_uoff("x21", "x22", "sp", 0x20)
+    a.add_imm("x19", "x29", 0x30)
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_ACQUIRE)
     a.bl(ADDR_GET_SYSMODE)
     a.ldr_uoff("w20", "x0", 0)
-    a.mov_reg("x0", "w20" if False else "x19")
+    a.bl(ADDR_GET_FILE_FORMAT)
+    a.ldr_uoff("w21", "x0", 0)
+    a.cmp_imm("w21", 0xb)
+    a.b_cond("ne", "fps_ff_ok")
+    a.bl(ADDR_GET_FILE_FORMAT_ATTR)
+    a.ldr_uoff("w21", "x0", 0)
+    a.label("fps_ff_ok")
+    a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_RELEASE)
+
     a.mov_reg("w0", "w20")
     a.bl(ADDR_SYSMODE_IS_SQ)
     a.tst_imm1("w0", 0xff)
     a.b_cond("eq", "fps_is_movie")
+
     # S&Q path
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_ACQUIRE)
     a.bl(ADDR_GET_SQ_FPS)
+    a.cmp_imm("w21", 12)
+    a.b_cond("ne", "sq_fps_std")
+    a.add_imm("x0", "x0", 0x28)
+    a.label("sq_fps_std")
     a.ldr_uoff("w20", "x0", 0)
+    a.cmp_imm("w20", 16)
+    a.b_cond("ne", "sq_fps_val_ok")
+    a.ldr_uoff("w20", "x0", 8)
+    a.label("sq_fps_val_ok")
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_RELEASE)
     a.cmp_imm("w20", 15)
@@ -664,32 +695,51 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.movz("w1", 100)
     a.mul("w0", "w0", "w1")
     a.b("fps_done")
+
+    # Movie path (file_format 5..10 -> 0..5, 12 -> 6)
     a.label("fps_is_movie")
-    a.bl(ADDR_GET_NTSC_PAL)
-    a.mov_reg("w20", "w0")
+    a.sub_imm("w21", "w21", 5)
+    a.cmp_imm("w21", 7)
+    a.b_cond("hi", "fps_fallback_2398")
+    a.cmp_imm("w21", 6)
+    a.b_cond("eq", "fps_fallback_2398")
+    a.cmp_imm("w21", 7)
+    a.b_cond("ne", "fps_tbl_idx_ok")
+    a.movz("w21", 6)
+    a.label("fps_tbl_idx_ok")
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_ACQUIRE)
-    a.bl(ADDR_GET_MOVIE_FPS)
-    a.ldr_w_idx("w20", "x0", "w20")
+    a.bl(ADDR_GET_MOVIE_FPS_BASE)
+    a.movz("w1", 0x28)
+    a.mul("w1", "w21", "w1")
+    a.add_uxtw("x0", "x0", "w1")
+    a.ldr_uoff("w20", "x0", 0)
+    a.cmp_imm("w20", 7)
+    a.b_cond("ne", "movie_fps_val_ok")
+    a.ldr_uoff("w20", "x0", 8)
+    a.label("movie_fps_val_ok")
     a.mov_reg("x0", "x19")
     a.bl(ADDR_LOCK_RELEASE)
-    a.cmp_imm("w20", 7)
+    a.cmp_imm("w20", 8)
     a.b_cond("hi", "fps_fallback_2398")
     a.adr("x1", "tbl_movie_fps_x100")
     a.ldrh_idx("w0", "x1", "w20")
     a.b("fps_done")
+
     a.label("fps_fallback_2398")
     a.movz("w0", 2398)
     a.label("fps_done")
+    a.ldp_uoff("x21", "x22", "sp", 0x20)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
+    a.ldp_post("x29", "x30", "sp", 0x40)
     a.ret()
 
-    # --- Helper: zvsa_apply_shutter_for_angle(x0 = ctrl_obj_or_null) ---
+    # --- Helper: zvsa_apply_shutter_for_angle() ---
     # Computes t_target = angle_mdeg / (fps_x100 * 3600) sec,
     # calls ZV-E1's 0x2d13e28 to obtain the exact valid shutter list for current mode,
     # finds current entry index and nearest valid entry index minimizing max(p/q, q/p),
-    # and drives ADDR_SET_SHUT_SEQ(ctrl_obj, delta, 0) with OFF_GUARD=1.
+    # drives tramp_set_shut_seq(ctrl_obj, delta, 0) with OFF_GUARD=1 if delta != 0,
+    # and always notifies KEY_CUR_SHUTTER (0x37f) so UI OSD redraws even on delta==0.
     a.label("fn_apply_shutter")
     a.stp_pre("x29", "x30", "sp", -0x70)
     a.mov_reg("x29", "sp")
@@ -698,8 +748,9 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.stp_uoff("x23", "x24", "sp", 0x30)
     a.stp_uoff("x25", "x26", "sp", 0x40)
     a.stp_uoff("x27", "x28", "sp", 0x50)
-    a.sub_imm("sp", "sp", 0x480)  # stack buffer for 0x2d13e28 (0x440B) + cur_shutter (0x20B)
-    a.mov_reg("x28", "x0")  # ctrl_obj (or stack dummy if null)
+    # sp+0x000..0x43f: list_buf (0x440B), sp+0x440..0x45f: cur_shutter (0x20B),
+    # sp+0x460..0x46f: local ctrl_obj, sp+0x470..0x48f: lock token (disjoint from cur_shutter!)
+    a.sub_imm("sp", "sp", 0x490)
 
     a.bl("fn_get_state")
     a.mov_reg("x19", "x0")
@@ -738,8 +789,8 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.str_uoff("w1", "x19", OFF_TGT_NUMER)
     a.str_uoff("w0", "x19", OFF_TGT_DENOM)
 
-    # Read current shutter + mode args for 0x2d13e28 (mirrors 0x25cd5bc)
-    a.add_imm("x20", "sp", 0x440)  # lock token & 32B shutter struct copy at sp+0x440..0x460
+    # Read current shutter + mode args for 0x2d13e28 (mirrors 0x25cd5bc; lock token at sp+0x470)
+    a.add_imm("x20", "sp", 0x470)
     a.mov_reg("x0", "x20")
     a.bl(ADDR_LOCK_ACQUIRE)
     a.bl(ADDR_GET_CUR_SHUTTER)
@@ -792,13 +843,17 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     # Scan valid list: count at [sp+8], entries[i] at [sp+0x158 + 8*i]
     # entry u64 = (e_num << 32) | e_den
     a.ldr_uoff("x20", "sp", 8)     # count
-    a.cbz("x20", "apply_clear_guard")
+    a.cbz("x20", "apply_notify_and_clear")
     a.add_imm("x23", "sp", 0x158)  # entries ptr
     a.movz("x24", 0)               # loop index i
     a.mov_imm("w25", 0xffffffff)   # cur_idx = -1
     a.movz("w26", 0)               # best_idx = 0
     a.mov_imm("x10", 0x7fffffffffffffff)  # best_err = MAX
     a.movz("x11", 10000)
+    a.mov_imm("x12", 0x7fffffffffffffff)  # cur_near_err = MAX
+    a.mov_imm("w13", 0xffffffff)   # cur_near_idx = -1
+    a.lsr_imm("x14", "x27", 32)    # c_num = cur_val64 >> 32
+    a.mov_reg("w15", "w27")        # c_den = cur_val64 & 0xffffffff
 
     a.label("scan_loop")
     a.ldr_x_idx("x0", "x23", "x24")  # x0 = entries[i]
@@ -808,8 +863,6 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.label("scan_not_cur")
     # p = e_num * t_den (x22), q = e_den * t_num (x21)
     a.lsr_imm("x1", "x0", 32)      # x1 = e_num
-    a.and_imm("x2", "x0", 0xffffffff) if False else None
-    # mask lower 32 bits cleanly via mov w2, w0
     a.mov_reg("w2", "w0")          # x2 = e_den (zero-extended)
     a.mul("x3", "x1", "x22")       # p = e_num * t_den
     a.mul("x4", "x2", "x21")       # q = e_den * t_num
@@ -821,33 +874,51 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.mul("x5", "x5", "x11")        # hi * 10000
     a.udiv("x5", "x5", "x6")        # err = (hi * 10000) / lo
     a.cmp_reg("x5", "x10")
-    a.b_cond("hs", "scan_next")
+    a.b_cond("hs", "scan_check_cur_near")
     a.mov_reg("x10", "x5")
     a.mov_reg("w26", "w24")
     a.str_uoff("w1", "x19", OFF_ACT_NUMER)
     a.str_uoff("w2", "x19", OFF_ACT_DENOM)
+
+    a.label("scan_check_cur_near")
+    a.mul("x3", "x1", "x15")       # pc = e_num * c_den
+    a.mul("x4", "x2", "x14")       # qc = e_den * c_num
+    a.cbz("x3", "scan_next")
+    a.cbz("x4", "scan_next")
+    a.cmp_reg("x3", "x4")
+    a.csel("x5", "x3", "x4", "hs")
+    a.csel("x6", "x4", "x3", "hs")
+    a.mul("x5", "x5", "x11")
+    a.udiv("x5", "x5", "x6")
+    a.cmp_reg("x5", "x12")
+    a.b_cond("hs", "scan_next")
+    a.mov_reg("x12", "x5")
+    a.mov_reg("w13", "w24")
+
     a.label("scan_next")
     a.add_imm("x24", "x24", 1)
     a.cmp_reg("x24", "x20")
     a.b_cond("lo", "scan_loop")
 
-    # If cur_idx == -1, skip delta drive (or do not overshoot)
+    # Fall back to nearest valid entry if cur_shutter wasn't an exact bitwise list match
     a.cmp_imm("w25", 0)
-    a.b_cond("lt", "apply_clear_guard")
+    a.b_cond("ge", "apply_have_cur")
+    a.mov_reg("w25", "w13")
+    a.cmp_imm("w25", 0)
+    a.b_cond("lt", "apply_notify_and_clear")
+    a.label("apply_have_cur")
     a.sub_reg("w1", "w26", "w25")   # signed delta = best_idx - cur_idx
-    a.cbz("w1", "apply_clear_guard")
-    # Drive ADDR_SET_SHUT_SEQ(ctrl_obj, w1_delta, 0)
+    a.cbz("w1", "apply_notify_and_clear")
+    # Drive tramp_set_shut_seq(ctrl_obj, w1_delta, 0) via stock ctrl_lock/unlock
     a.mov_reg("x20", "x1")          # save delta in w20
-    a.cbnz("x28", "have_ctrl_obj")
-    a.add_imm("x28", "sp", 0x468)
-    a.label("have_ctrl_obj")
-    a.str_uoff("xzr", "sp", 0x468)
+    a.add_imm("x28", "sp", 0x460)
+    a.str_uoff("xzr", "sp", 0x460)
     a.mov_reg("x0", "x28")
     a.bl(ADDR_CTRL_LOCK)
     a.mov_reg("x0", "x28")
     a.mov_reg("w1", "w20")
     a.movz("w2", 0)
-    a.bl(ADDR_SET_SHUT_SEQ)
+    a.bl("tramp_set_shut_seq")
     a.mov_reg("x0", "x28")
     a.bl(ADDR_CTRL_UNLOCK)
 
@@ -855,10 +926,12 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.add_imm("w0", "w0", 1)
     a.str_uoff("w0", "x19", OFF_APPLY_CNT)
 
-    a.label("apply_clear_guard")
+    a.label("apply_notify_and_clear")
+    a.movz("w0", KEY_CUR_SHUTTER)
+    a.bl(ADDR_MODEL_NOTIFY)
     a.str_uoff("wzr", "x19", OFF_GUARD)
     a.label("apply_ret")
-    a.add_imm("sp", "sp", 0x480)
+    a.add_imm("sp", "sp", 0x490)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
     a.ldp_uoff("x21", "x22", "sp", 0x20)
     a.ldp_uoff("x23", "x24", "sp", 0x30)
@@ -868,128 +941,137 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.ret()
 
     # =========================================================================
-    # HOOK 1: ADDR_DIAL_TV (0x01c42874): stp x29, x30, [sp, #-0x30]!
-    # x0 = this, x1 = dial_msg ([x1+0x10] = signed direction <0 / >0)
+    # HOOK 1: ADDR_SET_SHUT_SEQ (0x0268e8d0): stp x29, x30, [sp, #-0x70]!
+    # Unified dial/wheel/touchscreen/Fn shutter hook.
+    # x0 = ctrl, w1 = signed delta, w2 = drive_type
     # =========================================================================
-    a.label("hook_dial_tv")
+    a.label("tramp_set_shut_seq")
+    a.stp_pre("x29", "x30", "sp", -0x70)
+    a.b(ADDR_SET_SHUT_SEQ + 4)
+
+    a.label("hook_set_shut_seq")
+    a.cbz("w1", "tramp_set_shut_seq")
+    a.adrp_add("x9", RET_BYPASS_MODE_SYNC)
+    a.cmp_reg("x30", "x9")
+    a.b_cond("eq", "tramp_set_shut_seq")
+    a.adrp_add("x9", RET_BYPASS_ABS_A)
+    a.cmp_reg("x30", "x9")
+    a.b_cond("eq", "tramp_set_shut_seq")
+    a.adrp_add("x9", RET_BYPASS_ABS_B)
+    a.cmp_reg("x30", "x9")
+    a.b_cond("eq", "tramp_set_shut_seq")
+
+    a.adrp_add("x9", RW_STATE_BASE)
+    a.ldr_uoff("w10", "x9", OFF_MAGIC)
+    a.mov_imm("w11", STATE_MAGIC)
+    a.cmp_reg("w10", "w11")
+    a.b_cond("ne", "shut_seq_slow")
+    a.ldr_uoff("w10", "x9", OFF_GUARD)
+    a.cbnz("w10", "tramp_set_shut_seq")
+    a.ldr_uoff("w10", "x9", OFF_ENABLED)
+    a.cbz("w10", "tramp_set_shut_seq")
+
+    a.label("shut_seq_slow")
     a.stp_pre("x29", "x30", "sp", -0x30)
     a.mov_reg("x29", "sp")
     a.stp_uoff("x19", "x20", "sp", 0x10)
-    a.mov_reg("x19", "x0")
-    a.mov_reg("x20", "x1")
-    a.bl("fn_get_state")
-    a.ldr_uoff("w0", "x0", OFF_ENABLED)
-    a.cbz("w0", "dial_tv_stock")
-    a.bl("fn_is_movie_manual_tv")
-    a.cbz("w0", "dial_tv_stock")
-
-    # Active Movie/S&Q Manual-Tv: step angle_idx
-    a.ldr_uoff("w20", "x20", 0x10)  # signed dial dir (preserved across fn_get_state)
-    a.cbz("w20", "dial_tv_consumed")
-    a.bl("fn_get_state")
-    a.ldr_uoff("w2", "x0", OFF_ANGLE_IDX)
-    a.cmp_imm("w20", 0)
-    a.b_cond("lt", "dial_tv_slower")
-    # Faster shutter -> smaller angle -> angle_idx + 1 (clamp 18)
-    a.cmp_imm("w2", 18)
-    a.b_cond("hs", "dial_tv_apply")
-    a.add_imm("w2", "w2", 1)
-    a.b("dial_tv_store")
-    a.label("dial_tv_slower")
-    # Slower shutter -> larger angle -> angle_idx - 1 (clamp 0)
-    a.cbz("w2", "dial_tv_apply")
-    a.sub_imm("w2", "w2", 1)
-    a.label("dial_tv_store")
-    a.str_uoff("w2", "x0", OFF_ANGLE_IDX)
-    a.label("dial_tv_apply")
-    a.movz("x0", 0)
-    a.bl("fn_apply_shutter")
-    a.label("dial_tv_consumed")
-    a.movz("w0", 1)
-    a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
-    a.ret()
-
-    a.label("dial_tv_stock")
-    # Restore x0, x1 and jump past patched prologue (mov x29, sp @ 0x01c42878)
-    a.mov_reg("x0", "x19")
-    a.mov_reg("x1", "x20")
-    a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
-    a.stp_pre("x29", "x30", "sp", -0x30)
-    a.b(ADDR_DIAL_TV + 4)
-
-    # =========================================================================
-    # HOOK 2: ADDR_DIAL_WHEEL (0x01c4e28c): stp x29, x30, [sp, #-0x50]!
-    # x0 = obj, w1 = signed delta clicks, w2 = drive_type
-    # =========================================================================
-    a.label("hook_dial_wheel")
-    a.stp_pre("x29", "x30", "sp", -0x30)
-    a.mov_reg("x29", "sp")
-    a.stp_uoff("x19", "x20", "sp", 0x10)
-    a.str_uoff("w2", "sp", 0x20)  # preserve full w2 across fn_get_state/fn_is_movie_manual_tv
+    a.str_uoff("w2", "sp", 0x20)
     a.mov_reg("x19", "x0")
     a.mov_reg("w20", "w1")
-    a.and_imm("w2", "w2", 0xff)
-    a.cbnz("w2", "dial_wheel_stock_restore")  # pass non-0 drive_type through
-    a.bl("fn_get_state")
-    a.ldr_uoff("w0", "x0", OFF_ENABLED)
-    a.cbz("w0", "dial_wheel_stock_restore")
-    a.bl("fn_is_movie_manual_tv")
-    a.cbz("w0", "dial_wheel_stock_restore")
 
-    a.cbz("w20", "dial_wheel_done")
+    a.bl("fn_get_state")
+    a.ldr_uoff("w1", "x0", OFF_GUARD)
+    a.cbnz("w1", "shut_seq_restore_tramp")
+    a.ldr_uoff("w1", "x0", OFF_ENABLED)
+    a.cbz("w1", "shut_seq_restore_tramp")
+    a.bl("fn_is_movie_manual_tv")
+    a.cbz("w0", "shut_seq_restore_tramp")
+
     a.bl("fn_get_state")
     a.ldr_uoff("w2", "x0", OFF_ANGLE_IDX)
+    a.cmp_imm("w2", 18)
+    a.b_cond("ls", "shut_seq_idx_ok")
+    a.movz("w2", DEFAULT_ANGLE_IDX)
+    a.label("shut_seq_idx_ok")
     a.cmp_imm("w20", 0)
-    a.b_cond("lt", "dial_wheel_slower")
+    a.b_cond("lt", "shut_seq_slower")
+    # Faster shutter -> smaller angle -> angle_idx + delta (clamped to [0..18])
+    a.cmp_imm("w20", 18)
+    a.b_cond("ls", "shut_seq_add_ok")
+    a.movz("w20", 18)
+    a.label("shut_seq_add_ok")
     a.add_reg("w2", "w2", "w20")
     a.cmp_imm("w2", 18)
-    a.b_cond("ls", "dial_wheel_store")
+    a.b_cond("ls", "shut_seq_store")
     a.movz("w2", 18)
-    a.b("dial_wheel_store")
-    a.label("dial_wheel_slower")
-    a.add_reg("w2", "w2", "w20")
-    a.cmp_imm("w2", 0)
-    a.b_cond("ge", "dial_wheel_store")
+    a.b("shut_seq_store")
+
+    a.label("shut_seq_slower")
+    a.sub_reg("w20", "wzr", "w20")
+    a.cmp_imm("w20", 18)
+    a.b_cond("ls", "shut_seq_sub_ok")
+    a.movz("w20", 18)
+    a.label("shut_seq_sub_ok")
+    a.cmp_reg("w2", "w20")
+    a.b_cond("lo", "shut_seq_zero")
+    a.sub_reg("w2", "w2", "w20")
+    a.b("shut_seq_store")
+    a.label("shut_seq_zero")
     a.movz("w2", 0)
-    a.label("dial_wheel_store")
+
+    a.label("shut_seq_store")
     a.str_uoff("w2", "x0", OFF_ANGLE_IDX)
-    a.movz("x0", 0)
     a.bl("fn_apply_shutter")
-    a.label("dial_wheel_done")
     a.movz("w0", 1)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
     a.ldp_post("x29", "x30", "sp", 0x30)
     a.ret()
 
-    a.label("dial_wheel_stock_restore")
+    a.label("shut_seq_restore_tramp")
     a.mov_reg("x0", "x19")
     a.mov_reg("w1", "w20")
     a.ldr_uoff("w2", "sp", 0x20)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
     a.ldp_post("x29", "x30", "sp", 0x30)
-    a.stp_pre("x29", "x30", "sp", -0x50)
-    a.b(ADDR_DIAL_WHEEL + 4)
+    a.b("tramp_set_shut_seq")
 
     # =========================================================================
-    # HOOK 3: ADDR_FPS_SYNC (0x025d7728): stp x29, x30, [sp, #-0x40]!
-    # Runs stock FPS/rec-mode update first, then re-applies Shutter Angle if active.
+    # HOOK 2: ADDR_MOVIE_FPS_SYNC (0x0266cf54): stp x29, x30, [sp, #-0x60]!
+    # Runs stock set_movie_rec_frame_rate first, then re-applies Shutter Angle if active.
     # =========================================================================
-    a.label("tramp_fps_sync")
-    a.stp_pre("x29", "x30", "sp", -0x40)
-    a.b(ADDR_FPS_SYNC + 4)
+    a.label("tramp_movie_fps_sync")
+    a.stp_pre("x29", "x30", "sp", -0x60)
+    a.b(ADDR_MOVIE_FPS_SYNC + 4)
 
-    a.label("hook_fps_sync")
+    a.label("hook_movie_fps_sync")
     a.stp_pre("x29", "x30", "sp", -0x20)
     a.mov_reg("x29", "sp")
-    a.bl("tramp_fps_sync")
+    a.bl("tramp_movie_fps_sync")
     a.bl("fn_get_state")
     a.ldr_uoff("w0", "x0", OFF_ENABLED)
-    a.cbz("w0", "fps_sync_ret")
-    a.movz("x0", 0)
+    a.cbz("w0", "movie_fps_sync_ret")
     a.bl("fn_apply_shutter")
-    a.label("fps_sync_ret")
+    a.label("movie_fps_sync_ret")
+    a.ldp_post("x29", "x30", "sp", 0x20)
+    a.ret()
+
+    # =========================================================================
+    # HOOK 3: ADDR_FILE_FORMAT_SYNC (0x026f482c): stp x29, x30, [sp, #-0x60]!
+    # Runs stock set_file_format first, then re-applies Shutter Angle if active.
+    # =========================================================================
+    a.label("tramp_file_format_sync")
+    a.stp_pre("x29", "x30", "sp", -0x60)
+    a.b(ADDR_FILE_FORMAT_SYNC + 4)
+
+    a.label("hook_file_format_sync")
+    a.stp_pre("x29", "x30", "sp", -0x20)
+    a.mov_reg("x29", "sp")
+    a.bl("tramp_file_format_sync")
+    a.bl("fn_get_state")
+    a.ldr_uoff("w0", "x0", OFF_ENABLED)
+    a.cbz("w0", "file_format_sync_ret")
+    a.bl("fn_apply_shutter")
+    a.label("file_format_sync_ret")
     a.ldp_post("x29", "x30", "sp", 0x20)
     a.ret()
 
@@ -1004,38 +1086,48 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.label("hook_sq_fps_sync")
     a.stp_pre("x29", "x30", "sp", -0x20)
     a.mov_reg("x29", "sp")
-    a.str_uoff("x0", "sp", 0x10)
     a.bl("tramp_sq_fps_sync")
-    a.str_uoff("w0", "sp", 0x18)
+    a.str_uoff("w0", "sp", 0x10)
     a.bl("fn_get_state")
     a.ldr_uoff("w0", "x0", OFF_ENABLED)
     a.cbz("w0", "sq_fps_ret")
-    a.movz("x0", 0)
     a.bl("fn_apply_shutter")
     a.label("sq_fps_ret")
-    a.ldr_uoff("w0", "sp", 0x18)
+    a.ldr_uoff("w0", "sp", 0x10)
     a.ldp_post("x29", "x30", "sp", 0x20)
     a.ret()
 
     # =========================================================================
-    # HOOK 5: ADDR_KEY_DISPATCH_BL (0x01f7c7b8): bl #0x1f7b6ac
-    # Conflict-free with C2 (0x2150003 @ 0x1f7c61c).
-    # Toggles Shutter Angle on C1 (0x2150002) press (action==0) in Movie/S&Q Manual-Tv.
+    # HOOK 5: ADDR_KEY_REMAP_BL (0x01f7c718): bl #0x01910cd8
+    # Pre-remap raw key intercept (conflict-free with C2 0x02150003 @ 0x01f7c61c
+    # and Delete/Product Showcase 0x02030000).
+    # Toggles Shutter Angle on C1 ON (0x02150000) in Movie/S&Q Manual-Tv and
+    # suppresses C1 ON/OFF/REPEAT (0x02150000..0x02150002) as KEY_NONE (0x20000001)
+    # so stock Background Defocus never fires.
     # =========================================================================
-    a.label("hook_key_dispatch")
-    a.stp_pre("x29", "x30", "sp", -0x30)
+    a.label("hook_key_remap")
+    a.ldr_uoff("w9", "x1", 0)
+    a.mov_imm("w10", TOGGLE_KEY_C1)
+    a.sub_reg("w11", "w9", "w10")       # 0=ON, 1=OFF, 2=REPEAT, >2=other key
+    a.cmp_imm("w11", 2)
+    a.b_cond("hi", "key_pass_fast")
+
+    a.stp_pre("x29", "x30", "sp", -0x40)
     a.mov_reg("x29", "sp")
     a.stp_uoff("x19", "x20", "sp", 0x10)
+    a.stp_uoff("x21", "x22", "sp", 0x20)
+    a.str_uoff("w4", "sp", 0x30)
+    a.str_uoff("w11", "sp", 0x34)
     a.mov_reg("x19", "x0")
     a.mov_reg("x20", "x1")
-    a.ldr_uoff("w2", "x20", 8)  # key_code
-    a.mov_imm("w3", TOGGLE_KEY_C1)
-    a.cmp_reg("w2", "w3")
-    a.b_cond("ne", "key_pass")
-    a.ldr_uoff("w2", "x20", 0)  # action (0=ON)
-    a.cbnz("w2", "key_pass")
+    a.mov_reg("x21", "x2")
+    a.mov_reg("x22", "x3")
+
     a.bl("fn_is_movie_manual_tv")
-    a.cbz("w0", "key_pass")
+    a.cbz("w0", "key_pass_restore")
+
+    a.ldr_uoff("w11", "sp", 0x34)
+    a.cbnz("w11", "key_consumed")       # Suppress C1 OFF / REPEAT without toggling
 
     a.bl("fn_get_state")
     a.mov_imm("w3", TOGGLE_KEY_C1)
@@ -1046,47 +1138,55 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.ldr_uoff("w2", "x0", OFF_TOGGLE_CNT)
     a.add_imm("w2", "w2", 1)
     a.str_uoff("w2", "x0", OFF_TOGGLE_CNT)
-    a.cbz("w1", "key_consumed")
-    a.movz("x0", 0)
+    a.cbz("w1", "key_toggled_off")
     a.bl("fn_apply_shutter")
+    a.b("key_consumed")
+
+    a.label("key_toggled_off")
+    a.movz("w0", KEY_CUR_SHUTTER)
+    a.bl(ADDR_MODEL_NOTIFY)
+
     a.label("key_consumed")
-    a.movz("w0", 1)
+    a.mov_imm("w1", KEY_NONE)
+    a.str_uoff("w1", "x20", 0)
+    a.ldp_uoff("x21", "x22", "sp", 0x20)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
+    a.ldp_post("x29", "x30", "sp", 0x40)
     a.ret()
 
-    a.label("key_pass")
+    a.label("key_pass_restore")
     a.mov_reg("x0", "x19")
     a.mov_reg("x1", "x20")
+    a.mov_reg("x2", "x21")
+    a.mov_reg("x3", "x22")
+    a.ldr_uoff("w4", "sp", 0x30)
+    a.ldp_uoff("x21", "x22", "sp", 0x20)
     a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
-    a.b(ADDR_KEY_DISPATCH_INNER)
+    a.ldp_post("x29", "x30", "sp", 0x40)
+    a.label("key_pass_fast")
+    a.b(ADDR_KEY_REMAP_FN)
 
     # =========================================================================
-    # HOOK 6: ADDR_OSD_FORMAT (0x0248c674): stp x29, x30, [sp, #-0x40]!
-    # Calls original 0x248c674; if Shutter Angle ON + Movie/S&Q Manual-Tv:
-    # sets tok0 = "180°" (via 0x192a608/0x19acb68/0x1953bbc) and marks
-    # [x1_out+0x40] = OSD_SENTINEL (0x41).
+    # HOOK 6: ADDR_OSD_FORMAT (0x0248cc54 inside 0x0248cb6c): ldrb w0, [x19, #0x49]
+    # Note: 0x0248cc50 just zero-initialized x21 = x19 + 0x4c, and [x19 + 0x40..0x47]
+    # already holds numer/denom (left untouched for numeric callers).
+    # Clears [x19 + 0x3f]; if active, writes tok0 = "180°", sets [x19 + 0x3f] = 0x41,
+    # and jumps to 0x0248cd1c epilogue; else executes displaced ldrb and resumes.
     # =========================================================================
-    a.label("tramp_osd_format")
-    a.stp_pre("x29", "x30", "sp", -0x40)
-    a.b(ADDR_OSD_FORMAT + 4)
-
     a.label("hook_osd_format")
-    a.stp_pre("x29", "x30", "sp", -0x30)
+    a.stp_pre("x29", "x30", "sp", -0x20)
     a.mov_reg("x29", "sp")
-    a.stp_uoff("x19", "x20", "sp", 0x10)
-    a.mov_reg("x19", "x1")  # x1_out struct ptr
-    a.bl("tramp_osd_format")
+    a.str_uoff("x20", "sp", 0x10)
 
+    a.strb_uoff("wzr", "x19", 0x3f)
     a.bl("fn_get_state")
     a.mov_reg("x20", "x0")
     a.ldr_uoff("w0", "x20", OFF_ENABLED)
-    a.cbz("w0", "osd_fmt_done")
+    a.cbz("w0", "osd_fmt_stock")
     a.bl("fn_is_movie_manual_tv")
-    a.cbz("w0", "osd_fmt_done")
+    a.cbz("w0", "osd_fmt_stock")
 
-    # Format active angle string in state OFF_OSD_BUF and write Token 0
+    # Copy active angle UTF-8 string into RW_STATE + OFF_OSD_BUF and set Token 0
     a.ldr_uoff("w1", "x20", OFF_ANGLE_IDX)
     a.cmp_imm("w1", 18)
     a.b_cond("ls", "osd_idx_ok")
@@ -1096,7 +1196,6 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.movz("w3", 12)
     a.mul("w1", "w1", "w3")
     a.add_uxtw("x1", "x2", "w1")
-    # Copy 12 bytes to x20 + OFF_OSD_BUF (3 words)
     a.ldr_uoff("w2", "x1", 0)
     a.ldr_uoff("w3", "x1", 4)
     a.str_uoff("w2", "x20", OFF_OSD_BUF)
@@ -1104,55 +1203,101 @@ def build_cave() -> Tuple[bytes, Dict[str, int]]:
     a.ldr_uoff("w2", "x1", 8)
     a.str_uoff("w2", "x20", OFF_OSD_BUF + 8)
 
-    a.add_imm("x0", "x19", 0x4c)
-    a.bl(ADDR_OSD_TOKENS_INIT)
-    a.add_imm("x0", "x19", 0x4c)
+    a.mov_reg("x0", "x21")
     a.movz("w1", 0)
     a.bl(ADDR_OSD_TOKEN_SLOT)
     a.add_imm("x1", "x20", OFF_OSD_BUF)
     a.bl(ADDR_OSD_TOKEN_SET_STR)
 
+    a.strb_uoff("wzr", "x19", 0x3c)  # Enable Linux UX text draw of shutter angle on ZV-E1
     a.movz("w0", OSD_SENTINEL)
-    a.strb_uoff("w0", "x19", 0x40)
-    a.movz("w0", 1)
-    a.strh_uoff("w0", "x19", 0x42)
-    a.strb_uoff("wzr", "x19", 0x48)
-    a.strb_uoff("wzr", "x19", 0x49)
+    a.strb_uoff("w0", "x19", 0x3f)
 
-    a.label("osd_fmt_done")
-    a.ldp_uoff("x19", "x20", "sp", 0x10)
-    a.ldp_post("x29", "x30", "sp", 0x30)
-    a.ret()
+    a.ldr_uoff("x20", "sp", 0x10)
+    a.ldp_post("x29", "x30", "sp", 0x20)
+    a.b(ADDR_OSD_FORMAT_EPILOGUE)
+
+    a.label("osd_fmt_stock")
+    a.ldr_uoff("x20", "sp", 0x10)
+    a.ldp_post("x29", "x30", "sp", 0x20)
+    a.ldrb_uoff("w0", "x19", 0x49)
+    a.b(ADDR_OSD_FORMAT + 4)
 
     # =========================================================================
     # HOOK 7: ADDR_OSD_VIEW_MP (0x01990fb0): ldrb w0, [x20, #0x2c1]
-    # Note x1_out = x20 + 0x278, so [x1_out+0x40] = [x20+0x2b8], [x1_out+0x49] = [x20+0x2c1].
-    # If [x20+0x2b8] == 0x41 ('A'), set w0 = OSD_RAW_STR_PAT (0x0200a0c2) and branch -> 0x199100c
+    # x1_out = x20 + 0x278, so [x1_out+0x3f] = [x20+0x2b7].
+    # If == 0x41, set w0 = 0xa0c2 and jump -> 0x01991008 (`movk w0, #0x200, lsl #16`).
     # =========================================================================
     a.label("hook_osd_view_mp")
-    a.ldrb_uoff("w0", "x20", 0x2b8)
+    a.ldrb_uoff("w0", "x20", 0x2b7)
     a.cmp_imm("w0", OSD_SENTINEL)
     a.b_cond("ne", "view_mp_stock")
-    a.mov_imm("w0", OSD_RAW_STR_PAT)
-    a.b(0x0199100c)
+    a.movz("w0", OSD_RAW_STR_PAT & 0xffff)
+    a.b(ADDR_OSD_VIEW_MP_JOIN)
     a.label("view_mp_stock")
     a.ldrb_uoff("w0", "x20", 0x2c1)
     a.b(ADDR_OSD_VIEW_MP + 4)
 
     # =========================================================================
-    # HOOK 8: ADDR_OSD_LIVEVIEW (0x022449b4): ldrb w1, [x29, #0x89]
-    # If [x29+0x80] == 0x41 ('A'), set w0 = OSD_RAW_STR_PAT (0x0200a0c2) and branch -> 0x22449d8
-    # (0x22449d8 executes `add x1, x21, #0x4c` before `0x22449dc: str w0, [x19, #0x30]`).
+    # HOOKS 8-10: LiveView widgets 1/2/3 (`ldrb w0, [x29, #0x81]`)
+    # x21 = x29 + 0x38, so [x21+0x3f] = [x29+0x77].
+    # If == 0x41, set w0 = 0xa0c2 and jump -> JOIN (`movk w0, #0x200, lsl #16`).
     # =========================================================================
-    a.label("hook_osd_liveview")
-    a.ldrb_uoff("w1", "x29", 0x80)
-    a.cmp_imm("w1", OSD_SENTINEL)
-    a.b_cond("ne", "lv_stock")
-    a.mov_imm("w0", OSD_RAW_STR_PAT)
-    a.b(0x022449d8)
-    a.label("lv_stock")
-    a.ldrb_uoff("w1", "x29", 0x89)
-    a.b(ADDR_OSD_LIVEVIEW + 4)
+    for lbl, va, join_va in (
+        ("lv1", ADDR_OSD_LV1, ADDR_OSD_LV1_JOIN),
+        ("lv2", ADDR_OSD_LV2, ADDR_OSD_LV2_JOIN),
+        ("lv3", ADDR_OSD_LV3, ADDR_OSD_LV3_JOIN),
+    ):
+        a.label(f"hook_osd_{lbl}")
+        a.ldrb_uoff("w0", "x29", 0x77)
+        a.cmp_imm("w0", OSD_SENTINEL)
+        a.b_cond("ne", f"{lbl}_stock")
+        a.movz("w0", OSD_RAW_STR_PAT & 0xffff)
+        a.b(join_va)
+        a.label(f"{lbl}_stock")
+        a.ldrb_uoff("w0", "x29", 0x81)
+        a.b(va + 4)
+
+    # =========================================================================
+    # HOOK 11: ADDR_VIEW_MP_UPDATE (0x01991080): ldrb w0, [x19, #0x2b4]
+    # On ZV-E1 (feature_manager == 0), stock jumps straight to ret when [x19+0x2b4]==1
+    # without hiding child Linux text widget. When widget is hidden ([x19+0x2a4]==0)
+    # or toggled OFF via C1 ([x19+0x2b4]!=0), explicitly hide child text widget (x19 + 0x5a0)
+    # before returning so Menu/Playback/clean DISP and stock RTOS "1/48" take over cleanly.
+    # When visible ([x19+0x2a4]!=0) and active ([x19+0x2b4]==0), draw Linux UX at 0x01991088.
+    # =========================================================================
+    a.label("hook_view_mp_update")
+    a.ldrb_uoff("w0", "x19", 0x2a4)
+    a.cbz("w0", "view_mp_update_hide")
+    a.ldrb_uoff("w0", "x19", 0x2b4)
+    a.cbz("w0", "view_mp_update_draw")
+    a.label("view_mp_update_hide")
+    a.add_imm("x0", "x19", 0x5a0)
+    a.movz("w1", 3)
+    a.bl(ADDR_WIDGET_SET_MODE)
+    a.b(ADDR_VIEW_MP_UPDATE_RET)
+    a.label("view_mp_update_draw")
+    a.b(ADDR_VIEW_MP_UPDATE_DRAW)
+
+    # =========================================================================
+    # HOOKS 12-13: ADDR_MP_DESC_MODE_BL (0x01991d80) & ADDR_MP_SYNC_MODE_BL (0x01991f6c)
+    # Both originally call ux::wgtsys::Widget::getMode() (0x017dd820) to decide whether
+    # the RTOS/MP hardware plane renders a widget (mode != 3 -> drawn by RTOS).
+    # For view_mp_shutter_speed ONLY ([x0+0x208] == 5) when Shutter Angle wrote OSD_SENTINEL
+    # ([x0+0x2b7] == 0x41), return 3 (HIDDEN) so RTOS suppresses "1/50" while Linux UX draws "180°".
+    # All other widgets or inactive/Still/Auto-Tv states tail-call stock 0x017dd820.
+    # =========================================================================
+    a.label("hook_mp_get_mode")
+    a.ldr_uoff("w9", "x0", 0x208)
+    a.cmp_imm("w9", 5)
+    a.b_cond("ne", "mp_get_mode_stock")
+    a.ldrb_uoff("w9", "x0", 0x2b7)
+    a.cmp_imm("w9", OSD_SENTINEL)
+    a.b_cond("ne", "mp_get_mode_stock")
+    a.movz("w0", 3)
+    a.ret()
+    a.label("mp_get_mode_stock")
+    a.b(ADDR_WIDGET_GET_MODE)
 
     cave_bytes = a.finalize()
     assert len(cave_bytes) <= (RX_CAVE_LIMIT - RX_CAVE_BASE), (
@@ -1178,14 +1323,19 @@ def main() -> int:
     cave_orig = zv[RX_CAVE_BASE : RX_CAVE_BASE + len(cave_bytes)]
 
     hook_specs = [
-        ("hook_dial_tv",         ADDR_DIAL_TV,        encode_b(ADDR_DIAL_TV, labels["hook_dial_tv"])),
-        ("hook_dial_wheel",      ADDR_DIAL_WHEEL,     encode_b(ADDR_DIAL_WHEEL, labels["hook_dial_wheel"])),
-        ("hook_fps_sync",        ADDR_FPS_SYNC,       encode_b(ADDR_FPS_SYNC, labels["hook_fps_sync"])),
-        ("hook_sq_fps_sync",     ADDR_SQ_FPS_SYNC,    encode_b(ADDR_SQ_FPS_SYNC, labels["hook_sq_fps_sync"])),
-        ("hook_key_dispatch_bl", ADDR_KEY_DISPATCH_BL, encode_bl(ADDR_KEY_DISPATCH_BL, labels["hook_key_dispatch"])),
-        ("hook_osd_format",      ADDR_OSD_FORMAT,     encode_b(ADDR_OSD_FORMAT, labels["hook_osd_format"])),
-        ("hook_osd_view_mp",     ADDR_OSD_VIEW_MP,    encode_b(ADDR_OSD_VIEW_MP, labels["hook_osd_view_mp"])),
-        ("hook_osd_liveview",    ADDR_OSD_LIVEVIEW,   encode_b(ADDR_OSD_LIVEVIEW, labels["hook_osd_liveview"])),
+        ("hook_set_shut_seq",     ADDR_SET_SHUT_SEQ,     encode_b(ADDR_SET_SHUT_SEQ,     labels["hook_set_shut_seq"])),
+        ("hook_movie_fps_sync",   ADDR_MOVIE_FPS_SYNC,   encode_b(ADDR_MOVIE_FPS_SYNC,   labels["hook_movie_fps_sync"])),
+        ("hook_file_format_sync", ADDR_FILE_FORMAT_SYNC, encode_b(ADDR_FILE_FORMAT_SYNC, labels["hook_file_format_sync"])),
+        ("hook_sq_fps_sync",      ADDR_SQ_FPS_SYNC,      encode_b(ADDR_SQ_FPS_SYNC,      labels["hook_sq_fps_sync"])),
+        ("hook_key_remap_bl",     ADDR_KEY_REMAP_BL,     encode_bl(ADDR_KEY_REMAP_BL,    labels["hook_key_remap"])),
+        ("hook_osd_format",       ADDR_OSD_FORMAT,       encode_b(ADDR_OSD_FORMAT,       labels["hook_osd_format"])),
+        ("hook_osd_view_mp",      ADDR_OSD_VIEW_MP,      encode_b(ADDR_OSD_VIEW_MP,      labels["hook_osd_view_mp"])),
+        ("hook_osd_lv1",          ADDR_OSD_LV1,          encode_b(ADDR_OSD_LV1,          labels["hook_osd_lv1"])),
+        ("hook_osd_lv2",          ADDR_OSD_LV2,          encode_b(ADDR_OSD_LV2,          labels["hook_osd_lv2"])),
+        ("hook_osd_lv3",          ADDR_OSD_LV3,          encode_b(ADDR_OSD_LV3,          labels["hook_osd_lv3"])),
+        ("hook_view_mp_update",   ADDR_VIEW_MP_UPDATE,   encode_b(ADDR_VIEW_MP_UPDATE,   labels["hook_view_mp_update"])),
+        ("hook_mp_desc_mode",     ADDR_MP_DESC_MODE_BL,  encode_bl(ADDR_MP_DESC_MODE_BL, labels["hook_mp_get_mode"])),
+        ("hook_mp_sync_mode",     ADDR_MP_SYNC_MODE_BL,  encode_bl(ADDR_MP_SYNC_MODE_BL, labels["hook_mp_get_mode"])),
     ]
 
     patches = [
@@ -1238,7 +1388,7 @@ def main() -> int:
             "default_enabled": True,
             "default_angle_deg": 180.0,
             "toggle_key": f"0x{TOGGLE_KEY_C1:08x}",
-            "toggle_key_name": "EVENT_INPUT_KEY_TACT_CUSTOM_ON (C1, conflict-free with C2 0x02150003)",
+            "toggle_key_name": "EVENT_INPUT_KEY_TACT_CUSTOM_ON (top C1 / Background Defocus; suppresses OFF 0x02150001 & REPEAT 0x02150002; conflict-free with C2 0x02150003)",
             "angles_deg": [m / 1000.0 for m in ANGLES_MDEG],
             "gate": "Movie & S&Q Manual-Tv only (M, S, Flex-Exp Tv-Manual; Still & Auto-Tv pass-through)",
         },

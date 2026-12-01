@@ -29,6 +29,7 @@ for _p in (CLI_DIR, SCRIPTS_DIR, SRC_COMMON):
 
 import reloc_guard  # noqa: E402
 import studio_cli  # noqa: E402
+import studio_step_run  # noqa: E402
 import verify_clean_room as vcr  # noqa: E402
 
 
@@ -186,7 +187,7 @@ class Zve1CinemaUnlocksTests(unittest.TestCase):
         self.assertEqual(cine_hooks & sa_hooks, set())
         self.assertEqual(cine_hooks & lcd_sites, set())
         self.assertEqual(sa_hooks & lcd_sites, set())
-        self.assertEqual(sa_design["ux"]["toggle_key"], "0x02150002")
+        self.assertEqual(sa_design["ux"]["toggle_key"], "0x02150000")
 
     def test_studio_cli_dry_run_preflight_gate_and_pack_resolution(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -327,6 +328,50 @@ class Zve1CinemaUnlocksTests(unittest.TestCase):
                 sdir, "zve1_202", KIT_DIR, man, ["core_open_gate", "cine_ei", "shutter_angle"]
             )
             self.assertTrue(ok_ready, msg_ready)
+
+    def test_step_run_report_handles_a18_e18_zprobe(self) -> None:
+        class _FakeSession:
+            def __init__(self) -> None:
+                self.saved: dict[str, bytes] = {}
+                self.lines: list[str] = []
+
+            def save_bytes(self, name: str, data: bytes) -> None:
+                self.saved[name] = data
+
+            def say(self, line: str) -> None:
+                self.lines.append(line)
+
+        report_name = studio_step_run.BODY_CONFIG["zve1_202"]["report_name"]
+        cases = (
+            (
+                "A18",
+                b"shutter_angle_zv_202 level=A18\nOK: A18 readcheck PASSED (stock)\n",
+                "VERDICT READY (shutter_angle stock)",
+                "OK: A18 readcheck PASSED (stock)",
+            ),
+            (
+                "E18",
+                b"cineei_zv_202 level=E18\nREADCHECK_OK undo_applied=0\n",
+                "VERDICT READY (cine_ei stock)",
+                "READCHECK_OK undo_applied=0",
+            ),
+            (
+                "Zprobe",
+                b"ZV_WILDCARD_PROBE_RO_V1\nRESULT=PROBE_OK\n",
+                "VERDICT READY (wildcard probe ok)",
+                "RESULT=PROBE_OK",
+            ),
+        )
+        for which, payload, expected_verdict, expected_result in cases:
+            studio_step_run.use("zve1_202", which)
+            facts = studio_step_run.parse_readonly_result("zve1_202", which, payload)
+            sess = _FakeSession()
+            studio_step_run.report(sess, facts, which)
+            self.assertIn(report_name, sess.saved)
+            text = sess.saved[report_name].decode("utf8")
+            self.assertIn(expected_verdict, text)
+            self.assertIn(f"result: {expected_result}", text)
+            self.assertIn("no problem lines", text)
 
 
 if __name__ == "__main__":

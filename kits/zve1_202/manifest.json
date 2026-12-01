@@ -42,15 +42,15 @@
     },
     "A18": {
       "file": "libJit_zv_A18.so",
-      "sha256": "d67e499ba15f3d0519e3cabcbd4118057dc23877d3f4622913903d15b4b781ff",
-      "size": 10944,
+      "sha256": "cc9ae9c70ede9781f05cf48e2e4345249f2562032bb6ce18e5100ea7c493ed9f",
+      "size": 12304,
       "level": 105,
       "summary": "Read-only ZV-E1 Shutter Angle preflight check (appFw.so stock/applied verification)"
     },
     "E18": {
       "file": "libJit_zv_E18.so",
-      "sha256": "7ace326337edd2207758defb214cf6bf9c9ba73ef80192a1158ee1aaf15794a2",
-      "size": 12568,
+      "sha256": "6a33ac26df6b01c51e49c14d4711cc7c9f19d372432e6f311d606006e2d6360b",
+      "size": 12680,
       "level": 106,
       "summary": "Read-only ZV-E1 Cine EI / Dual Base ISO preflight check (appFw.so stock/applied verification)"
     }
@@ -786,29 +786,29 @@
     },
     "A19": {
       "file": "libJit_zv_A19.so",
-      "sha256": "c41241a69cfbb3491d1f549a2e9e1dd5004840e65c3a0f500ed5bc5ba3b225bc",
-      "size": 11856,
+      "sha256": "f67c01e53289c9ddb6a056c4b4f2dd33e246a70075f2ccb12b5c738b575b6f8d",
+      "size": 13224,
       "level": 19,
       "summary": "Apply ZV-E1 synthetic Shutter Angle volatile-RAM engine (shutter_angle_zv_202, 180 deg active)"
     },
     "A20": {
       "file": "libJit_zv_A20.so",
-      "sha256": "2d8882421c17e24477b54524bc10bfb92d11271c7418af37ee33add9ba5960c9",
-      "size": 11872,
+      "sha256": "049acec1b06d9ca26aef38fefd48c825394d778966c6765dd6e64ab49cab115a",
+      "size": 13232,
       "level": 20,
       "summary": "Put back ZV-E1 synthetic Shutter Angle volatile-RAM engine (shutter_angle_zv_202, 100% stock)"
     },
     "E19": {
       "file": "libJit_zv_E19.so",
-      "sha256": "63ef13b2a660f88964798a3453de6c3fd6c3513e58c43a1ec49331c8602fe890",
-      "size": 14552,
+      "sha256": "9ea9e2819e9ebce20ad519701cac22d1962122a8babb52a878cc15f8ef1a117a",
+      "size": 13976,
       "level": 19,
       "summary": "Apply ZV-E1 Cine EI / Quick / Base ISO 800/12800 + BK4 clamp (cineei_zv_202)"
     },
     "E20": {
       "file": "libJit_zv_E20.so",
-      "sha256": "833c2003f17b9ba3b9958f9f44273af4f91eea18a4766701924410d17560ea54",
-      "size": 14536,
+      "sha256": "0f32e0dd54c3e522e5819dd0fe42c7aa2aa1eb88ce594602dfcb04ad9b8e13f9",
+      "size": 13816,
       "level": 20,
       "summary": "Put back ZV-E1 Cine EI / Quick / Base ISO 800/12800 + BK4 clamp (cineei_zv_202, 100% stock)"
     }

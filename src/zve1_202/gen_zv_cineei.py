@@ -239,16 +239,18 @@ def build_islands() -> tuple[bytes, list[dict]]:
     return bytes(blob), hooks
 
 
-def collect_haita_runtime_targets(zv) -> tuple[list[dict], list[dict]]:
-    """Return (nid_targets, bss_flag_spans) for E19/E20."""
-    target_pids = (
-        [0x229, 0x22A, 0x569, 0x613, 0x61B, 0x620, 0x621, 0x622, 0x623, 0x624]
-        + [0x68E, 0x690, 0x691]
-        + list(range(0x699, 0x6B2))
-        + list(range(0x6B3, 0x6C0))
-        + list(range(0x6C7, 0x6D4))
-    )
-    pid_set = set(target_pids)
+def collect_haita_runtime_targets(zv) -> list[dict]:
+    """Return exact 76 static boot-inhibited (pid, nid, cnt_va, flag_va) tuples mirroring 0x02516c18."""
+    # Exact (val, nid) descriptor tables verified from appFw.so .rodata & 0x3c592b0
+    specs = [
+        (0x569, 0x3C57388, 4, False),   # parent nid 812 is supported at boot; only vals 2, 3 inhibited
+        (0x620, 0x3C573A8, 3, True),    # parent nid 816 + vals 0..2
+        (0x621, 0x3C40D80, 6, True),    # parent nid 1300 + vals 8..13
+        (0x622, 0x3C40BA0, 26, True),   # parent nid 1297 + vals 0..25
+        (0x623, 0x3C40C70, 14, True),   # parent nid 1298 + vals 0..13
+        (0x624, 0x3C40CE0, 20, True),   # parent nid 1299 + vals 6..25
+    ]
+    pid_set = {s[0] for s in specs}
     pid_to_nid: dict[int, int] = {}
     for a in range(0x3C4B000, 0x3C59000, 8):
         pr = zv.u32(a)
@@ -256,38 +258,55 @@ def collect_haita_runtime_targets(zv) -> tuple[list[dict], list[dict]]:
         if pr in pid_set and nid < 5000:
             pid_to_nid[pr] = nid
 
-    # Order nids cleanly; max <= 64 (actual = 51)
-    nid_targets = []
-    for p in target_pids:
-        if p in pid_to_nid:
-            nid = pid_to_nid[p]
-            nid_targets.append({
-                "pid": p,
-                "nid": nid,
-                "cnt_va": re_zv.HAITA_CNT_BASE + nid * 4,
-            })
-    assert len(nid_targets) <= 64
+    static_nids: list[dict] = []
+    seen_nids: set[int] = set()
 
-    # .bss availability flag spans: each 0x4eaee10[pid] buffer + 0x7e49700 (Log Shooting opt 4)
-    flag_spans = []
-    parent_pids = {0x620, 0x621, 0x622, 0x623, 0x624}
-    bit_offset = 0
-    for p in target_pids:
-        info_ptr = zv.ptr(re_zv.HAITA_BSS_TABLE + p * 16 + 8)
+    def add_entry(pid: int, nid: int, is_parent: bool, val: int, flag_va: int) -> None:
+        assert nid not in seen_nids, f"Duplicate nid {nid}"
+        seen_nids.add(nid)
+        cnt_va = re_zv.HAITA_CNT_BASE + nid * 4
+        assert re_zv.DATA_START <= cnt_va and cnt_va + 4 <= re_zv.BSS_VMA_END, (
+            f"cnt_va {hex(cnt_va)} out of range for nid {nid}"
+        )
+        assert re_zv.DATA_START <= flag_va and flag_va + 1 <= re_zv.BSS_VMA_END, (
+            f"flag_va {hex(flag_va)} out of range for nid {nid}"
+        )
+        static_nids.append({
+            "pid": pid,
+            "nid": nid,
+            "is_parent": is_parent,
+            "val": val,
+            "cnt_va": cnt_va,
+            "flag_va": flag_va,
+        })
+
+    for pid, arr_va, cnt, parent_inhibited in specs:
+        info_ptr = zv.ptr(re_zv.HAITA_BSS_TABLE + pid * 16 + 8)
         bss_va = zv.ptr(info_ptr)
-        length = zv.u32(info_ptr + 8)
-        # Skip [0] (+0x14 parent enablement) for 0x620..0x624 so Base ISO/EI stay properly grayed when Log Shooting < 2
-        if p in parent_pids and length > 1:
-            bss_va += 1
-            length -= 1
-        flag_spans.append({"pid": p, "va": bss_va, "len": length, "bit_base": bit_offset})
-        bit_offset += length
+        bss_len = zv.u32(info_ptr + 8)
+        pnid = pid_to_nid[pid]
+        pk = zv.u32(0x3C592B0 + pnid * 8)
+        pv = zv.u32(0x3C592B0 + pnid * 8 + 4)
+        assert pk == 0 and pv == pid, f"Parent nid {pnid} mismatch: ({pk}, {hex(pv)})"
 
-    # Log Shooting Cine EI option 4 (+0x18 = 0x7e49700) is checked directly by 0x1d16704
-    flag_spans.append({"pid": 0x569, "va": 0x7E49700, "len": 1, "bit_base": bit_offset})
-    bit_offset += 1
-    assert bit_offset <= 384, f"Too many flag bits ({bit_offset}) for 48-byte undo mask"
-    return nid_targets, flag_spans
+        if parent_inhibited:
+            add_entry(pid, pnid, True, -1, bss_va)
+
+        for i in range(cnt):
+            val = zv.u32(arr_va + i * 8)
+            nid = zv.u32(arr_va + i * 8 + 4)
+            vk = zv.u32(0x3C592B0 + nid * 8)
+            vv = zv.u32(0x3C592B0 + nid * 8 + 4)
+            assert vk == 4 and vv == val, f"Value nid {nid} mismatch for pid {hex(pid)}: ({vk}, {vv}) != (4, {val})"
+            assert 1 + val < bss_len + 1 and (1 + val) <= bss_len, (
+                f"flag offset 1+{val} exceeds bss_len {bss_len} for pid {hex(pid)}"
+            )
+            if pid == 0x569 and zv.u8(0x4565220 + val) != 0:
+                continue  # val=0 (Off) & val=1 (Flexible ISO) are supported at boot
+            add_entry(pid, nid, False, val, bss_va + 1 + val)
+
+    assert len(static_nids) == 76, f"Expected 76 static boot-inhibited NIDs, got {len(static_nids)}"
+    return static_nids
 
 
 def emit_header(
@@ -297,8 +316,7 @@ def emit_header(
     hooks: list[dict],
     ui_patches: list[dict],
     pred_patches: list[dict],
-    nid_targets: list[dict],
-    flag_spans: list[dict],
+    static_nids: list[dict],
     zv,
 ) -> None:
     lines = [
@@ -338,16 +356,11 @@ def emit_header(
         "    u64 patch;",
         "};",
         "",
-        "struct cineei_nid_target {",
+        "struct cineei_static_nid {",
         "    u64 cnt_va;",
+        "    u64 flag_va;",
         "    u16 pid;",
         "    u16 nid;",
-        "};",
-        "",
-        "struct cineei_flag_span {",
-        "    u64 va;",
-        "    u16 len;",
-        "    u16 bit_base;",
         "};",
         "",
     ]
@@ -393,17 +406,13 @@ def emit_header(
     lines.append("};")
     lines.append("")
 
-    lines.append(f"#define CINEEI_NID_COUNT {len(nid_targets)}U")
-    lines.append("static const struct cineei_nid_target CINEEI_NIDS[CINEEI_NID_COUNT] = {")
-    for n in nid_targets:
-        lines.append(f"    {{ 0x{n['cnt_va']:08x}ULL, 0x{n['pid']:04x}U, {n['nid']}U }},")
-    lines.append("};")
-    lines.append("")
-
-    lines.append(f"#define CINEEI_FLAG_SPAN_COUNT {len(flag_spans)}U")
-    lines.append("static const struct cineei_flag_span CINEEI_FLAG_SPANS[CINEEI_FLAG_SPAN_COUNT] = {")
-    for fs in flag_spans:
-        lines.append(f"    {{ 0x{fs['va']:08x}ULL, {fs['len']}U, {fs['bit_base']}U }}, /* pid 0x{fs['pid']:x} */")
+    lines.append(f"#define CINEEI_STATIC_NID_COUNT {len(static_nids)}U")
+    lines.append("static const struct cineei_static_nid CINEEI_STATIC_NIDS[CINEEI_STATIC_NID_COUNT] = {")
+    for e in static_nids:
+        role = "parent" if e["is_parent"] else f"val={e['val']}"
+        lines.append(
+            f"    {{ 0x{e['cnt_va']:08x}ULL, 0x{e['flag_va']:08x}ULL, 0x{e['pid']:04x}U, {e['nid']}U }}, /* {role} */"
+        )
     lines.append("};")
     lines.append("")
     lines.append("#endif /* EXPECTED_AP_CINEEI_ZV_V1_H */")
@@ -425,7 +434,7 @@ def main() -> int:
     cave_off = zv.offset(CAVE_VA)
     cave_expected = zv.data[cave_off : cave_off + len(cave_patch)]
 
-    nid_targets, flag_spans = collect_haita_runtime_targets(zv)
+    static_nids = collect_haita_runtime_targets(zv)
 
     hook_records = []
     for h in hooks:
@@ -475,8 +484,17 @@ def main() -> int:
         "ui_col13_patches": ui_patches,
         "haita_pred_patches": pred_patches,
         "haita_runtime": {
-            "nid_targets": [{"pid": hex(n["pid"]), "nid": n["nid"], "cnt_va": hex(n["cnt_va"])} for n in nid_targets],
-            "flag_spans": [{"pid": hex(f["pid"]), "va": hex(f["va"]), "len": f["len"], "bit_base": f["bit_base"]} for f in flag_spans],
+            "static_nids": [
+                {
+                    "pid": hex(e["pid"]),
+                    "nid": e["nid"],
+                    "is_parent": e["is_parent"],
+                    "val": e["val"],
+                    "cnt_va": hex(e["cnt_va"]),
+                    "flag_va": hex(e["flag_va"]),
+                }
+                for e in static_nids
+            ],
         },
         "verified_re": {"bk4_hooks": bk4_hooks, "layer3": layer3},
     }
@@ -490,16 +508,14 @@ def main() -> int:
         p.write_text(json_text)
 
     hdr_path = STUDIO_SRC / "expected_ap_cineei_zv_v1.h"
-    emit_header(hdr_path, cave_expected, cave_patch, hooks, ui_patches, pred_patches, nid_targets, flag_spans, zv)
+    emit_header(hdr_path, cave_expected, cave_patch, hooks, ui_patches, pred_patches, static_nids, zv)
 
     print(json.dumps({
         "cave_used_bytes": len(cave_patch),
         "hooks": len(hook_records),
         "ui_col13": len(ui_patches),
         "haita_preds": len(pred_patches),
-        "haita_nids": len(nid_targets),
-        "flag_spans": len(flag_spans),
-        "flag_total_bits": sum(f["len"] for f in flag_spans),
+        "haita_static_nids": len(static_nids),
     }))
     return 0
 

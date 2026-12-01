@@ -46,24 +46,24 @@ typedef long long i64;
 #define O_TRUNC  01000
 
 #define UNDO_MAGIC   0x565a4543U /* "CEZV" */
-#define UNDO_VERSION 1U
+#define UNDO_VERSION 2U
 
 struct cineei_undo_state {
     u32 magic;
     u32 version;
     u32 applied;
     u32 orig_ram_log;
-    u64 nid_dec_mask;
-    u8  flag_set_mask[48];
+    u8  nid_dec_mask[16]; /* 128 bits, covers CINEEI_STATIC_NID_COUNT (76) */
     u32 hooks_written;
     u32 preds_written;
     u32 ui_written;
+    u32 nids_decremented;
     u32 flags_written;
 };
 
 _Static_assert(sizeof(struct cineei_undo_state) <= CINEEI_BSS_UNDO_SIZE,
                "undo state exceeds 256-byte .bss reservation");
-_Static_assert(CINEEI_NID_COUNT <= 64U, "nid_dec_mask overflow");
+_Static_assert(CINEEI_STATIC_NID_COUNT <= 128U, "nid_dec_mask overflow");
 _Static_assert(CINEEI_CAVE_SIZE <= (CINEEI_CAVE_LIMIT - CINEEI_CAVE_VA), "cave overflow");
 
 __attribute__((noinline)) static i64 sc(i64 nr, i64 a0, i64 a1, i64 a2, i64 a3, i64 a4, i64 a5) {
@@ -385,99 +385,103 @@ static void run_cineei(void) {
     lb_str(&lb, "\n");
 
 #if LEVEL == 18
-    u32 nids_nz = 0;
-    for (u32 i = 0; i < CINEEI_NID_COUNT; i++) {
+    u32 nids_ge1 = 0;
+    for (u32 i = 0; i < CINEEI_STATIC_NID_COUNT; i++) {
         u32 cnt = 0;
-        if (bounds_ok(CINEEI_NIDS[i].cnt_va, 4U, 2) &&
-            mem_read(memfd, lo + CINEEI_NIDS[i].cnt_va, &cnt, 4U) && cnt > 0U) {
-            nids_nz++;
+        if (bounds_ok(CINEEI_STATIC_NIDS[i].cnt_va, 4U, 2) &&
+            mem_read(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &cnt, 4U) &&
+            cnt >= 1U && cnt <= 64U) {
+            nids_ge1++;
         }
     }
-    lb_str(&lb, "READCHECK_OK nids_nz="); lb_dec(&lb, (u64)nids_nz);
+    lb_str(&lb, "READCHECK_OK nids_ge1="); lb_dec(&lb, (u64)nids_ge1);
+    lb_char(&lb, '/'); lb_dec(&lb, (u64)CINEEI_STATIC_NID_COUNT);
     lb_str(&lb, " undo_applied="); lb_dec(&lb, (u64)(undo.magic == UNDO_MAGIC ? undo.applied : 0U));
     lb_str(&lb, "\n");
 
 #elif LEVEL == 19
     if (cave_is_patch && hooks_patch == CINEEI_HOOK_COUNT &&
         ui_patch == CINEEI_UI_COUNT && pred_patch == CINEEI_PRED_COUNT &&
-        undo.magic == UNDO_MAGIC && undo.applied == 1U) {
+        undo.magic == UNDO_MAGIC && undo.version == UNDO_VERSION && undo.applied == 1U) {
         lb_str(&lb, "APPLY_IDEMPOTENT_OK\n");
     } else if (!cave_is_stock || hooks_stock != CINEEI_HOOK_COUNT ||
                ui_stock != CINEEI_UI_COUNT || pred_stock != CINEEI_PRED_COUNT) {
         lb_str(&lb, "ERR: pre-apply guard mismatch\n");
     } else {
-        int ok = 1;
-        /* 1. Cave write + I/D cache sync */
-        if (!mem_write(memfd, lo + CINEEI_CAVE_VA, CINEEI_CAVE_PATCH, CINEEI_CAVE_SIZE)) ok = 0;
-        if (ok) sync_icache_range(lo + CINEEI_CAVE_VA, CINEEI_CAVE_SIZE);
-
-        /* 2. Data writes (GNU_RELRO predicates + UI col13 + .bss HAITA + undo snapshot) */
-        for (u32 i = 0; ok && i < CINEEI_PRED_COUNT; i++) {
-            u64 v = lo + CINEEI_PREDS[i].patch;
-            if (!mem_write(memfd, lo + CINEEI_PREDS[i].va, &v, 8U)) ok = 0;
-        }
-        for (u32 i = 0; ok && i < CINEEI_UI_COUNT; i++) {
-            u8 v = CINEEI_UI_BYTES[i].patch;
-            if (!mem_write(memfd, lo + CINEEI_UI_BYTES[i].va, &v, 1U)) ok = 0;
-        }
-
-        mem_zero(&undo, sizeof(undo));
-        undo.magic = UNDO_MAGIC;
-        undo.version = UNDO_VERSION;
-        undo.applied = 1U;
-        undo.orig_ram_log = ram_log;
-
-        for (u32 i = 0; ok && i < CINEEI_NID_COUNT; i++) {
+        int pre_ok = 1;
+        for (u32 i = 0; i < CINEEI_STATIC_NID_COUNT; i++) {
             u32 cnt = 0;
-            if (!bounds_ok(CINEEI_NIDS[i].cnt_va, 4U, 2) ||
-                !mem_read(memfd, lo + CINEEI_NIDS[i].cnt_va, &cnt, 4U)) {
-                ok = 0;
+            if (!bounds_ok(CINEEI_STATIC_NIDS[i].cnt_va, 4U, 2) ||
+                !bounds_ok(CINEEI_STATIC_NIDS[i].flag_va, 1U, 2) ||
+                !mem_read(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &cnt, 4U) ||
+                cnt == 0U || cnt > 64U) {
+                pre_ok = 0;
                 break;
-            }
-            if (cnt > 0U && cnt <= 64U) {
-                u32 nc = cnt - 1U;
-                if (!mem_write(memfd, lo + CINEEI_NIDS[i].cnt_va, &nc, 4U)) ok = 0;
-                undo.nid_dec_mask |= (1ULL << i);
             }
         }
+        if (!pre_ok) {
+            lb_str(&lb, "ERR: static nid cnt out of range\n");
+        } else {
+            int ok = 1;
+            /* 1. Cave write + I/D cache sync */
+            if (!mem_write(memfd, lo + CINEEI_CAVE_VA, CINEEI_CAVE_PATCH, CINEEI_CAVE_SIZE)) ok = 0;
+            if (ok) sync_icache_range(lo + CINEEI_CAVE_VA, CINEEI_CAVE_SIZE);
 
-        for (u32 s = 0; ok && s < CINEEI_FLAG_SPAN_COUNT; s++) {
-            u64 base = CINEEI_FLAG_SPANS[s].va;
-            u16 len = CINEEI_FLAG_SPANS[s].len;
-            u16 bit_base = CINEEI_FLAG_SPANS[s].bit_base;
-            u8 tmp[32];
-            if (len > sizeof(tmp) || !bounds_ok(base, (u32)len, 2) ||
-                !mem_read(memfd, lo + base, tmp, (u32)len)) {
-                ok = 0;
-                break;
+            /* 2. Data writes (GNU_RELRO predicates + UI col13 + .bss HAITA + undo snapshot) */
+            for (u32 i = 0; ok && i < CINEEI_PRED_COUNT; i++) {
+                u64 v = lo + CINEEI_PREDS[i].patch;
+                if (!mem_write(memfd, lo + CINEEI_PREDS[i].va, &v, 8U)) ok = 0;
             }
-            for (u16 k = 0; k < len; k++) {
-                if (tmp[k] == 0U) {
+            for (u32 i = 0; ok && i < CINEEI_UI_COUNT; i++) {
+                u8 v = CINEEI_UI_BYTES[i].patch;
+                if (!mem_write(memfd, lo + CINEEI_UI_BYTES[i].va, &v, 1U)) ok = 0;
+            }
+
+            mem_zero(&undo, sizeof(undo));
+            undo.magic = UNDO_MAGIC;
+            undo.version = UNDO_VERSION;
+            undo.applied = 1U;
+            undo.orig_ram_log = ram_log;
+
+            for (u32 i = 0; ok && i < CINEEI_STATIC_NID_COUNT; i++) {
+                u32 cnt = 0;
+                if (!mem_read(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &cnt, 4U) ||
+                    cnt == 0U || cnt > 64U) {
+                    ok = 0;
+                    break;
+                }
+                u32 nc = cnt - 1U;
+                if (!mem_write(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &nc, 4U)) {
+                    ok = 0;
+                    break;
+                }
+                undo.nid_dec_mask[i >> 3] |= (u8)(1U << (i & 7U));
+                undo.nids_decremented++;
+                /* Mirror 0x02515b0c: flip flag to 1 ONLY when refcount hits 0 */
+                if (nc == 0U) {
                     u8 one = 1U;
-                    if (!mem_write(memfd, lo + base + k, &one, 1U)) {
+                    if (!mem_write(memfd, lo + CINEEI_STATIC_NIDS[i].flag_va, &one, 1U)) {
                         ok = 0;
                         break;
                     }
-                    u32 bit = (u32)bit_base + (u32)k;
-                    undo.flag_set_mask[bit >> 3] |= (u8)(1U << (bit & 7U));
                     undo.flags_written++;
                 }
             }
+
+            undo.hooks_written = CINEEI_HOOK_COUNT;
+            undo.preds_written = CINEEI_PRED_COUNT;
+            undo.ui_written = CINEEI_UI_COUNT;
+            if (ok && !mem_write(memfd, lo + CINEEI_BSS_UNDO_VA, &undo, sizeof(undo))) ok = 0;
+
+            /* 3. .text hooks + I/D cache sync */
+            for (u32 i = 0; ok && i < CINEEI_HOOK_COUNT; i++) {
+                u32 insn = CINEEI_HOOKS[i].patch_insn;
+                if (!mem_write(memfd, lo + CINEEI_HOOKS[i].va, &insn, 4U)) ok = 0;
+                if (ok) sync_icache_range(lo + CINEEI_HOOKS[i].va, 4U);
+            }
+
+            lb_str(&lb, ok ? "APPLY_OK\n" : "ERR: apply failed\n");
         }
-
-        undo.hooks_written = CINEEI_HOOK_COUNT;
-        undo.preds_written = CINEEI_PRED_COUNT;
-        undo.ui_written = CINEEI_UI_COUNT;
-        if (ok && !mem_write(memfd, lo + CINEEI_BSS_UNDO_VA, &undo, sizeof(undo))) ok = 0;
-
-        /* 3. .text hooks + I/D cache sync */
-        for (u32 i = 0; ok && i < CINEEI_HOOK_COUNT; i++) {
-            u32 insn = CINEEI_HOOKS[i].patch_insn;
-            if (!mem_write(memfd, lo + CINEEI_HOOKS[i].va, &insn, 4U)) ok = 0;
-            if (ok) sync_icache_range(lo + CINEEI_HOOKS[i].va, 4U);
-        }
-
-        lb_str(&lb, ok ? "APPLY_OK\n" : "ERR: apply failed\n");
     }
 
 #elif LEVEL == 20
@@ -510,7 +514,7 @@ static void run_cineei(void) {
             if (ok) sync_icache_range(lo + CINEEI_HOOKS[i].va, 4U);
         }
 
-        /* 2. Restore GNU_RELRO predicates + UI col13 + .bss HAITA undo */
+        /* 2. Restore GNU_RELRO UI col13 + predicates + .bss HAITA undo */
         for (u32 i = 0; ok && i < CINEEI_UI_COUNT; i++) {
             u8 v = CINEEI_UI_BYTES[i].expected;
             if (!mem_write(memfd, lo + CINEEI_UI_BYTES[i].va, &v, 1U)) ok = 0;
@@ -521,30 +525,26 @@ static void run_cineei(void) {
         }
 
         if (undo.magic == UNDO_MAGIC && undo.version == UNDO_VERSION && undo.applied == 1U) {
-            for (u32 s = 0; ok && s < CINEEI_FLAG_SPAN_COUNT; s++) {
-                u64 base = CINEEI_FLAG_SPANS[s].va;
-                u16 len = CINEEI_FLAG_SPANS[s].len;
-                u16 bit_base = CINEEI_FLAG_SPANS[s].bit_base;
-                for (u16 k = 0; k < len; k++) {
-                    u32 bit = (u32)bit_base + (u32)k;
-                    if ((undo.flag_set_mask[bit >> 3] >> (bit & 7U)) & 1U) {
-                        u8 z = 0U;
-                        if (!mem_write(memfd, lo + base + k, &z, 1U)) {
-                            ok = 0;
-                            break;
-                        }
-                    }
-                }
-            }
-            for (u32 i = 0; ok && i < CINEEI_NID_COUNT; i++) {
-                if ((undo.nid_dec_mask >> i) & 1ULL) {
+            for (u32 i = 0; ok && i < CINEEI_STATIC_NID_COUNT; i++) {
+                if ((undo.nid_dec_mask[i >> 3] >> (i & 7U)) & 1U) {
                     u32 cnt = 0;
-                    if (!mem_read(memfd, lo + CINEEI_NIDS[i].cnt_va, &cnt, 4U)) {
+                    if (!mem_read(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &cnt, 4U)) {
                         ok = 0;
                         break;
                     }
                     u32 oc = cnt + 1U;
-                    if (!mem_write(memfd, lo + CINEEI_NIDS[i].cnt_va, &oc, 4U)) ok = 0;
+                    if (!mem_write(memfd, lo + CINEEI_STATIC_NIDS[i].cnt_va, &oc, 4U)) {
+                        ok = 0;
+                        break;
+                    }
+                    /* Mirror 0x02515b44: clear flag back to 0 ONLY on 0 -> 1 transition */
+                    if (cnt == 0U) {
+                        u8 z = 0U;
+                        if (!mem_write(memfd, lo + CINEEI_STATIC_NIDS[i].flag_va, &z, 1U)) {
+                            ok = 0;
+                            break;
+                        }
+                    }
                 }
             }
             struct cineei_undo_state z_undo;
