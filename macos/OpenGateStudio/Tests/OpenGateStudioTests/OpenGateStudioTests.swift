@@ -26,7 +26,7 @@ struct OpenGateStudioTests {
         return dir
     }
 
-    @Test("listBodies returns all 7 supported camera bodies")
+    @Test("listBodies returns all 9 supported camera bodies")
     func testListBodies() async throws {
         let bridge = try makeBridge()
         let (result, trace) = try await bridge.listBodies()
@@ -37,7 +37,9 @@ struct OpenGateStudioTests {
         #expect(ids.contains("a7s3_501"))
         #expect(ids.contains("fx3_702"))
         #expect(ids.contains("fx3a_200"))
+        #expect(ids.contains("fx3a_202"))
         #expect(ids.contains("a6700_200"))
+        #expect(ids.contains("a7iv_602"))
         #expect(ids.contains("a7c_203"))
         #expect(ids.contains("zve10_203"))
         for body in result.bodies {
@@ -57,7 +59,9 @@ struct OpenGateStudioTests {
         #expect(result.bodies["a7s3_501"]?.ok == true)
         #expect(result.bodies["fx3_702"]?.ok == true)
         #expect(result.bodies["fx3a_200"]?.ok == true)
+        #expect(result.bodies["fx3a_202"]?.ok == true)
         #expect(result.bodies["a6700_200"]?.ok == true)
+        #expect(result.bodies["a7iv_602"]?.ok == true)
         #expect(result.bodies["a7c_203"]?.ok == true)
         #expect(result.bodies["zve10_203"]?.ok == true)
     }
@@ -1142,6 +1146,11 @@ struct OpenGateStudioTests {
         #expect(a6700.isFx3aBlocked == false)
         #expect(UsbRegistryMonitor.mapSonyUsbProduct("A6700").bodyId == "a6700_200")
 
+        let a7iv = UsbRegistryMonitor.mapSonyUsbProduct("ILCE-7M4")
+        #expect(a7iv.bodyId == "a7iv_602")
+        #expect(a7iv.isFx3aBlocked == false)
+        #expect(UsbRegistryMonitor.mapSonyUsbProduct("A7M4").bodyId == "a7iv_602")
+
         let a7c = UsbRegistryMonitor.mapSonyUsbProduct("ILCE-7C")
         #expect(a7c.bodyId == "a7c_203")
         #expect(a7c.isFx3aBlocked == false)
@@ -1342,6 +1351,54 @@ struct OpenGateStudioTests {
         #expect(dumpResult.exitCode == 0)
         #expect(dumpResult.events.last?.type == "complete")
         #expect(dumpResult.events.last?.ready == true)
+    }
+
+    @Test("a7iv_602 and fx3a_202 mock preflight, express-apply, og_57k standalone, and putback succeed")
+    func testA7iv602AndFx3a202Workflow() async throws {
+        for bodyId in ["a7iv_602", "fx3a_202"] {
+            let sessionDir = try makeTempDir(prefix: "ogs-\(bodyId)")
+            defer { try? FileManager.default.removeItem(at: sessionDir) }
+            let bridge = try makeBridge(sessionDir: sessionDir)
+
+            let (stock, _) = try await bridge.preflight(
+                bodyId: bodyId,
+                mockCamera: true,
+                mockState: .stock,
+                sessionDir: sessionDir
+            )
+            #expect(stock.ok == true)
+            #expect(stock.ready == true)
+
+            let (expApp, _) = try await bridge.expressApply(
+                bodyId: bodyId,
+                packs: ["mp4_3x2", "screen_3x2"],
+                mockCamera: true,
+                mockState: .stock,
+                sessionDir: sessionDir
+            )
+            #expect(expApp.ok == true)
+            #expect(expApp.stepsRun.map(\.step) == ["Q19"])
+
+            let (expPut, _) = try await bridge.expressPutback(
+                bodyId: bodyId,
+                packs: ["mp4_3x2", "screen_3x2"],
+                mockCamera: true,
+                sessionDir: sessionDir
+            )
+            #expect(expPut.ok == true)
+            #expect(expPut.stepsRun.map(\.step) == ["Q20"])
+        }
+
+        let a7ivSessionDir = try makeTempDir(prefix: "ogs-a7iv-57k")
+        defer { try? FileManager.default.removeItem(at: a7ivSessionDir) }
+        let bridge57 = try makeBridge(sessionDir: a7ivSessionDir)
+        _ = try await bridge57.preflight(bodyId: "a7iv_602", mockCamera: true, mockState: .stock, sessionDir: a7ivSessionDir)
+        let (app57, _) = try await bridge57.apply(bodyId: "a7iv_602", packs: ["og_57k"], mockCamera: true, sessionDir: a7ivSessionDir)
+        #expect(app57.ok == true)
+        #expect(app57.stepsRun.map(\.step) == ["L13", "K5", "K16", "K19"])
+        let (put57, _) = try await bridge57.putback(bodyId: "a7iv_602", packs: ["og_57k"], mockCamera: true, sessionDir: a7ivSessionDir)
+        #expect(put57.ok == true)
+        #expect(put57.stepsRun.map(\.step) == ["K20", "K17", "K6", "L14"])
     }
 
     private func generate57KClipFixture(repoRoot: URL, mp4URL: URL, xmlURL: URL) throws {

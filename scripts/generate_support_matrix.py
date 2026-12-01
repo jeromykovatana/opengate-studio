@@ -152,11 +152,13 @@ def render_readme_block(data: dict[str, Any]) -> str:
         "a7s3_501": "Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜",
         "fx3_702": "Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜",
         "fx3a_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜",
+        "fx3a_202": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜",
         "a6700_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜",
+        "a7iv_602": "Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` awaiting HW test ⬜",
         "a7c_203": "Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜",
         "zve10_203": "Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜",
     }
-    for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200", "a7c_203", "zve10_203"):
+    for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203"):
         b = bodies[bid]
         lines.append(
             f"| **{b['camera']}** | `{b['model_id']}` | **`{b['firmware']}`** | `{bid}` | `{b['version_txt']}` | {b['helper_count']} `.so` | {hw_notes[bid]} |"
@@ -181,7 +183,7 @@ def render_readme_block(data: dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        "_Legend: ✅ Verified · 🟡 Partial (upstream/architectural evidence; full Studio conformance clip pending) · ⬜ Pending untouched camera original · ⛔ Hardware-blocked · — N/A. See the full matrix including blocked `50p/60p/120p` and `a7iv_602` rows in [docs/SUPPORT_MATRIX.md](docs/SUPPORT_MATRIX.md)._",
+        "_Legend: ✅ Verified · 🟡 Partial (upstream/architectural evidence; full Studio conformance clip pending) · ⬜ Pending untouched camera original · ⛔ Hardware-blocked · — N/A. See the full matrix including blocked `50p/60p/120p` rows in [docs/SUPPORT_MATRIX.md](docs/SUPPORT_MATRIX.md)._",
         END_MARKER,
     ])
     return "\n".join(lines)

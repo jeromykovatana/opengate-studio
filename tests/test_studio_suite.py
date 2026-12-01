@@ -2679,8 +2679,9 @@ class Phase2HardeningAndPacksTests(unittest.TestCase):
         self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3A"), ("fx3a_200", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3"), ("fx3_702", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILCE-6700"), ("a6700_200", False, None))
+        self.assertEqual(studio_cli._map_sony_usb_product("ILCE-7M4"), ("a7iv_602", False, None))
 
-        for new_bid in ("fx3a_200", "a6700_200"):
+        for new_bid in ("fx3a_200", "fx3a_202", "a6700_200", "a7iv_602"):
             self.assertIn(new_bid, loaded)
             with tempfile.TemporaryDirectory() as tmp:
                 rc_pre, pre_res = run_cli("preflight", "--body", new_bid, "--mock-camera", "--mock-state", "stock", "--session-dir", tmp, "--json")
@@ -2689,6 +2690,16 @@ class Phase2HardeningAndPacksTests(unittest.TestCase):
                 self.assertEqual(rc_app, 0, app_res)
                 rc_put, put_res = run_cli("putback", "--body", new_bid, "--packs", "mp4_3x2,screen_3x2", "--mock-camera", "--session-dir", tmp, "--json")
                 self.assertEqual(rc_put, 0, put_res)
+
+        # Standalone og_57k on a7iv_602 (mutually exclusive with 4K packs)
+        _, man_a7iv = loaded["a7iv_602"]
+        with self.assertRaises(ValueError):
+            studio_cli.resolve_pack_plan(man_a7iv, "apply", "og_57k,mp4_3x2")
+        steps_57k, active_57k = studio_cli.resolve_pack_plan(man_a7iv, "apply", "og_57k")
+        self.assertEqual(steps_57k, ["L13", "K5", "K16", "K19"])
+        self.assertEqual(active_57k, ["og_57k"])
+        put_57k, _ = studio_cli.resolve_pack_plan(man_a7iv, "putback", None, saved_active_packs=["og_57k"])
+        self.assertEqual(put_57k, ["K20", "K17", "K6", "L14"])
 
 
 if __name__ == "__main__":

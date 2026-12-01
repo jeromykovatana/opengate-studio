@@ -167,8 +167,9 @@ public struct BodySetupProfile {
                 isFX3: true,
                 isPowerSwitchResetBody: false
             )
-        case "fx3a_200":
-            let fw = bodyInfo?.firmware ?? "2.00"
+        case "fx3a_200", "fx3a_202":
+            let defaultFw = id == "fx3a_202" ? "2.02" : "2.00"
+            let fw = bodyInfo?.firmware ?? defaultFw
             return BodySetupProfile(
                 bodyId: id,
                 shortModelName: "Sony FX3A",
@@ -200,6 +201,24 @@ public struct BodySetupProfile {
                 stillsModeTitle: "Still/Movie/S&Q Switch -> Still",
                 stillsShortHint: "Still/Movie/S&Q switch on Still + dial on M / S / A / P",
                 stillsModeInstruction: "Set the Still/Movie/S&Q switch to Still and mode dial to M / S / A / P before connecting USB.",
+                isFX3: false,
+                isPowerSwitchResetBody: false
+            )
+        case "a7iv_602":
+            let fw = bodyInfo?.firmware ?? "6.02"
+            return BodySetupProfile(
+                bodyId: id,
+                shortModelName: "Sony a7 IV",
+                displayName: bodyInfo?.displayName ?? "ILCE-7M4 (A7 IV) \(fw)",
+                requiredFirmware: fw,
+                firmwareBadge: "a7 IV -> Ver. \(fw)",
+                firmwareCaution: nil,
+                bodySpecificMovieSetting: "APS-C S35 Shooting = Off · Auto Framing = Off",
+                powerSaveDetail: "MENU > Setup > Power Setting Option: Power Save Start Time = Off · Power Save by Monitor = Off · Auto Power OFF Temp. = High",
+                hasMonitorPowerSave: true,
+                stillsModeTitle: "Still/Movie/S&Q Dial -> Still",
+                stillsShortHint: "Still/Movie/S&Q dial on Still + mode dial on M / S / A / P",
+                stillsModeInstruction: "Set the Still/Movie/S&Q sub-dial to Still and top mode dial to M / S / A / P before connecting USB.",
                 isFX3: false,
                 isPowerSwitchResetBody: false
             )
@@ -370,10 +389,10 @@ public struct ModularPackDescriptor: Identifiable {
             let screenTitle: String
             let screenSubtitle: String
             switch bodyId {
-            case "fx3_702", "fx3a_200":
+            case "fx3_702", "fx3a_200", "fx3a_202":
                 screenTitle = "3:2 Rear LCD & Native De-Squeeze"
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
-            case "a6700_200":
+            case "a6700_200", "a7iv_602":
                 screenTitle = "3:2 Rear LCD Fill & Focus Frames"
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             case "a7s3_501":
@@ -430,6 +449,14 @@ public struct ModularPackDescriptor: Identifiable {
                 id: packId,
                 title: "2K 50p / 60p 3:2 Binned Open Gate (Standalone)",
                 subtitle: "Experimental 1920x1280 3:2 binned readout at 50p/59.94p (standalone — replaces 4K open-gate packs).",
+                icon: "rectangle.3.group",
+                tier: .experimental
+            )
+        case "og_57k":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "5.7K (5760x3840) 3:2 Open Gate (Standalone)",
+                subtitle: "Experimental 5760x3840 1:1 sensor readout + XAVC S/HS 300M M=1 (standalone — mutually exclusive with 4K core_open_gate & mp4_3x2).",
                 icon: "rectangle.3.group",
                 tier: .experimental
             )

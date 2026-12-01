@@ -1092,6 +1092,7 @@ _REPAIR_BODY_MODEL_NAMES = {
     "ilme-fx3": "ILME-FX3",
     "fx3a": "ILME-FX3A",
     "fx3a_200": "ILME-FX3A",
+    "fx3a_202": "ILME-FX3A",
     "ilme-fx3a": "ILME-FX3A",
     "a6700": "ILCE-6700",
     "a6700_200": "ILCE-6700",

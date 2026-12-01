@@ -33,7 +33,7 @@ try:
 except ImportError:
     studio_gyro = None  # type: ignore[assignment]
 
-BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200", "a7c_203", "zve10_203")
+BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
 OPTIONAL_PACK_ORDER = (
     "mp4_3x2",
     "anamorphic_3x2",
@@ -57,6 +57,7 @@ OPTIONAL_PACK_ORDER = (
     "shutter_angle",
     "cine_ei",
     "fhd60_3x2",
+    "og_57k",
     "screen_3x2",
     "fx3_playback",
     "zv_ftp_ram",
@@ -525,6 +526,8 @@ def resolve_pack_plan(
         selected = _parse_packs(packs_arg, packs)
         if "fhd60_3x2" in selected:
             return list(packs["fhd60_3x2"]["apply_steps"]), ["fhd60_3x2"]
+        if "og_57k" in selected:
+            return list(packs["og_57k"]["apply_steps"]), ["og_57k"]
 
         steps_run: list[str] = list(packs["core_open_gate"]["apply_steps"])
         active_packs = ["core_open_gate"]
@@ -539,7 +542,7 @@ def resolve_pack_plan(
             else:
                 steps_run.extend(packs["mp4_3x2"]["fallback_apply_steps"])
 
-        for p in (x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2")):
+        for p in (x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2", "og_57k")):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["apply_steps"])
                 active_packs.append(p)
@@ -560,14 +563,16 @@ def resolve_pack_plan(
                 selected = [
                     p
                     for p in OPTIONAL_PACK_ORDER
-                    if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
+                    if p in packs and p not in ("fhd60_3x2", "og_57k", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
                 ]
 
         if "fhd60_3x2" in selected:
             return list(packs["fhd60_3x2"]["putback_steps"]), []
+        if "og_57k" in selected:
+            return list(packs["og_57k"]["putback_steps"]), []
 
         steps_run = []
-        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2")]):
+        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2", "og_57k")]):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["putback_steps"])
 
@@ -906,6 +911,8 @@ def _resolve_putback_target_packs(
         selected = _parse_packs(packs_arg, packs)
         if "fhd60_3x2" in selected:
             return ["fhd60_3x2"]
+        if "og_57k" in selected:
+            return ["og_57k"]
         return ["core_open_gate", *selected]
     saved = saved_active_packs or []
     if saved:
@@ -915,7 +922,7 @@ def _resolve_putback_target_packs(
         *[
             p
             for p in OPTIONAL_PACK_ORDER
-            if p in packs and p not in ("fhd60_3x2", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
+            if p in packs and p not in ("fhd60_3x2", "og_57k", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
         ],
     ]
 
@@ -1104,6 +1111,8 @@ def _map_sony_usb_product(product_name: str | None) -> tuple[str | None, bool, s
         return "zve1_202", False, None
     if "ILCE-7SM3" in p_upper:
         return "a7s3_501", False, None
+    if "ILCE-7M4" in p_upper or "A7M4" in p_upper or "A7 IV" in p_upper or "A7IV" in p_upper:
+        return "a7iv_602", False, None
     if p_upper == "ILCE-7C" or re.search(r"(?<![A-Z0-9])ILCE-7C(?![A-Z0-9])", p_upper):
         return "a7c_203", False, None
     return None, False, None

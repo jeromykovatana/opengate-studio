@@ -128,6 +128,13 @@ public enum UsbRegistryMonitor {
             return ("a7s3_501", false, nil)
         }
 
+        if upper.contains("ILCE-7M4")
+            || containsToken(upper, "A7M4")
+            || upper.contains("A7 IV")
+            || containsToken(upper, "A7IV") {
+            return ("a7iv_602", false, nil)
+        }
+
         if !upper.contains("FX30")
             && !upper.contains("FX3A")
             && (upper.contains("ILME-FX3") || containsToken(upper, "FX3")) {

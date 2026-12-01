@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "release_maturity": "v0.3.2-alpha (7-Body Express & Cinema Release)",
+  "release_maturity": "v0.3.3-alpha (9-Body Express & Cinema Release)",
   "status_legend": {
     "yes": "Verified with published artifact or offline check",
     "partial": "Partial/upstream hardware report or architectural evidence; full Studio conformance bundle pending",
@@ -49,12 +49,26 @@
       "version_txt": "39181_03.2025080201",
       "helper_count": 41
     },
+    "fx3a_202": {
+      "camera": "Sony FX3A",
+      "model_id": "ILME-FX3A",
+      "firmware": "2.02",
+      "version_txt": "39181_05.2025122504",
+      "helper_count": 41
+    },
     "a6700_200": {
       "camera": "Sony a6700",
       "model_id": "ILCE-6700",
       "firmware": "2.00",
       "version_txt": "32001_06.2025052401",
       "helper_count": 19
+    },
+    "a7iv_602": {
+      "camera": "Sony a7 IV",
+      "model_id": "ILCE-7M4",
+      "firmware": "6.02",
+      "version_txt": "30181_18.2026041801",
+      "helper_count": 25
     },
     "a7c_203": {
       "camera": "Sony a7C",
@@ -108,6 +122,7 @@
         "shutter_angle",
         "cine_ei",
         "fhd60_3x2",
+        "og_57k",
         "fx3_playback",
         "zv_ftp_ram",
         "wildcard_menu"
@@ -916,6 +931,48 @@
       "notes": "FX3A 2.00 full Studio extension suite (L5..T20, R16..K20, Q19/F19); Capstone & clean-room byte-verified offline, awaiting hardware clips."
     },
     {
+      "body_id": "fx3a_202",
+      "firmware": "2.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC HS / S / S-I 4K",
+      "pack": "core_open_gate + mp4_3x2 + screen_3x2",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "ILME-FX3A 2.02 (39181_05.2025122504): 41 Studio .so helpers across 11 packs + Safe Daily/Cinema Full fused presets; Unicorn AArch64 + Thumb-2 verified, awaiting HW clips."
+    },
+    {
+      "body_id": "fx3a_202",
+      "firmware": "2.02",
+      "fps": "23.98p-120p",
+      "codec": "HFR / High-Bitrate / V60 / NR Off / HDMI / 2K 60p",
+      "pack": "hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "FX3A 2.02 full Studio extension suite (L5..T20, R16..K20, Q19/F19); Unicorn AArch64 + Thumb-2 verified offline, awaiting hardware clips."
+    },
+    {
       "body_id": "a6700_200",
       "firmware": "2.00",
       "fps": "23.98p / 25p / 29.97p / 50p (PAL)",
@@ -1045,22 +1102,64 @@
       "body_id": "a7iv_602",
       "firmware": "6.02",
       "fps": "23.98p / 25p / 29.97p",
-      "codec": "Clip Inspector Only",
-      "pack": "Upstream a7iv-open-gate-test",
-      "tier": "external",
+      "codec": "XAVC HS / S 4K",
+      "pack": "core_open_gate + mp4_3x2 + screen_3x2",
+      "tier": "experimental",
       "evidence": {
-        "byte_verified": "na",
-        "emulator_verified": "na",
-        "hardware_recorded": "na",
-        "clip_xml_validated": "partial",
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "ILCE-7M4 6.02 (30181_18.2026041801): 3840x2560 4K 3:2 (L13+L5+L16, V19 native 3:2 MP4/NRT/playback, S16 rear LCD fill + AF frames, Q19/Q20 Safe Daily fused); Unicorn AArch64 + Thumb-2 verified, awaiting HW test."
+    },
+    {
+      "body_id": "a7iv_602",
+      "firmware": "6.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "Live View",
+      "pack": "nr_off",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "na",
         "gyroflow_verified": "na",
         "catalyst_verified": "na",
         "nle_verified": "na",
         "playback_verified": "na",
-        "long_take_verified": "na",
-        "field_ready": "na"
+        "long_take_verified": "no",
+        "field_ready": "no"
       },
-      "notes": "Studio inspects a7 IV 3840x2560 and 5760x3840 clips; patching remains in upstream a7iv-open-gate-test."
+      "notes": "a7 IV 6.02 N16/N17 Spatial + Temporal NR Off verified in Unicorn AArch64 + Thumb-2 offline, awaiting HW test."
+    },
+    {
+      "body_id": "a7iv_602",
+      "firmware": "6.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC S / HS 4K 300M M=1 (5760x3840 3:2)",
+      "pack": "og_57k",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test."
     },
     {
       "body_id": "zve10m2_102",

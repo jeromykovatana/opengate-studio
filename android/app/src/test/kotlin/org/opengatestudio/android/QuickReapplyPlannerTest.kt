@@ -243,5 +243,11 @@ class QuickReapplyPlannerTest {
         )
         assertEquals("a6700_200", a6700.bodyId)
         assertEquals(false, a6700.isFx3aBlocked)
+
+        val a7iv = QuickReapplyPlanner.detectCameraFromUsbDevices(
+            listOf(mapOf("idProduct" to 0x0D01, "productName" to "ILCE-7M4"))
+        )
+        assertEquals("a7iv_602", a7iv.bodyId)
+        assertEquals(false, a7iv.isFx3aBlocked)
     }
 }

@@ -24,7 +24,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 import verify_clean_room as vcr  # noqa: E402
 
 DETERMINISTIC_ZIP_DT = (2026, 1, 1, 0, 0, 0)
-BODY_IDS = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200", "a7c_203", "zve10_203")
+BODY_IDS = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
 CLI_FILES = (
     "studio_cli.py",
     "studio_cineprobe.py",
@@ -72,7 +72,7 @@ def collect_android_kit_entries(repo_root: Path = REPO_ROOT) -> list[tuple[str, 
 
         src_dir = repo_root / "src" / body_id
         if src_dir.is_dir():
-            for expected in sorted(src_dir.glob("*_expected.json")):
+            for expected in sorted(list(src_dir.glob("*_expected.json")) + list(src_dir.glob("*_expected.h"))):
                 entries[f"src/{body_id}/{expected.name}"] = expected
 
     for cli_name in CLI_FILES:

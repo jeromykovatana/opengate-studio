@@ -42,7 +42,9 @@ KITS = (
     ("a7c_203", "a7c", "src/a7c_203/build_a7c_packs.sh", ("gen_a7c_packs.py",)),
     ("zve10_203", "zve10", "src/zve10_203/build_zve10_packs.sh", ("gen_zve10_packs.py",)),
     ("fx3a_200", "fx3a", "src/fx3a_200/build_fx3a_studio.sh", ("gen_fx3a_studio.py",)),
+    ("fx3a_202", "fx3a_202", "src/fx3a_202/build_fx3a_202_studio.sh", ("gen_fx3a_202_studio.py",)),
     ("a6700_200", "a6700", "src/a6700_200/build_a6700_studio.sh", ("gen_a6700_studio.py",)),
+    ("a7iv_602", "a7iv", "src/a7iv_602/build_a7iv_studio.sh", ("gen_a7iv_studio.py",)),
 )
 
 STUB_C = """
@@ -215,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
                 env["SONY_FW_DIR"] = str(fw_dir)
                 if sen_path.is_file():
                     env["SEN_SO_PATH"] = str(sen_path)
-                elif kit_id in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "a6700_200"):
+                elif kit_id in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602"):
                     raise FileNotFoundError(f"Missing offline libsencore.so at {sen_path}")
                 else:
                     env["SEN_SO_PATH"] = str(stub_sen)

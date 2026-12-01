@@ -604,6 +604,7 @@ class StudioCliExpressAndUsbDetectTests(unittest.TestCase):
                 ("ILME-FX3A", 3705, 8, True, "fx3a_200", "msc", False, None),
                 ("ILME-FX3", 822, 255, True, "fx3_702", "service", False, None),
                 ("ILCE-6700", 3500, 8, True, "a6700_200", "msc", False, None),
+                ("ILCE-7M4", 3550, 8, True, "a7iv_602", "msc", False, None),
                 ("ILCE-7C", 3400, 8, True, "a7c_203", "msc", False, None),
             ]
             for prod, pid, iface_cls, det, want_bid, want_mode, blocked, warn in cases:

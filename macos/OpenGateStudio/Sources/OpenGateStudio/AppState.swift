@@ -420,6 +420,7 @@ public final class AppState: ObservableObject {
         "shutter_angle",
         "cine_ei",
         "fhd60_3x2",
+        "og_57k",
         "fx3_playback",
         "zv_ftp_ram",
         "wildcard_menu"
@@ -474,6 +475,7 @@ public final class AppState: ObservableObject {
         switch selectedBodyId {
         case "a7s3_501": return "5.01"
         case "fx3_702": return "7.02"
+        case "a7iv_602": return "6.02"
         case "fx3a_200", "a6700_200": return "2.00"
         case "a7c_203", "zve10_203": return "2.03"
         default: return "2.02"
@@ -1897,11 +1899,12 @@ public final class AppState: ObservableObject {
 
     public func setPack(_ packId: String, enabled: Bool) {
         if enabled {
-            if packId == "fhd60_3x2" {
-                selectedPacks = ["fhd60_3x2"]
+            if packId == "fhd60_3x2" || packId == "og_57k" {
+                selectedPacks = [packId]
                 return
             }
             selectedPacks.remove("fhd60_3x2")
+            selectedPacks.remove("og_57k")
             if packId == "hfr_fallback" {
                 selectedPacks.subtract(Self.hfrFallbackConflicts)
             } else if Self.hfrFallbackConflicts.contains(packId) {
@@ -1939,7 +1942,9 @@ public final class AppState: ObservableObject {
         case "a7s3_501": return "a7S III 5.01"
         case "fx3_702": return "FX3 7.02"
         case "fx3a_200": return "FX3A 2.00"
+        case "fx3a_202": return "FX3A 2.02"
         case "a6700_200": return "a6700 2.00"
+        case "a7iv_602": return "a7 IV 6.02"
         case "a7c_203": return "a7C 2.03"
         case "zve10_203": return "ZV-E10 2.03"
         default: return "ZV-E1 2.02"
@@ -1959,6 +1964,9 @@ public final class AppState: ObservableObject {
             if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
                 return fhdPack.applySteps
             }
+            if packs.contains("og_57k"), let og57Pack = body.packs["og_57k"] {
+                return og57Pack.applySteps
+            }
             var ordered: [String] = []
             var seen = Set<String>()
             let allPackIds = ["core_open_gate"] + packs.filter { $0 != "core_open_gate" }
@@ -1977,11 +1985,14 @@ public final class AppState: ObservableObject {
             if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
                 return fhdPack.putbackSteps
             }
+            if packs.contains("og_57k"), let og57Pack = body.packs["og_57k"] {
+                return og57Pack.putbackSteps
+            }
             var ordered: [String] = []
             var seen = Set<String>()
             let reversePackIds = Self.modularPackOrder.reversed() + ["core_open_gate"]
             for pid in reversePackIds {
-                if pid == "fhd60_3x2" || (pid == "hfr_fallback" && !packs.contains("hfr_fallback")) {
+                if pid == "fhd60_3x2" || pid == "og_57k" || (pid == "hfr_fallback" && !packs.contains("hfr_fallback")) {
                     continue
                 }
                 if pid == "mp4_3x2" && packs.contains("hfr_fallback") {
@@ -1995,13 +2006,13 @@ public final class AppState: ObservableObject {
             }
             return ordered.isEmpty ? ["L17", "L6", "L14"] : ordered
         case .expressApply:
-            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "a6700_200"
+            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
             if fusedCapable {
                 switch activePackPreset {
                 case .safeDaily:
                     return ["Q19"]
                 case .cinemaFull, .reliabilityAudit:
-                    if selectedBodyId != "a6700_200" {
+                    if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" {
                         return ["F19"]
                     }
                 case nil:
@@ -2010,13 +2021,13 @@ public final class AppState: ObservableObject {
             }
             return ["check"] + estimateStepsPreview(for: .apply, packs: packs) + ["check"]
         case .expressPutback:
-            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "a6700_200"
+            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
             if fusedCapable {
                 let packSet = Set(packs.filter { $0 != "core_open_gate" })
                 if packSet == availablePackSet(from: ["mp4_3x2", "screen_3x2"]) {
                     return ["Q20"]
                 }
-                if selectedBodyId != "a6700_200" && packSet == availablePackSet(from: ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]) {
+                if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" && packSet == availablePackSet(from: ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]) {
                     return ["F20"]
                 }
             }

@@ -54,6 +54,7 @@ object QuickReapplyPlanner {
                 val matchedBody = when {
                     upper.contains("ILME-FX3A") || upper.contains("FX3A") -> "fx3a_200"
                     upper.contains("ILCE-6700") || upper.contains("A6700") -> "a6700_200"
+                    upper.contains("ILCE-7M4") || upper.contains("A7M4") || upper.contains("A7 IV") || upper.contains("A7IV") -> "a7iv_602"
                     upper.contains("ZV-E1") -> "zve1_202"
                     upper.contains("ILCE-7SM3") -> "a7s3_501"
                     upper.contains("ILME-FX3") -> "fx3_702"

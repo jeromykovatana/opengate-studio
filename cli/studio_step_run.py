@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, fx3a_200, a6700_200, a7c_203, zve10_203)."""
+"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, fx3a_200, fx3a_202, a6700_200, a7iv_602, a7c_203, zve10_203)."""
 from __future__ import annotations
 
 import argparse
@@ -89,6 +89,20 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
             "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
         ),
     },
+    "fx3a_202": {
+        "prefix": "fx3a",
+        "model": "ILME-FX3A",
+        "header_model": "ILME-FX3A",
+        "reader": "fx3aread",
+        "firmware": "2.02",
+        "expected_json": "fx3a_expected.json",
+        "report_name": "fx3a_report.txt",
+        "jiritsu_mount": "fallback",
+        "power_switch_note": (
+            "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
+            "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
+        ),
+    },
     "a6700_200": {
         "prefix": "a6700",
         "model": "ILCE-6700",
@@ -97,6 +111,20 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "2.00",
         "expected_json": "a6700_expected.json",
         "report_name": "a6700_report.txt",
+        "jiritsu_mount": "fallback",
+        "power_switch_note": (
+            "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
+            "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
+        ),
+    },
+    "a7iv_602": {
+        "prefix": "a7iv",
+        "model": "ILCE-7M4",
+        "header_model": "ILCE-7M4",
+        "reader": "a7ivread",
+        "firmware": "6.02",
+        "expected_json": "a7iv_expected.json",
+        "report_name": "a7iv_report.txt",
         "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
@@ -2209,6 +2237,18 @@ def report(session: Any, facts: dict[str, Any], which: str) -> None:
             ),
             *(["problem lines:", *["  " + ln for ln in f["problem_lines"]]] if f["problem_lines"] else ["no problem lines"]),
         ]
+    elif which in ("A18", "E18", "Zprobe"):
+        lines = [
+            f"{cfg['model']} {cfg['firmware']} {which}, {time.strftime('%Y-%m-%d %H:%M:%S')}",
+            str(f.get("header") or ""),
+            str(f.get("verdict") or ""),
+        ]
+        if f.get("result_line"):
+            lines.append(f"result: {f['result_line']}")
+        if f.get("problem_lines"):
+            lines.extend(["problem lines:", *["  " + ln for ln in f["problem_lines"]]])
+        else:
+            lines.append("no problem lines")
     else:
         lines = [
             f"{cfg['model']} {cfg['firmware']} {which}, {time.strftime('%Y-%m-%d %H:%M:%S')}",

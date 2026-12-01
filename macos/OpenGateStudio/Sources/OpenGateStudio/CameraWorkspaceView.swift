@@ -718,6 +718,7 @@ public struct CameraWorkspaceView: View {
             "hfr_fallback",
             "high_bitrate_30p",
             "fhd60_3x2",
+            "og_57k",
             "v60_cardspeed",
             "pal25_hevc",
             "pal25_hevc_422",
@@ -743,7 +744,12 @@ public struct CameraWorkspaceView: View {
     private var requiredCorePackRow: some View {
         let desc = ModularPackDescriptor.descriptor(for: "core_open_gate", bodyId: appState.selectedBodyId)
         let steps = appState.selectedBody?.packs["core_open_gate"]?.applySteps.joined(separator: " -> ") ?? "L13 -> L5 -> L16"
-        let bypassedByStandalone = appState.isPackEnabled("fhd60_3x2")
+        let bypassedByFhd60 = appState.isPackEnabled("fhd60_3x2")
+        let bypassedBy57k = appState.isPackEnabled("og_57k")
+        let bypassedByStandalone = bypassedByFhd60 || bypassedBy57k
+        let pillLabel = bypassedBy57k
+            ? "Bypassed (Standalone 5.7K)"
+            : (bypassedByFhd60 ? "Bypassed (Standalone 2K 60p)" : "Always Included")
 
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: desc.icon)
@@ -756,7 +762,7 @@ public struct CameraWorkspaceView: View {
                     Text(desc.title)
                         .font(.callout.weight(.semibold))
                     StudioStatusPill(
-                        bypassedByStandalone ? "Bypassed (Standalone 2K 60p)" : "Always Included",
+                        pillLabel,
                         color: bypassedByStandalone ? .secondary : .blue
                     )
                 }

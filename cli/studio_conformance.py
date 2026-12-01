@@ -55,6 +55,7 @@ _BODY_ALIASES: dict[str, str] = {
     "ilme-fx3": "fx3_702",
     "fx3a": "fx3a_200",
     "fx3a_200": "fx3a_200",
+    "fx3a_202": "fx3a_202",
     "ilme-fx3a": "fx3a_200",
     "a6700": "a6700_200",
     "a6700_200": "a6700_200",

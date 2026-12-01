@@ -34,7 +34,9 @@ BODY_STILLS_HINT = {
     "a7s3_501": "Stills mode (turn physical mode dial to M / A / S / P)",
     "fx3_702": "a still-image mode (press MODE, choose Manual Exposure / Program Auto, press centre)",
     "fx3a_200": "a still-image mode (press MODE, choose Manual Exposure / Program Auto, press centre)",
+    "fx3a_202": "a still-image mode (press MODE, choose Manual Exposure / Program Auto, press centre)",
     "a6700_200": "Stills mode (turn Still/Movie/S&Q switch to Still and mode dial to M / A / S / P)",
+    "a7iv_602": "Stills mode (set Still/Movie/S&Q dial to Still and top mode dial to M / A / S / P)",
     "a7c_203": "Stills mode (turn physical mode dial to M / A / S / P)",
     "zve10_203": "Stills mode (press Still/Movie/S&Q button until Stills)",
 }
@@ -44,7 +46,9 @@ BODY_MOVIE_HINT = {
     "a7s3_501": "MOVIE mode (turn physical mode dial to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "fx3_702": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "fx3a_200": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
+    "fx3a_202": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "a6700_200": "MOVIE mode (turn Still/Movie/S&Q switch to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p/50p PAL, or 30p/29.97p)",
+    "a7iv_602": "MOVIE mode (set Still/Movie/S&Q dial to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "a7c_203": "MOVIE mode (turn physical mode dial to Movie; XAVC S 4K 24p/23.98p 100M)",
     "zve10_203": "MOVIE mode (press Still/Movie/S&Q button until Movie; XAVC S 4K 24p/23.98p 100M)",
 }
@@ -1451,6 +1455,8 @@ def _run_write_flow_impl(
                 say("Record ONLY in XAVC S 4K 24p (23.98p) 100M while applied (squeezed 6000x4000 3:2 inside 3840x2160 container — de-squeeze 1.185x vertically in post).")
         elif "fhd60_3x2" in active_packs:
             say("Record in XAVC HS HD or XAVC S HD at 50p (PAL) or 60p (59.94p NTSC) while applied for experimental 1920x1280 3:2 binned open-gate (Super 35 Off; 24p/25p/30p/120p stay stock 16:9).")
+        elif "og_57k" in active_packs:
+            say("5.7K (5760x3840) 3:2 Open Gate (K5/K16/K19) active: record in XAVC HS 4K or XAVC S 4K 300M at 24p (23.98p), 25p (PAL), or 30p (29.97p).")
         elif "hfr_fallback" in active_packs:
             say("Record 3840x2560 3:2 open-gate at 24p (23.98p), 25p (PAL), or 30p (29.97p); 50p/60p/100p/120p and Super 35 auto-fallback cleanly to stock 16:9 without battery pull.")
         else:

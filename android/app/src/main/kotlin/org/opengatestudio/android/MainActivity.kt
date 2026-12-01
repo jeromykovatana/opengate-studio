@@ -110,7 +110,9 @@ private enum class CameraBodyOption(val bodyId: String, val label: String, val f
     A7S3("a7s3_501", "a7S III", "5.01"),
     FX3("fx3_702", "FX3", "7.02"),
     FX3A("fx3a_200", "FX3A", "2.00"),
-    A6700("a6700_200", "a6700", "2.00")
+    FX3A_202("fx3a_202", "FX3A", "2.02"),
+    A6700("a6700_200", "a6700", "2.00"),
+    A7IV("a7iv_602", "a7 IV", "6.02")
 }
 
 private enum class ExpressPreset(

@@ -91,7 +91,7 @@ def _make_synthetic_cineprobe_report(
 
 
 class TestCineprobe(unittest.TestCase):
-    BODIES = ("zve1_202", "fx3_702", "a7s3_501", "fx3a_200", "a6700_200")
+    BODIES = ("zve1_202", "fx3_702", "a7s3_501", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602")
 
     def test_parse_valid_and_ready_always_false(self) -> None:
         for body_id in self.BODIES:
