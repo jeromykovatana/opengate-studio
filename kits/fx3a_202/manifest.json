@@ -79,15 +79,15 @@
     },
     "H16": {
       "file": "libJit_fx3a_H16.so",
-      "sha256": "b3bc2600aadea971cd5ae80c9f5ddf165cae765dced660e1947fae005c4e8e10",
-      "size": 16888,
+      "sha256": "7b9031963aa4427504ee31a71cb71b923e1aa681fc2adbbf603d3cf2f6528245",
+      "size": 16920,
       "level": 16,
       "summary": "Apply clean 3:2 pillarboxed HDMI & uncropped anamorphic de-squeeze (hdmi32_fx3a_202)"
     },
     "H17": {
       "file": "libJit_fx3a_H17.so",
-      "sha256": "1aa84977943ab9fc02cc7d0423c90ebf07b1a9fd56cd0e8560b42d1229ba1aa0",
-      "size": 16904,
+      "sha256": "4f5cc63bcc864591ac68f567b92e734770616e4ed16f24546558bf9755c6209d",
+      "size": 16920,
       "level": 17,
       "summary": "Put back stock HDMI & de-squeeze geometry (hdmi32_fx3a_202)"
     },
@@ -289,15 +289,15 @@
     },
     "F19": {
       "file": "libJit_fx3a_F19.so",
-      "sha256": "425af444cfb9409c33004ea8f46bca31ada813157c830f3e43ed45bb31b32c3c",
-      "size": 46520,
+      "sha256": "16ef892376fb3f1474864da5391782a11efe524f5f8e24a8e387c84a71df3b8f",
+      "size": 46536,
       "level": 19,
       "summary": "Fused Cinema Full single-pass apply (L5/L6 + L16/S16/H16 + V19/B19/I19)"
     },
     "F20": {
       "file": "libJit_fx3a_F20.so",
-      "sha256": "7311ae1c15ec0dafac3a32703a3b921defdaf061678d518f44eb987be2a4491b",
-      "size": 46440,
+      "sha256": "d9e61efc69561dc088ae02afc80b52a5b8d60b75670c48c342afaa6c5c3f065b",
+      "size": 46472,
       "level": 20,
       "summary": "Fused Cinema Full single-pass put back (I20/B20/V20 + H17/S17/L17 + L6)"
     }

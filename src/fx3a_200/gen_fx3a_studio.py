@@ -313,15 +313,20 @@ def build_design_lcd32(cp: bytes) -> dict:
 def build_design_hdmi32(cp: bytes, lcd_d: dict) -> dict:
     src = json.loads((DESIGNS_DIR / "hdmi32_fx3_702.json").read_text(encoding="utf8"))
     lcd_addrs = {int(s["ram_address"], 16) for s in lcd_d["sites"]}
+    md = Cs(CS_ARCH_ARM, CS_MODE_THUMB)
     patches = []
     for p in src["patches"]:
         ram = int(p["ram_address"], 16) + cp_delta(int(p["ram_address"], 16))
         old = bytes.fromhex(p["old"])
+        new = bytes.fromhex(p["new"])
         assert cp[ram - BASE : ram - BASE + len(old)] == old
         assert (ram & ~3) not in lcd_addrs
         np = dict(p)
         np["ram_address"] = f"0x{ram:x}"
         np["file_off"] = f"0x{ram - BASE:x}"
+        if np.get("code"):
+            np["old_asm"] = "; ".join(f"{i.mnemonic} {i.op_str}".strip() for i in md.disasm(old, ram))
+            np["new_asm"] = "; ".join(f"{i.mnemonic} {i.op_str}".strip() for i in md.disasm(new, ram))
         patches.append(np)
     guards = []
     for g in src["guards"]:

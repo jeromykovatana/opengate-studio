@@ -340,7 +340,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "28 cpapp-b.bin words verified offline; awaiting external monitor hardware check."
+      "notes": "30 cpapp-b.bin words verified offline; awaiting external monitor hardware check."
     },
     {
       "body_id": "a7s3_501",
@@ -466,7 +466,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "18 cpapp-b.bin words verified offline; recommended way to run anamorphic de-squeeze while keeping Sony AF active."
+      "notes": "20 cpapp-b.bin words verified offline; recommended way to run anamorphic de-squeeze while keeping Sony AF active."
     },
     {
       "body_id": "fx3_702",
