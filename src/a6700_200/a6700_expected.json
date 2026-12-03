@@ -22,7 +22,7 @@
     "outsize_guards": 2,
     "screen": 5,
     "lm_comb": 5,
-    "lm_hdr": 9,
+    "lm_hdr": 21,
     "av_sites": 376
   },
   "id_pages": [

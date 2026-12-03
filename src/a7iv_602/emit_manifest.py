@@ -76,7 +76,7 @@ def main() -> None:
             "putback_steps": ["V20"],
             "fallback_apply_steps": ["L19"],
             "fallback_putback_steps": ["L20"],
-            "summary": "Patches av-cam.bin (23.98p/25p/29.97p, 29 descriptors) and libmpr.so (COMB + 9 MP4/NrtMetaWrapper/playback/level/CompareResolution sites); falls back to L19/L20 (16:9 container tags) when disabled",
+            "summary": "Patches av-cam.bin (23.98p/25p/29.97p, 29 descriptors) and libmpr.so (COMB + 21 MP4/guarded-NrtMetaWrapper/playback/level/CompareResolution sites); falls back to L19/L20 (16:9 container tags) when disabled",
         },
         "screen_3x2": {
             "label": "3:2 Rear LCD Fill & Focus Frames",

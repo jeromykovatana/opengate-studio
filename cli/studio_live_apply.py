@@ -47,7 +47,7 @@ BODY_MOVIE_HINT = {
     "fx3_702": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "fx3a_200": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "fx3a_202": "Movie mode (press MODE -> Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
-    "a6700_200": "MOVIE mode (turn Still/Movie/S&Q switch to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p/50p PAL, or 30p/29.97p)",
+    "a6700_200": "MOVIE mode (turn Still/Movie/S&Q switch to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p/50p PAL, or 30p/29.97p — avoid XAVC HS 4:2:2 50p, which triggers a camera restart)",
     "a7iv_602": "MOVIE mode (set Still/Movie/S&Q dial to Movie; XAVC HS 4K, XAVC S 4K, or XAVC S-I 4K at 24p/23.98p, 25p PAL, or 30p/29.97p)",
     "a7c_203": "MOVIE mode (turn physical mode dial to Movie; XAVC S 4K 24p/23.98p 100M)",
     "zve10_203": "MOVIE mode (press Still/Movie/S&Q button until Movie; XAVC S 4K 24p/23.98p 100M)",
@@ -255,6 +255,8 @@ def _drive_prompt_copy(body_id: str, first: bool) -> tuple[str, str]:
 
 def _movie_hint_for_packs(body_id: str, active_packs: list[str] | None = None) -> str:
     packs = set(active_packs or [])
+    if "fhd60_oversample" in packs:
+        return "MOVIE mode (XAVC HS HD or XAVC S HD at 50p PAL or 60p/59.94p NTSC; Super 35 Off — 1080p 6K oversample)"
     if "fhd60_3x2" in packs:
         return "MOVIE mode (XAVC HS HD or XAVC S HD at 50p PAL or 60p/59.94p NTSC; Super 35 Off)"
     if "hfr_fallback" in packs:
@@ -1453,12 +1455,16 @@ def _run_write_flow_impl(
                 say("Record in XAVC S 4K 24p (23.98p) 100M while applied (experimental 3840x2560 3:2 raster + squeezed fallback; 30p/S&Q untested).")
             else:
                 say("Record ONLY in XAVC S 4K 24p (23.98p) 100M while applied (squeezed 6000x4000 3:2 inside 3840x2160 container — de-squeeze 1.185x vertically in post).")
+        elif "fhd60_oversample" in active_packs:
+            say("1080p 50p/60p 6K Oversampling (L41, credit: gudelgado1, GPL-3.0) active: record in XAVC HS HD or XAVC S HD at 50p (PAL) or 59.94p (NTSC) on stock sensor window (Super 35 Off; mutually exclusive with core_open_gate).")
         elif "fhd60_3x2" in active_packs:
             say("Record in XAVC HS HD or XAVC S HD at 50p (PAL) or 60p (59.94p NTSC) while applied for experimental 1920x1280 3:2 binned open-gate (Super 35 Off; 24p/25p/30p/120p stay stock 16:9).")
         elif "og_57k" in active_packs:
             say("5.7K (5760x3840) 3:2 Open Gate (K5/K16/K19) active: record in XAVC HS 4K or XAVC S 4K 300M at 24p (23.98p), 25p (PAL), or 30p (29.97p).")
         elif "hfr_fallback" in active_packs:
             say("Record 3840x2560 3:2 open-gate at 24p (23.98p), 25p (PAL), or 30p (29.97p); 50p/60p/100p/120p and Super 35 auto-fallback cleanly to stock 16:9 without battery pull.")
+        elif body_id == "a6700_200":
+            say("Record in XAVC HS 4K / XAVC S 4K / XAVC S-I 4K at 24p (23.98p), 25p (PAL), 30p (29.97p), or PAL 50p UseCore=2 (avoid XAVC HS 4:2:2 50p, which causes a camera restart).")
         else:
             say("Record ONLY in XAVC HS 4K / XAVC S 4K / XAVC S-I 4K at 24p (23.98p), 25p (PAL), or 30p (29.97p) while applied (50p/60p/120p crash or refuse).")
         if "high_bitrate_30p" in active_packs:

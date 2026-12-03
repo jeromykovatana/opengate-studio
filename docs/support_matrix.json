@@ -61,7 +61,7 @@
       "model_id": "ILCE-6700",
       "firmware": "2.00",
       "version_txt": "32001_06.2025052401",
-      "helper_count": 19
+      "helper_count": 21
     },
     "a7iv_602": {
       "camera": "Sony a7 IV",
@@ -991,7 +991,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "ILCE-6700 2.00 (32001_06.2025052401): 5952x3968 APS-C 3:2 -> 3840x2560 across 5 sensor modes, DMM WB growth, LCD fill & AF frames, PAL 50p UseCore=2 + Safe Daily Q19/Q20, awaiting HW test."
+      "notes": "ILCE-6700 2.00 (32001_06.2025052401): 5952x3968 APS-C 3:2 -> 3840x2560 across 5 sensor modes, DMM WB growth, LCD fill & AF frames, PAL 50p UseCore=2 (caveat: avoid XAVC HS 4:2:2 50p, which triggers a camera restart) + Safe Daily Q19/Q20, awaiting HW test."
     },
     {
       "body_id": "a6700_200",
@@ -1013,6 +1013,27 @@
         "field_ready": "no"
       },
       "notes": "a6700 2.00 M19/M20 V60 card-speed unlock + N16/N17 Spatial/Temporal NR Off verified offline, awaiting hardware test."
+    },
+    {
+      "body_id": "a6700_200",
+      "firmware": "2.00",
+      "fps": "50p / 59.94p",
+      "codec": "XAVC HS / S HD (1080p)",
+      "pack": "fhd60_oversample",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "na",
+        "catalyst_verified": "na",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Standalone L41/L42 1080p 50p/59.94p 6K oversampling (0x0B20->0x0820 on stock sensor window; mutually exclusive with core_open_gate; credit: gudelgado1, GPL-3.0), Capstone + Unicorn ARM32/ARM64 verified offline, awaiting hardware test."
     },
     {
       "body_id": "a7c_203",

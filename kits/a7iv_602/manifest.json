@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a7iv_check.so",
-      "sha256": "447661833b0680c27f720bd3d973a7fe333e048cd8373f03b76fcaf34346d959",
-      "size": 45448,
+      "sha256": "88ca1ac761f5b59fbeed9ad3233853dc0011d4daffcd60c348da126cad058eb9",
+      "size": 45688,
       "level": 101,
       "summary": "Coherent read-only preflight check (a7ivread_v1: 26 ogsq + 4 dmm + 1 outsz + 7 screen + 114 mp sites)"
     },
     "dump": {
       "file": "libJit_a7iv_dump.so",
-      "sha256": "c7ed1770521fc23d8839c486e3edfeabe315a585925db7f4aea03e6aa44910c8",
-      "size": 46880,
+      "sha256": "992113a05be1f3594abe9aa5c1283e0530797bd89988a13284fb046c50a3c869",
+      "size": 47104,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + coprocessor pages (a7ivread_v1)"
     },
@@ -93,15 +93,15 @@
     },
     "V19": {
       "file": "libJit_a7iv_V19.so",
-      "sha256": "e7a0679ba4de8b5c90f0401a162da6bec3fd9d9a907f8799ee146f6332e8a6cf",
-      "size": 26616,
+      "sha256": "6d2f6de8bd7a11654943ef89811be7a3458d8aea11946a6198ec7389308f1436",
+      "size": 27176,
       "level": 19,
       "summary": "Apply 3840x2560 encoder tables + native 3:2 MP4/NrtMetaWrapper/playback (mp4_3x2_a7iv_602)"
     },
     "V20": {
       "file": "libJit_a7iv_V20.so",
-      "sha256": "7732406674a4d033db576458c30ce195b1eadf45a078b05c956f7a386e0b72f4",
-      "size": 26616,
+      "sha256": "baa4c49df97d705bd48d6105a1e9130d485ace6ab43a490e9a7e81da4c5bc700",
+      "size": 27176,
       "level": 20,
       "summary": "Put back stock 3840x2160 encoder tables + MP4/NrtMetaWrapper/playback (mp4_3x2_a7iv_602)"
     },
@@ -177,15 +177,15 @@
     },
     "Q19": {
       "file": "libJit_a7iv_Q19.so",
-      "sha256": "295a88d24af563b3a7a78bc019b5bee978c5309dfaa180b5b24ff3a1c874b2da",
-      "size": 52792,
+      "sha256": "a4be4c4c4e968ae08109c45f10c9f6e66e46f73fbaca84c25361e706c58e5747",
+      "size": 53080,
       "level": 19,
       "summary": "Fused Safe Daily 4K 3:2 single-pass apply (L13 + L5 + L16 + S16 + V19)"
     },
     "Q20": {
       "file": "libJit_a7iv_Q20.so",
-      "sha256": "4ba9add595efbd4b5454af904907c115328161035b833a2e75ee40b27f96086a",
-      "size": 52744,
+      "sha256": "6822c5517e7faa1f3484fc45afe611b77cbb6aaa45d86d8420d754b5dd952217",
+      "size": 53032,
       "level": 20,
       "summary": "Fused Safe Daily 4K 3:2 single-pass put back (V20 + S17 + L17 + L6 + L14)"
     }
@@ -221,7 +221,7 @@
       "fallback_putback_steps": [
         "L20"
       ],
-      "summary": "Patches av-cam.bin (23.98p/25p/29.97p, 29 descriptors) and libmpr.so (COMB + 9 MP4/NrtMetaWrapper/playback/level/CompareResolution sites); falls back to L19/L20 (16:9 container tags) when disabled"
+      "summary": "Patches av-cam.bin (23.98p/25p/29.97p, 29 descriptors) and libmpr.so (COMB + 21 MP4/guarded-NrtMetaWrapper/playback/level/CompareResolution sites); falls back to L19/L20 (16:9 container tags) when disabled"
     },
     "screen_3x2": {
       "label": "3:2 Rear LCD Fill & Focus Frames",

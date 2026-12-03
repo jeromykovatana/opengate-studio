@@ -16,7 +16,7 @@
     "pt_load0_p_offset": 0,
     "pt_load0_p_vaddr": 0,
     "pt_load0_p_filesz": 2916068,
-    "max_site_end": 2326808
+    "max_site_end": 2326828
   },
   "rtmd_gyro_preservation": {
     "rtmd_track_builder": "FUN_0020b45c",
@@ -79,29 +79,185 @@
     },
     {
       "binary": "libmpr.so",
-      "kind": "L3-nrt-vline",
+      "kind": "L3-nrt-guarded-01",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x2380f0",
+      "va": "0x2380f0",
+      "old": "a0ff08a9",
+      "new": "bf0308a9",
+      "old_asm": "stp x0, xzr, [x29, #0x88]",
+      "new_asm": "stp xzr, x0, [x29, #0x80]",
+      "code": true,
+      "note": "Zeroes b_pixelAspectValid ([x29,#0x80]) and stores empty std::string._M_p ([x29,#0x88]=x29+0x98)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-02",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x2380f4",
+      "va": "0x2380f4",
+      "old": "e20315aa",
+      "new": "bf7f09a9",
+      "old_asm": "mov x2, x21",
+      "new_asm": "stp xzr, xzr, [x29, #0x90]",
+      "code": true,
+      "note": "Zeroes std::string._M_string_length ([x29,#0x90]) and SSO buffer NUL ([x29,#0x98])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-03",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x2380f8",
+      "va": "0x2380f8",
+      "old": "80ba4079",
+      "new": "84ba4079",
+      "old_asm": "ldrh w0, [x20, #0x5c]",
+      "new_asm": "ldrh w4, [x20, #0x5c]",
+      "code": true,
+      "note": "Loads pixel width into caller-saved w4 (mov w1, #-1 at -0x0c stays untouched)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-04",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238100",
+      "va": "0x238100",
+      "old": "bf630239",
+      "new": "e20315aa",
+      "old_asm": "strb wzr, [x29, #0x98]",
+      "new_asm": "mov x2, x21",
+      "code": true,
+      "note": "Sets arg2 (x2 = &VideoLayout = x29+0x70)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-05",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238104",
+      "va": "0x238104",
+      "old": "a07300b9",
+      "new": "80be4079",
+      "old_asm": "str w0, [x29, #0x70]",
+      "new_asm": "ldrh w0, [x20, #0x5e]",
+      "code": true,
+      "note": "Loads stock height (2160/1080/720/4320) after SetVideoFrame has already succeeded"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-06",
       "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
       "file_off": "0x238108",
       "va": "0x238108",
       "old": "80be4079",
-      "new": "00408152",
+      "new": "874a40b9",
       "old_asm": "ldrh w0, [x20, #0x5e]",
-      "new_asm": "mov w0, #0xa00",
+      "new_asm": "ldr w7, [x20, #0x48]",
       "code": true,
-      "note": "NrtMetaWrapper::Init <VideoLayout numOfVerticalLine>: override [x20,#0x5e] load with 2560 after SetVideoFrame succeeds"
+      "note": "Loads aspectRatio enum into caller-saved w7 (1=\"16:9\", 2=\"256:135\")"
     },
     {
       "binary": "libmpr.so",
-      "kind": "L3-nrt-noasp",
+      "kind": "L3-nrt-guarded-07",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x23810c",
+      "va": "0x23810c",
+      "old": "bf030239",
+      "new": "1fc02171",
+      "old_asm": "strb wzr, [x29, #0x80]",
+      "new_asm": "cmp w0, #0x870",
+      "code": true,
+      "note": "Tests height == 2160 (0x870)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-08",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238110",
+      "va": "0x238110",
+      "old": "a07700b9",
+      "new": "e008417a",
+      "old_asm": "str w0, [x29, #0x74]",
+      "new_asm": "ccmp w7, #1, #0, eq",
+      "code": true,
+      "note": "Z=1 iff (height == 2160 && aspectRatio == 1); Z=0 for 1080p, 720p, DCI 4K (aspectRatio=2), 8K"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-09",
       "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
       "file_off": "0x238114",
       "va": "0x238114",
       "old": "20008052",
-      "new": "00008052",
+      "new": "e5079f1a",
       "old_asm": "mov w0, #1",
-      "new_asm": "mov w0, #0",
+      "new_asm": "cset w5, ne",
       "code": true,
-      "note": "Clears b_aspectValid flag passed to SetVideoLayout (0x218fe8) because XML enum table lacks 3:2"
+      "note": "b_aspectValid = 0 iff (height == 2160 && aspectRatio == 1), else 1 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-10",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238118",
+      "va": "0x238118",
+      "old": "bfa30239",
+      "new": "06408152",
+      "old_asm": "strb wzr, [x29, #0xa8]",
+      "new_asm": "mov w6, #0xa00",
+      "code": true,
+      "note": "Loads 2560 constant into caller-saved w6 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-11",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x23811c",
+      "va": "0x23811c",
+      "old": "a0e30139",
+      "new": "c000801a",
+      "old_asm": "strb w0, [x29, #0x78]",
+      "new_asm": "csel w0, w6, w0, eq",
+      "code": true,
+      "note": "numOfVerticalLine = 2560 iff (height == 2160 && aspectRatio == 1), else original height"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-12",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238120",
+      "va": "0x238120",
+      "old": "804a40b9",
+      "new": "a4030e29",
+      "old_asm": "ldr w0, [x20, #0x48]",
+      "new_asm": "stp w4, w0, [x29, #0x70]",
+      "code": true,
+      "note": "Stores VideoLayout.pixel ([x29,#0x70]) and VideoLayout.numOfVerticalLine ([x29,#0x74])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-13",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238124",
+      "va": "0x238124",
+      "old": "bfaf00b9",
+      "new": "a51f0f29",
+      "old_asm": "str wzr, [x29, #0xac]",
+      "new_asm": "stp w5, w7, [x29, #0x78]",
+      "code": true,
+      "note": "Stores VideoLayout.b_aspectValid ([x29,#0x78]) and VideoLayout.aspectRatio ([x29,#0x7c])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-14",
+      "function": "FUN_00237f5c (NrtMetaWrapper::Init)",
+      "file_off": "0x238128",
+      "va": "0x238128",
+      "old": "a07f00b9",
+      "new": "bf5700f9",
+      "old_asm": "str w0, [x29, #0x7c]",
+      "new_asm": "str xzr, [x29, #0xa8]",
+      "code": true,
+      "note": "Zeroes trailing VideoLayout optional flag+value ([x29,#0xa8..#0xaf]) before SetVideoLayout"
     },
     {
       "binary": "libmpr.so",
@@ -253,17 +409,31 @@
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x2380f8",
-      "va": "0x2380f8",
-      "bytes": "80ba407901008012bf630239a07300b9",
-      "note": "pre-site 16B guard before 0x238108"
+      "file_off": "0x2380e8",
+      "va": "0x2380e8",
+      "bytes": "a0a20091e3031aaa",
+      "note": "pre-site 8B guard before guarded NrtMetaWrapper::Init block"
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x238120",
-      "va": "0x238120",
-      "bytes": "804a40b9bfaf00b9a07f00b9c00640f9",
-      "note": "post-site 16B guard after 0x238118"
+      "file_off": "0x2380fc",
+      "va": "0x2380fc",
+      "bytes": "01008012",
+      "note": "untouched mov w1, #-1 inside guarded NrtMetaWrapper::Init span"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x23812c",
+      "va": "0x23812c",
+      "bytes": "c00640f9",
+      "note": "post-site 4B ldr x0, [x22, #8] guard after guarded NrtMetaWrapper::Init block"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x238134",
+      "va": "0x238134",
+      "bytes": "f303002aa06f40b91f000071",
+      "note": "post-call 12B guard after SetVideoLayout call"
     }
   ]
 }

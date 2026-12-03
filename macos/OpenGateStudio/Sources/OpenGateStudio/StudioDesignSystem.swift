@@ -447,6 +447,14 @@ public struct ModularPackDescriptor: Identifiable {
                 icon: "waveform.path.ecg.rectangle",
                 tier: .experimental
             )
+        case "fhd60_oversample":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "1080p 50p / 60p 6K Oversampling (Standalone)",
+                subtitle: "Redirects 1080p 59.94p/50p drive mode 0x0B20 -> 0x0820 6K 1:1 readout on stock sensor window (credit: gudelgado1, GPL-3.0; mutually exclusive with core_open_gate).",
+                icon: "rectangle.3.group",
+                tier: .experimental
+            )
         case "fhd60_3x2":
             return ModularPackDescriptor(
                 id: packId,

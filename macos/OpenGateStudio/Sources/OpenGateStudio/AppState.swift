@@ -420,6 +420,7 @@ public final class AppState: ObservableObject {
         "shutter_angle",
         "cine_ei",
         "fhd60_3x2",
+        "fhd60_oversample",
         "og_57k",
         "fx3_playback",
         "zv_ftp_ram",
@@ -1899,11 +1900,12 @@ public final class AppState: ObservableObject {
 
     public func setPack(_ packId: String, enabled: Bool) {
         if enabled {
-            if packId == "fhd60_3x2" || packId == "og_57k" {
+            if packId == "fhd60_3x2" || packId == "fhd60_oversample" || packId == "og_57k" {
                 selectedPacks = [packId]
                 return
             }
             selectedPacks.remove("fhd60_3x2")
+            selectedPacks.remove("fhd60_oversample")
             selectedPacks.remove("og_57k")
             if packId == "hfr_fallback" {
                 selectedPacks.subtract(Self.hfrFallbackConflicts)
@@ -1964,6 +1966,9 @@ public final class AppState: ObservableObject {
             if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
                 return fhdPack.applySteps
             }
+            if packs.contains("fhd60_oversample"), let osPack = body.packs["fhd60_oversample"] {
+                return osPack.applySteps
+            }
             if packs.contains("og_57k"), let og57Pack = body.packs["og_57k"] {
                 return og57Pack.applySteps
             }
@@ -1985,6 +1990,9 @@ public final class AppState: ObservableObject {
             if packs.contains("fhd60_3x2"), let fhdPack = body.packs["fhd60_3x2"] {
                 return fhdPack.putbackSteps
             }
+            if packs.contains("fhd60_oversample"), let osPack = body.packs["fhd60_oversample"] {
+                return osPack.putbackSteps
+            }
             if packs.contains("og_57k"), let og57Pack = body.packs["og_57k"] {
                 return og57Pack.putbackSteps
             }
@@ -1992,7 +2000,7 @@ public final class AppState: ObservableObject {
             var seen = Set<String>()
             let reversePackIds = Self.modularPackOrder.reversed() + ["core_open_gate"]
             for pid in reversePackIds {
-                if pid == "fhd60_3x2" || pid == "og_57k" || (pid == "hfr_fallback" && !packs.contains("hfr_fallback")) {
+                if pid == "fhd60_3x2" || pid == "fhd60_oversample" || pid == "og_57k" || (pid == "hfr_fallback" && !packs.contains("hfr_fallback")) {
                     continue
                 }
                 if pid == "mp4_3x2" && packs.contains("hfr_fallback") {

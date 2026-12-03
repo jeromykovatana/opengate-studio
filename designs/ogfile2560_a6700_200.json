@@ -25,9 +25,9 @@
       "guards": 84
     },
     "libmpr.so": {
-      "sites": 14,
-      "bytes": 46,
-      "guards": 20
+      "sites": 26,
+      "bytes": 94,
+      "guards": 22
     }
   },
   "patches": [
@@ -3098,18 +3098,114 @@
     {
       "binary": "libmpr.so",
       "kind": "L4-nrt",
+      "file_off": "0x21b594",
+      "old": "a0ff08a9",
+      "new": "bf0308a9",
+      "note": "NrtMetaWrapper::Init zeroes b_pixelAspectValid + empty string ptr"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b598",
+      "old": "e20315aa",
+      "new": "bf7f09a9",
+      "note": "NrtMetaWrapper::Init zeroes string length + SSO NUL"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b59c",
+      "old": "80ba4079",
+      "new": "84ba4079",
+      "note": "NrtMetaWrapper::Init loads pixel width into w4"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5a4",
+      "old": "bf630239",
+      "new": "e20315aa",
+      "note": "NrtMetaWrapper::Init sets arg2 x2 = x21 (&VideoLayout)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5a8",
+      "old": "a07300b9",
+      "new": "80be4079",
+      "note": "NrtMetaWrapper::Init loads stock height into w0"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
       "file_off": "0x21b5ac",
       "old": "80be4079",
-      "new": "00408152",
-      "note": "NrtMetaWrapper::Init height #0xa00"
+      "new": "874a40b9",
+      "note": "NrtMetaWrapper::Init loads aspectRatio enum into w7"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5b0",
+      "old": "bf030239",
+      "new": "1fc02171",
+      "note": "NrtMetaWrapper::Init tests height == 2160 (0x870)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5b4",
+      "old": "a07700b9",
+      "new": "e008417a",
+      "note": "NrtMetaWrapper::Init ccmp w7, #1, #0, eq (2160 && 16:9)"
     },
     {
       "binary": "libmpr.so",
       "kind": "L4-nrt",
       "file_off": "0x21b5b8",
       "old": "20008052",
-      "new": "00008052",
-      "note": "NrtMetaWrapper::Init SAR flag 1 -> 0"
+      "new": "e5079f1a",
+      "note": "NrtMetaWrapper::Init cset w5, ne (b_aspectValid)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5bc",
+      "old": "bfa30239",
+      "new": "06408152",
+      "note": "NrtMetaWrapper::Init mov w6, #0xa00 (2560)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5c0",
+      "old": "a0e30139",
+      "new": "c000801a",
+      "note": "NrtMetaWrapper::Init csel w0, w6, w0, eq (numOfVerticalLine)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5c4",
+      "old": "804a40b9",
+      "new": "a4030e29",
+      "note": "NrtMetaWrapper::Init stores VideoLayout pixel + vertical line"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5c8",
+      "old": "bfaf00b9",
+      "new": "a51f0f29",
+      "note": "NrtMetaWrapper::Init stores b_aspectValid + aspectRatio"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x21b5cc",
+      "old": "a07f00b9",
+      "new": "bf5700f9",
+      "note": "NrtMetaWrapper::Init zeroes trailing VideoLayout optional field"
     },
     {
       "binary": "libmpr.so",
@@ -3737,15 +3833,27 @@
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x21b59c",
-      "bytes": "80ba407901008012bf630239a07300b9",
-      "note": "code guard near 0x21b5ac"
+      "file_off": "0x21b58c",
+      "bytes": "a0a20091e3031aaa",
+      "note": "code guard near 0x21b594"
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x21b5bc",
-      "bytes": "bfa30239a0e30139804a40b9bfaf00b9",
-      "note": "code guard near 0x21b5b8"
+      "file_off": "0x21b5a0",
+      "bytes": "01008012",
+      "note": "code guard near 0x21b594"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x21b5d0",
+      "bytes": "c00640f9",
+      "note": "code guard near 0x21b594"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x21b5d8",
+      "bytes": "f303002aa06f40b91f000071",
+      "note": "code guard near 0x21b594"
     },
     {
       "binary": "libmpr.so",

@@ -724,6 +724,7 @@ public struct CameraWorkspaceView: View {
             "hfr_fallback",
             "high_bitrate_30p",
             "fhd60_3x2",
+            "fhd60_oversample",
             "og_57k",
             "v60_cardspeed",
             "pal25_hevc",
@@ -751,11 +752,12 @@ public struct CameraWorkspaceView: View {
         let desc = ModularPackDescriptor.descriptor(for: "core_open_gate", bodyId: appState.selectedBodyId)
         let steps = appState.selectedBody?.packs["core_open_gate"]?.applySteps.joined(separator: " -> ") ?? "L13 -> L5 -> L16"
         let bypassedByFhd60 = appState.isPackEnabled("fhd60_3x2")
+        let bypassedByOversample = appState.isPackEnabled("fhd60_oversample")
         let bypassedBy57k = appState.isPackEnabled("og_57k")
-        let bypassedByStandalone = bypassedByFhd60 || bypassedBy57k
+        let bypassedByStandalone = bypassedByFhd60 || bypassedByOversample || bypassedBy57k
         let pillLabel = bypassedBy57k
             ? "Bypassed (Standalone 5.7K)"
-            : (bypassedByFhd60 ? "Bypassed (Standalone 2K 60p)" : "Always Included")
+            : (bypassedByOversample ? "Bypassed (Standalone 1080p60 OS)" : (bypassedByFhd60 ? "Bypassed (Standalone 2K 60p)" : "Always Included"))
 
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: desc.icon)

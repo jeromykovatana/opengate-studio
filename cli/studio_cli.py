@@ -57,6 +57,7 @@ OPTIONAL_PACK_ORDER = (
     "shutter_angle",
     "cine_ei",
     "fhd60_3x2",
+    "fhd60_oversample",
     "og_57k",
     "screen_3x2",
     "fx3_playback",
@@ -524,10 +525,9 @@ def resolve_pack_plan(
     packs = manifest.get("packs", {})
     if action == "apply":
         selected = _parse_packs(packs_arg, packs)
-        if "fhd60_3x2" in selected:
-            return list(packs["fhd60_3x2"]["apply_steps"]), ["fhd60_3x2"]
-        if "og_57k" in selected:
-            return list(packs["og_57k"]["apply_steps"]), ["og_57k"]
+        if len(selected) == 1 and packs.get(selected[0], {}).get("standalone") is True:
+            sp = selected[0]
+            return list(packs[sp]["apply_steps"]), [sp]
 
         steps_run: list[str] = list(packs["core_open_gate"]["apply_steps"])
         active_packs = ["core_open_gate"]
@@ -542,7 +542,11 @@ def resolve_pack_plan(
             else:
                 steps_run.extend(packs["mp4_3x2"]["fallback_apply_steps"])
 
-        for p in (x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2", "og_57k")):
+        for p in (
+            x
+            for x in OPTIONAL_PACK_ORDER
+            if x not in ("mp4_3x2", "hfr_fallback") and not (packs.get(x, {}).get("standalone") is True)
+        ):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["apply_steps"])
                 active_packs.append(p)
@@ -563,16 +567,23 @@ def resolve_pack_plan(
                 selected = [
                     p
                     for p in OPTIONAL_PACK_ORDER
-                    if p in packs and p not in ("fhd60_3x2", "og_57k", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
+                    if p in packs
+                    and not (packs[p].get("standalone") is True)
+                    and p not in ("hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
                 ]
 
-        if "fhd60_3x2" in selected:
-            return list(packs["fhd60_3x2"]["putback_steps"]), []
-        if "og_57k" in selected:
-            return list(packs["og_57k"]["putback_steps"]), []
+        if len(selected) == 1 and packs.get(selected[0], {}).get("standalone") is True:
+            sp = selected[0]
+            return list(packs[sp]["putback_steps"]), []
 
         steps_run = []
-        for p in reversed([x for x in OPTIONAL_PACK_ORDER if x not in ("mp4_3x2", "hfr_fallback", "fhd60_3x2", "og_57k")]):
+        for p in reversed(
+            [
+                x
+                for x in OPTIONAL_PACK_ORDER
+                if x not in ("mp4_3x2", "hfr_fallback") and not (packs.get(x, {}).get("standalone") is True)
+            ]
+        ):
             if p in selected and p in packs:
                 steps_run.extend(packs[p]["putback_steps"])
 
@@ -909,10 +920,8 @@ def _resolve_putback_target_packs(
     packs = man.get("packs", {})
     if packs_arg is not None:
         selected = _parse_packs(packs_arg, packs)
-        if "fhd60_3x2" in selected:
-            return ["fhd60_3x2"]
-        if "og_57k" in selected:
-            return ["og_57k"]
+        if len(selected) == 1 and packs.get(selected[0], {}).get("standalone") is True:
+            return [selected[0]]
         return ["core_open_gate", *selected]
     saved = saved_active_packs or []
     if saved:
@@ -922,7 +931,9 @@ def _resolve_putback_target_packs(
         *[
             p
             for p in OPTIONAL_PACK_ORDER
-            if p in packs and p not in ("fhd60_3x2", "og_57k", "hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
+            if p in packs
+            and not (packs[p].get("standalone") is True)
+            and p not in ("hfr_fallback", "zv_ftp_ram", "wildcard_menu", "shutter_angle", "cine_ei", "pal25_hevc_422")
         ],
     ]
 
