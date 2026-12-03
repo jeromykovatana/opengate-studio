@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a7c_check.so",
-      "sha256": "788cfeb88ec908154ebdadfc3264cf9aad32bf3d22c4b8c8b92df36bc454c9b4",
-      "size": 63132,
+      "sha256": "e1c499544fceddb5f2a64214ed1f23dd27f773d0e9053422b69684272b3583e3",
+      "size": 63192,
       "level": 101,
       "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"
     },
     "dump": {
       "file": "libJit_a7c_dump.so",
-      "sha256": "23b8547fbb4b27bbdaae5a8e1be1deef3e7444bf7d1471433310f52876140050",
-      "size": 45092,
+      "sha256": "64de446fa779291e2e6f713fdf85c32c25a108d0ec70a5a3fc57663e31dc1768",
+      "size": 45152,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"
     }
@@ -61,7 +61,7 @@
       "putback_steps": [
         "S17"
       ],
-      "summary": "Renders 3:2 Movie live view on Rear LCD (640x428) & OLED EVF (1024x682) via av-cam.bin sub_15d80c OutYuv hook in stock YUV_LAYOUT_AUTO plus matching 3x3 grid & AF brackets (viewUnified2.so), leaving libObj.so, HDMI, S&Q, Stills, Magnifier & Playback untouched"
+      "summary": "Renders 3:2 Movie live view on Rear LCD (640x428) & OLED EVF (1024x682) via av-cam.bin VdfInputCmdSetYuvLayoutOption 0x169134 hook (LCD slot[1] & EVF slot[13] -> MAN Out 0,0,640,480 isCrop=2 with SMP cache sync) plus matching 3x3 grid & AF brackets (viewUnified2.so), leaving libObj.so, HDMI, Stills, Magnifier & Playback untouched"
     },
     "dfe_diag_guard": {
       "label": "DFE Refresh Guard & Logging (S1/S2)",
@@ -145,17 +145,17 @@
     },
     "S16": {
       "file": "libJit_a7c_S16.so",
-      "sha256": "5d9189424f59215022518f1817654da54790e9a5824b31a7fd1034740f296dce",
-      "size": 20324,
+      "sha256": "900f2641b15327e9cc2079c21bb54d00263b3bc46bb620d5ec2c568d90d527b5",
+      "size": 25640,
       "level": 316,
-      "summary": "Apply 3:2 Movie live view (av-cam.bin sub_15d80c OutYuv hook) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v5: 5 av + 28 vu sites)"
+      "summary": "Apply 3:2 Movie live view (av-cam.bin 0x169134 LCD slot[1] + EVF slot[13] isCrop=2 hook + SMP cache sync) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v6: 6 av + 28 vu sites)"
     },
     "S17": {
       "file": "libJit_a7c_S17.so",
-      "sha256": "bc2178d23eb4b13bac04e5420eb36ecba5094440de288ee76557fc3459ecacae",
-      "size": 20344,
+      "sha256": "4a72f4127e37e977357629324070173c85bb1f31f6cd6a96f8c85d81528083a6",
+      "size": 25660,
       "level": 317,
-      "summary": "Put back 16:9 Movie live view (av-cam.bin sub_15d80c OutYuv hook) & grid/AF boxes (lcd32_a7c_v5)"
+      "summary": "Put back 16:9 Movie live view (av-cam.bin 0x169134 LCD/EVF hook + SMP cache sync) & grid/AF boxes (lcd32_a7c_v6)"
     },
     "S1": {
       "file": "libJit_a7c_S1.so",

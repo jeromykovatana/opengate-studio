@@ -324,6 +324,11 @@ EARLIER_LIBS: dict[str, str] = {
     "4984f8f37b2926df43484504e4d25f4db6ecff13c9ea29ecf53d39c32f7ddf0d": "earlier a7c_203 Kit v7 dump (libJit_a7c_dump.so)",
     "7f1095f4223de6067ac3eafac25f26c3f2606d47f85ae7f8e1f29a21b1787f8c": "earlier a7c_203 Kit v7 S16 (libJit_a7c_S16.so)",
     "49cc336aa66fd64f9b8f1268b0686567521b8e6927eac21b4934f59410c61739": "earlier a7c_203 Kit v7 S17 (libJit_a7c_S17.so)",
+    # Superseded Kit v8 (lcd32_a7c_v5) a7c_203 builds (before Kit v9 lcd32_a7c_v6 VdfInputCmdSetYuvLayoutOption LCD+EVF slot hook)
+    "788cfeb88ec908154ebdadfc3264cf9aad32bf3d22c4b8c8b92df36bc454c9b4": "earlier a7c_203 Kit v8 check (libJit_a7c_check.so)",
+    "23b8547fbb4b27bbdaae5a8e1be1deef3e7444bf7d1471433310f52876140050": "earlier a7c_203 Kit v8 dump (libJit_a7c_dump.so)",
+    "5d9189424f59215022518f1817654da54790e9a5824b31a7fd1034740f296dce": "earlier a7c_203 Kit v8 S16 (libJit_a7c_S16.so)",
+    "bc2178d23eb4b13bac04e5420eb36ecba5094440de288ee76557fc3459ecacae": "earlier a7c_203 Kit v8 S17 (libJit_a7c_S17.so)",
     # Superseded v1 zve10_203 studio builds (before Jiritsu MOUNT + /tmp_network + ft_backup av_hdr fix)
     "60b2485269c2dd7e2a9712564754fce7f93fe86277bb583f0693c0d6666fa001": "earlier zve10_203 v1 check (libJit_zve10_check.so)",
     "e2642232bf99ac551617ba3a65ad6a598ee23048388d2d99c8883229cca621ce": "earlier zve10_203 v1 dump (libJit_zve10_dump.so)",

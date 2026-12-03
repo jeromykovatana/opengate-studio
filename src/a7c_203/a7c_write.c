@@ -111,6 +111,12 @@ __attribute__((noinline)) static int mp_kview(i32 fd, u32 phys, u8 *out, u32 len
 {
     return sc6(NR_pread64, fd, (i32)out, (i32)len, 0, (i32)phys, 0) == (i32)len;
 }
+#if defined(MP_CACHE_SYNC) && MP_CACHE_SYNC
+__attribute__((noinline)) static int mp_kput(i32 fd, u32 phys, const u8 *bytes, u32 len)
+{
+    return sc6(NR_pwrite64, fd, (i32)bytes, (i32)len, 0, (i32)phys, 0) == (i32)len;
+}
+#endif
 __attribute__((noinline)) static int mp_lm_put(i32 pm, u32 va, const u8 *bytes, u32 len)
 {
     return sc6(NR_pwrite64, pm, (i32)bytes, (i32)len, 0, (i32)va, 0) == (i32)len;
@@ -310,6 +316,9 @@ static int av_write_both(i32 fd, u32 off, u32 len, const u8 *bytes)
     u32 pg = phys & ~0xfffU;
     u32 lead = phys - pg;
     u32 maplen = (lead + len + 0xfffU) & ~0xfffU;
+#if defined(MP_CACHE_SYNC) && MP_CACHE_SYNC
+    (void)mp_kput(fd, phys, bytes, len);
+#endif
     i32 m = sys_mmap_rw(fd, maplen, pg);
     if (m == -1) return 0;
     volatile u8 *p = (volatile u8 *)m + lead;
@@ -410,6 +419,220 @@ static int proc_undo_sites(i32 pm, const char *tag, const struct mp_site *sites,
     }
     return undo_bad;
 }
+
+#if defined(MP_CACHE_SYNC) && MP_CACHE_SYNC
+/*
+ * SMP cache-coherence pass for the liro RTOS image.
+ *
+ * av-cam.bin is not executed by this user-space process: /system/av-cam.bin is
+ * loaded by the `liro` kernel module at kernel VA 0x635c6000 (linear-map alias of
+ * physical 0x035c6000) and its uITRON tasks run as kernel threads on the same
+ * Cortex-A7 SMP cluster as Linux (klog: "[LIRO]: entry_resume:635c6078(1)").
+ *
+ * A helper write goes through an uncached /dev/mem mapping, so it lands in DDR
+ * but leaves the RTOS execution cores' L1 I-caches and the shared L2 holding the
+ * stock instructions.  The A7 is not I-cache coherent, so a patched instruction
+ * word stays invisible to a hot function forever.
+ *
+ * This pass (1) sweeps the L2 with reads from the big read-only mappings of this
+ * process to evict stale code lines, then (2) pins this thread to each CPU in
+ * turn and issues __ARM_NR_cacheflush over the patched physical pages (mapped
+ * uncached in our address space; the maintenance operations are MVA based, so
+ * they invalidate the per-core L1 I-cache lines for the same physical page), and
+ * (3) redoes the UI-library flush on every CPU instead of only the one the
+ * helper happened to run on.
+ *
+ * Cache maintenance is harmless if the diagnosis is wrong; it only costs time.
+ */
+#define NR_sched_yield 158
+#define NR_sched_setaffinity 241
+#define NR_sched_getaffinity 242
+#define CACHE_SYNC_BUDGET 4194304U
+#define CACHE_SYNC_L1_BUDGET 262144U
+#define CACHE_SYNC_MAX_PAGES 8U
+
+static u32 cs_pages[CACHE_SYNC_MAX_PAGES];
+static u32 cs_page_vas[CACHE_SYNC_MAX_PAGES];
+static u32 cs_pages_n;
+
+static i32 cpu_mask_get(void)
+{
+    u32 mask = 0;
+    i32 r = sc6(NR_sched_getaffinity, 0, 4, (i32)&mask, 0, 0, 0);
+    return r < 0 ? 0 : (i32)mask;
+}
+
+static i32 cpu_mask_set(u32 mask)
+{
+    return sc6(NR_sched_setaffinity, 0, 4, (i32)&mask, 0, 0, 0);
+}
+
+static void cpu_settle(void)
+{
+    for (i32 i = 0; i < 4; i++) sc6(NR_sched_yield, 0, 0, 0, 0, 0, 0);
+}
+
+/* Read one byte every cache line of every readable mapping of `name`. */
+static u32 cs_l2_sweep(const char *name, u32 budget)
+{
+    const char *p = maps, *end = maps + maps_len;
+    u32 touched = 0, acc = 0;
+    while (p < end && touched < budget) {
+        const char *line = p, *q = p;
+        while (p < end && *p != '\n') p++;
+        u32 n = (u32)(p - line);
+        if (p < end) p++;
+        if (!ends_with(line, n, name)) continue;
+        u32 lo = hexval(&q); if (*q != '-') continue; q++;
+        u32 hi = hexval(&q); if (*q != ' ') continue; q++;
+        if (q[0] != 'r') continue;
+        if (hi <= lo) continue;
+        if (hi - lo > budget - touched) hi = lo + (budget - touched);
+        const volatile u8 *m = (const volatile u8 *)lo;
+        for (u32 a = 0; a + 1 < hi - lo; a += 64) acc += m[a];
+        touched += hi - lo;
+    }
+    return touched + (acc & 0U);
+}
+
+/*
+ * Map a physical page at a user VA chosen so the cache INDEX bits match the
+ * kernel VA the RTOS uses.  Cortex-A7 has a 32 KiB / 2-way / 32-byte-line
+ * VIPT L1 I-cache, so the set index is taken from VA bits [13:5]; bits [11:5]
+ * come from the page offset (same for every alias), bits [12:13] come from the
+ * virtual page number.  The kernel mapping is phys + 0x60000000, and
+ * 0x60000000 >> 12 is a multiple of 16, so matching (va >> 12) & 0xf with
+ * (phys >> 12) & 0xf makes the MVA-based I-cache invalidate hit the same set
+ * for any line size up to 64 bytes.  If the core implements maintenance as
+ * PIPT the match is harmless; if it uses the VA index it is required.
+ */
+static i32 cs_mmap_hint(i32 fd, u32 addr, u32 len, u32 phys_off)
+{
+    i32 r = sc6(NR_mmap2, (i32)addr, (i32)len, 3, 1, fd, (i32)(phys_off >> 12));
+    return ((u32)r >= 0xfffff001U) ? -1 : r;
+}
+
+static int cs_va_free(u32 va, u32 len)
+{
+    for (u32 k = 0; k < cs_pages_n; k++)
+        if (va < cs_page_vas[k] + 0x1000U && cs_page_vas[k] < va + len) return 0;
+    const char *p = maps, *end = maps + maps_len;
+    while (p < end) {
+        const char *q = p;
+        while (p < end && *p != '\n') p++;
+        if (p < end) p++;
+        u32 lo = hexval(&q);
+        if (*q != '-') continue;
+        q++;
+        u32 hi = hexval(&q);
+        if (va < hi && lo < va + len) return 0;
+    }
+    return 1;
+}
+
+static u32 cs_index_matched_map(i32 fd, u32 page_off)
+{
+    static const u32 bases[] = {
+        0x4f000000U, 0x4b000000U, 0x47000000U, 0x43000000U, 0x3f000000U, 0x3b000000U,
+    };
+    u32 phys = AVCAM_PHYS + page_off;
+    u32 want = (phys >> 12) & 0xfU;
+    for (u32 i = 0; i < sizeof bases / sizeof bases[0]; i++) {
+        u32 hint = bases[i] + (want << 12);
+        for (u32 t = 0; t < 8U; t++, hint += 0x10000U) {
+            if (!cs_va_free(hint, 0x1000U)) continue;
+            i32 m = cs_mmap_hint(fd, hint, 0x1000U, phys);
+            if (m == -1) continue;
+            if ((((u32)m >> 12) & 0xfU) == want) return (u32)m;
+            sys_munmap((void *)m, 0x1000U);
+        }
+    }
+    return 0;
+}
+
+/* Map the 4 KiB pages of every av-cam.bin patch site uncached. */
+static int cs_map_av_pages(i32 fd, const struct mp_site *sites, u32 n)
+{
+    cs_pages_n = 0;
+    for (u32 i = 0; i < n && cs_pages_n < CACHE_SYNC_MAX_PAGES; i++) {
+        if (!sites[i].kind) continue;
+        u32 page = sites[i].off & ~0xfffU;
+        u32 dup = 0;
+        for (u32 k = 0; k < cs_pages_n; k++) if (cs_pages[k] == page) dup = 1;
+        if (dup) continue;
+        u32 va = cs_index_matched_map(fd, page);
+        if (!va) return 0;
+        cs_pages[cs_pages_n] = page;
+        cs_page_vas[cs_pages_n] = va;
+        cs_pages_n++;
+    }
+    return 1;
+}
+
+static void cs_cacheflush_range(u32 lo, u32 hi)
+{
+    if (hi > lo) sc6(ARM_NR_cacheflush, (i32)lo, (i32)hi, 0, 0, 0, 0);
+}
+
+/* Pin, settle and flush on every online CPU; then flush anywhere once as a fallback. */
+static u32 cs_flush_percpu(u32 vu_lo, u32 vu_hi)
+{
+    i32 old = cpu_mask_get();
+    u32 n_cpu = 0;
+    for (u32 cpu = 0; cpu < 4; cpu++) {
+        if (cpu_mask_set(1u << cpu)) continue;
+        cpu_settle();
+        /* evict this core's L1 D-cache too, so stale table lines are re-read from DDR */
+        (void)cs_l2_sweep("/libObj.so", CACHE_SYNC_L1_BUDGET);
+        for (u32 k = 0; k < cs_pages_n; k++) cs_cacheflush_range(cs_page_vas[k], cs_page_vas[k] + 0x1000U);
+        cs_cacheflush_range(vu_lo, vu_hi);
+        n_cpu++;
+    }
+    (void)cpu_mask_set(old ? (u32)old : 0xfu);
+    if (!n_cpu) {
+        for (u32 k = 0; k < cs_pages_n; k++) cs_cacheflush_range(cs_page_vas[k], cs_page_vas[k] + 0x1000U);
+        cs_cacheflush_range(vu_lo, vu_hi);
+        n_cpu = 0;
+    }
+    return n_cpu;
+}
+
+static void cs_release_av_pages(void)
+{
+    for (u32 k = 0; k < cs_pages_n; k++) sys_munmap((void *)cs_page_vas[k], 0x1000U);
+    cs_pages_n = 0;
+}
+
+static void mp_cache_sync(i32 fd, u32 n_av, u32 vu_lo, u32 vu_hi)
+{
+    puts_("cache sync: start (SMP I-cache + L2 coherence for the liro RTOS image)\n");
+    if (!cs_map_av_pages(fd, mp_av, n_av)) {
+        puts_("!! cache sync: could not map the patched av-cam.bin pages\n");
+        return;
+    }
+    u32 swept = cs_l2_sweep("/libObj.so", CACHE_SYNC_BUDGET) + cs_l2_sweep("/viewUnified2.so", CACHE_SYNC_BUDGET);
+    puts_("cache sync: l2 sweep "); putnum((i32)swept); puts_(" bytes\n");
+    u32 cpus = cs_flush_percpu(vu_lo, vu_hi);
+    puts_("cache sync: flushed "); putnum((i32)cs_pages_n); puts_(" av page(s) and vu span ");
+    mp_putx(vu_lo); puts_(".."); mp_putx(vu_hi); puts_(" on "); putnum((i32)cpus);
+    puts_(cpus ? " cpu(s)\n" : " cpu (affinity unavailable)\n");
+    cs_release_av_pages();
+    puts_("cache sync: done\n");
+}
+
+/* Flush the av-cam.bin site pages plus the whole patched viewUnified2.so span. */
+static void mp_cache_sync_from_sites(i32 fd, u32 n_av, const struct mp_site *vu, u32 n_vu, const u32 *vu_vas)
+{
+    u32 lo = 0xffffffffU, hi = 0;
+    for (u32 i = 0; i < n_vu; i++) {
+        if (!vu[i].kind) continue;
+        if (vu_vas[i] < lo) lo = vu_vas[i];
+        if (vu_vas[i] + vu[i].len > hi) hi = vu_vas[i] + vu[i].len;
+    }
+    if (hi <= lo) lo = hi = 0;
+    mp_cache_sync(fd, n_av, lo, hi);
+}
+#endif /* MP_CACHE_SYNC */
 #endif
 
 static void run(void)
@@ -550,6 +773,9 @@ static void run(void)
 #endif
     puts_("checks passed: every guard is as in the file, every site holds one of the two sets of bytes\n");
     if (!n_todo) {
+#if defined(MP_CACHE_SYNC) && MP_CACHE_SYNC
+        mp_cache_sync_from_sites(fd, n_av, mp_vu, n_vu, vu_vas);
+#endif
         puts_("NOTHING TO DO: every site already holds the target bytes (" MP_VERB ")\n");
         goto cleanup;
     }
@@ -608,6 +834,9 @@ static void run(void)
 #endif
 
     if (!failed) {
+#if defined(MP_CACHE_SYNC) && MP_CACHE_SYNC
+        mp_cache_sync_from_sites(fd, n_av, mp_vu, n_vu, vu_vas);
+#endif
         puts_("DONE: every site holds the target bytes (" MP_VERB ")\n");
         goto cleanup;
     }

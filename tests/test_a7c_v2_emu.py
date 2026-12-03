@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v8."""
+"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v9."""
 from __future__ import annotations
 
 import contextlib
@@ -64,7 +64,7 @@ LO_BASE = 0x43000000
 VU_BASE = 0x45000000
 LOW_DDR_MAP = 0x5F000000
 DDR_PHYS = 0x035C6000
-DDR_MAP = 0x60000000
+DDR_MAP = 0x635C6000
 AV_LOW_PHYS = 0x03500000
 
 T14_OFF = 0xCCA514
@@ -512,9 +512,19 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
                 else:
                     emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
             elif nr == 181:  # pwrite64(fd, buf, count, pad, off_lo, off_hi)
+                fd = emu.reg_read(UC_ARM_REG_R0)
                 buf = emu.reg_read(UC_ARM_REG_R1)
                 cnt = emu.reg_read(UC_ARM_REG_R2)
                 va = emu.reg_read(UC_ARM_REG_R4)
+                ent = fds.get(fd)
+                if ent and ent[0] == "DEVMEM":
+                    off_av = va - DDR_PHYS
+                    if 0 <= off_av <= len(avcam) - cnt:
+                        emu.mem_write(DDR_MAP + off_av, bytes(emu.mem_read(buf, cnt)))
+                        emu.reg_write(UC_ARM_REG_R0, cnt)
+                    else:
+                        emu.reg_write(UC_ARM_REG_R0, 0xFFFFFFFF)
+                    return
                 in_mpr = any(
                     MPR_BASE + p_va <= va and va + cnt <= MPR_BASE + p_va + p_filesz
                     for _po, p_va, p_filesz, _pm, _pf in self.libmpr_loads
@@ -744,21 +754,24 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v5: 5 av-cam.bin sites + 28 viewUnified2.so writes, 0 libObj.so / libmpr.so writes)
+        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v6: 6 av-cam.bin sites + 28 viewUnified2.so writes, 0 libObj.so / libmpr.so writes, SMP cache sync)
         cf_s16: list[tuple[int, int]] = []
         out_s16 = self._run_helper_strict_no_vfp(
             "libJit_a7c_S16.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s16
         )
         self.assertIn("DONE: every site holds the target bytes", out_s16)
+        self.assertIn("cache sync: done", out_s16)
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
-        # Verify __ARM_NR_cacheflush (0x0f0002) was called for all 28 viewUnified2.so writes (0 libObj.so writes)
-        self.assertEqual(len(cf_s16), 28, f"Expected 28 cacheflush syscalls on S16, got {len(cf_s16)}")
+        # Verify __ARM_NR_cacheflush (0x0f0002): 28 per-site vu flushes + 4 CPUs * (2 av pages + 1 vu span) = 40
+        self.assertEqual(len(cf_s16), 40, f"Expected 40 cacheflush syscalls on S16, got {len(cf_s16)}")
         self.assertIn((VU_BASE + 0x76B5F2, VU_BASE + 0x76B600), cf_s16)
-        self.assertEqual(avcam[0x154184:0x154194], bytes.fromhex("0020acb1e16c012912d1616b01290fd1"))
-        self.assertEqual(avcam[0x154194:0x1541B4], bytes.fromhex("084b196806290bd1d3f8d41841b96a469020043823581350fbd1144602236363"))
-        self.assertEqual(avcam[0x1541B4:0x1541BC], bytes.fromhex("704700bf74d22664"))
-        self.assertEqual(avcam[0x15D81C:0x15D820], bytes.fromhex("f6f7b2fc"))
+        av_pg_spans = {lo for lo, hi in cf_s16 if hi - lo == 0x1000}
+        self.assertEqual(len(av_pg_spans), 2, f"Expected 2 unique av 4 KiB page flushes, got {av_pg_spans}")
+        self.assertEqual(avcam[0x154184:0x154194], bytes.fromhex("10b598474ef6f831c6f2264140f20110"))
+        self.assertEqual(avcam[0x154194:0x1541B4], bytes.fromhex("c0f2001040f28023c0f2e0130a68824207d122f480720a600022ca600b610222"))
+        self.assertEqual(avcam[0x1541B4:0x1541C8], bytes.fromhex("4a6101f5c07101304408efd3bde8104014f0bcbf"))
+        self.assertEqual(avcam[0x169134:0x169138], bytes.fromhex("ebf726b8"))
         self.assertEqual(viewunified[0x76B5F2:0x76B600], bytes.fromhex("baf1100f03d2d4f80838022b03d1"))
         self.assertEqual(viewunified[0x98CA18:0x98CA20], bytes.fromhex("0000000000003a40"))
         self.assertEqual(viewunified[0x9AD810:0x9AD818], bytes.fromhex("0000000000003a40"))
@@ -767,13 +780,12 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         # 0x9EE8E8 is Stills 16:9 (g=1, r=4) and must remain stock on S16 apply
         self.assertEqual(viewunified[0x9EE8E8:0x9EE8F8], bytes.fromhex("000000003c0000008002000068010000"))
         cf_s17: list[tuple[int, int]] = []
-        self.assertIn(
-            "DONE: every site holds the target bytes",
-            self._run_helper_strict_no_vfp(
-                "libJit_a7c_S17.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s17
-            ),
+        out_s17 = self._run_helper_strict_no_vfp(
+            "libJit_a7c_S17.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s17
         )
-        self.assertEqual(len(cf_s17), 28)
+        self.assertIn("DONE: every site holds the target bytes", out_s17)
+        self.assertIn("cache sync: done", out_s17)
+        self.assertEqual(len(cf_s17), 40)
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
         self.assertEqual(bytes(libobj), self.stock_libobj)
@@ -828,11 +840,11 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(viewunified), self.stock_viewunified)
 
-        # Kit v8 default apply/putback round-trip: stock check -> L5 + V19 + S16 -> check -> S17 -> check -> V20 + L6
+        # Kit v9 default apply/putback round-trip: stock check -> L5 + V19 + S16 -> check -> S17 -> check -> V20 + L6
         chk_init = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
         self.assertIn("VERDICT READY (stock preflight)", chk_init, chk_init[-600:])
         parsed_init = ssr.parse_readonly_result("a7c_203", "check", chk_init.encode("utf8"))
-        self.assertEqual((parsed_init["s3"]["avcam_stock"], parsed_init["s3"]["avcam_target"], parsed_init["s3"]["avcam_other"]), (235, 0, 0))
+        self.assertEqual((parsed_init["s3"]["avcam_stock"], parsed_init["s3"]["avcam_target"], parsed_init["s3"]["avcam_other"]), (236, 0, 0))
         self.assertEqual(len(parsed_init["s3"]["libmpr_sites"]), 118)
 
         for step_so in ("libJit_a7c_L5.so", "libJit_a7c_V19.so", "libJit_a7c_S16.so"):
@@ -844,7 +856,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         parsed_k8 = ssr.parse_readonly_result("a7c_203", "check", chk_k8.encode("utf8"))
         self.assertTrue(parsed_k8["s3"]["ready"], parsed_k8["s3"])
         self.assertEqual(parsed_k8["s3"]["state"], "applied")
-        self.assertEqual((parsed_k8["s3"]["avcam_stock"], parsed_k8["s3"]["avcam_target"], parsed_k8["s3"]["avcam_other"]), (33, 202, 0))
+        self.assertEqual((parsed_k8["s3"]["avcam_stock"], parsed_k8["s3"]["avcam_target"], parsed_k8["s3"]["avcam_other"]), (33, 203, 0))
         self.assertEqual(len(parsed_k8["s3"]["libmpr_sites"]), 118)
         self.assertTrue(all(ln.endswith("  TARGET") for ln in parsed_k8["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
 
@@ -854,7 +866,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertIn("VERDICT READY (open gate applied)", chk_k8_post_s17, chk_k8_post_s17[-600:])
         parsed_k8_post_s17 = ssr.parse_readonly_result("a7c_203", "check", chk_k8_post_s17.encode("utf8"))
         self.assertTrue(parsed_k8_post_s17["s3"]["ready"], parsed_k8_post_s17["s3"])
-        self.assertEqual((parsed_k8_post_s17["s3"]["avcam_stock"], parsed_k8_post_s17["s3"]["avcam_target"], parsed_k8_post_s17["s3"]["avcam_other"]), (38, 197, 0))
+        self.assertEqual((parsed_k8_post_s17["s3"]["avcam_stock"], parsed_k8_post_s17["s3"]["avcam_target"], parsed_k8_post_s17["s3"]["avcam_other"]), (39, 197, 0))
         self.assertTrue(all(ln.endswith("  STOCK") for ln in parsed_k8_post_s17["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(viewunified), self.stock_viewunified)
@@ -865,7 +877,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Simultaneous recommended Kit v8 full stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
+        # Simultaneous recommended Kit v9 full stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
         for idx, step_so in enumerate(
             (
                 "libJit_a7c_L5.so",
@@ -966,7 +978,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # 2a. Fail pread64 verification on the 3rd av-cam.bin site write of S16 (lcd32_a7c_v5)
+        # 2a. Fail pread64 verification on the 3rd av-cam.bin site write of S16 (lcd32_a7c_v6)
         avcam_lo, stock_avcam_lo, libmpr_lo = self._new_state("ntsc")
         libobj_lo = bytearray(self.stock_libobj)
         viewunified_lo = bytearray(self.stock_viewunified)
@@ -980,13 +992,13 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("write not seen in both views", out_s16_lo_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_lo_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v5", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v6", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_lo), stock_avcam_lo)
         self.assertEqual(bytes(libmpr_lo), self.stock_libmpr)
         self.assertEqual(bytes(libobj_lo), self.stock_libobj)
         self.assertEqual(bytes(viewunified_lo), self.stock_viewunified)
 
-        # 2b. Fail pwrite64 on the 4th viewUnified2.so site write of S16 (after all 5 av-cam.bin writes succeeded)
+        # 2b. Fail pwrite64 on the 4th viewUnified2.so site write of S16 (after all 6 av-cam.bin writes succeeded)
         avcam_vu, stock_avcam_vu, libmpr_vu = self._new_state("ntsc")
         libobj_vu = bytearray(self.stock_libobj)
         viewunified_vu = bytearray(self.stock_viewunified)
@@ -1000,7 +1012,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("/proc/self/mem write failed", out_s16_vu_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_vu_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v5", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v6", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_vu), stock_avcam_vu)
         self.assertEqual(bytes(libmpr_vu), self.stock_libmpr)
         self.assertEqual(bytes(libobj_vu), self.stock_libobj)
@@ -1034,7 +1046,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam2), stock_avcam2)
         self.assertEqual(bytes(libmpr2), self.stock_libmpr)
 
-    def test_lcd32_v5_real_avcam_and_viewunified_layout_and_grid(self) -> None:
+    def test_lcd32_v6_real_avcam_and_viewunified_layout_and_grid(self) -> None:
         try:
             from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, UC_PROT_ALL, Uc
             from unicorn.arm_const import (
@@ -1047,6 +1059,13 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
                 UC_ARM_REG_R2,
                 UC_ARM_REG_R3,
                 UC_ARM_REG_R4,
+                UC_ARM_REG_R5,
+                UC_ARM_REG_R6,
+                UC_ARM_REG_R7,
+                UC_ARM_REG_R8,
+                UC_ARM_REG_R9,
+                UC_ARM_REG_R10,
+                UC_ARM_REG_R11,
                 UC_ARM_REG_SP,
             )
         except ImportError as exc:  # pragma: no cover
@@ -1094,10 +1113,9 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
             uc.emu_start(va | 1, stop, count=200000)
             return uc.reg_read(UC_ARM_REG_R0)
 
-        # --- Part 1: Patched av-cam.bin sub_15d80c -> 0x15D81C -> 0x154184 -> 0x4AD204 -> 0x4B3358 & sub_818c78 ---
+        # --- Part 1: Patched av-cam.bin VdfInputCmdSetYuvLayoutOption (0x169134 -> 0x154184..0x1541C8 -> 0x169140) & sub_818c78 ---
         AV_BASE = 0x635C6000
-        DISP_MODE_ADDR = 0x6426D274
-        DISP_PB_STATE_ADDR = 0x6426DB48
+        SLOT0_VA = 0x6426EBD8
         uc_av = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         uc_av.mem_map(AV_BASE, 0x01200000, UC_PROT_ALL)
         uc_av.mem_write(AV_BASE, bytes(avcam))
@@ -1106,135 +1124,96 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         uc_av.mem_map(0x30000000, 0x100000, UC_PROT_ALL)
         stack_top = 0x30100000
         w32 = lambda va, v: uc_av.mem_write(va, struct.pack("<I", v & 0xFFFFFFFF))
-        r32 = lambda va: struct.unpack("<I", uc_av.mem_read(va, 4))[0]
 
-        guard_obj, guard_vt, guard_fn = 0x20000100, 0x20000200, 0x20000300
-        w32(guard_obj, guard_vt)
-        w32(guard_vt, guard_fn)
-        w32(guard_fn, 0xE12FFF1E)  # bx lr
+        MOCK_VT_FN = 0x20003000
+        uc_av.mem_write(MOCK_VT_FN, struct.pack("<H", 0x4770))  # bx lr
+        mock_calls: list[tuple[int, int, int]] = []
 
-        ad204_descs: list[tuple[int, bytes]] = []
-        memcpy_calls: list[tuple[int, int, int]] = []
-        ipc_msgs: list[tuple[int, bytes]] = []
-        ret0 = lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 0)
+        def on_code_av(uc: Uc, addr: int, _sz: int, _ud: object) -> None:
+            if addr == MOCK_VT_FN:
+                r0, r1, r2 = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
+                mock_calls.append((r0, r1, r2))
+                uc.mem_write(SLOT0_VA, bytes(uc.mem_read(r1, r2)))
 
-        for off in (0x1530F8, 0x18001C, 0x734C20, 0x734F30, 0x15D718, 0x15D26C, 0x4C769C, 0x4C76B4, 0x4B7730,
-                    0x15E324, 0x15E3F0, 0x817A1A, 0x817A1E):
-            uc_av.mem_write(AV_BASE + off, struct.pack("<H", 0x4770))
-        for off in (0x537BAC, 0x538290):
-            uc_av.mem_write(AV_BASE + off, struct.pack("<I", 0xE12FFF1E))
+        uc_av.hook_add(UC_HOOK_CODE, on_code_av)
 
-        def on_memcpy(uc: Uc, _a: int, _s: int, _u: object) -> None:
-            dst, src, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
-            memcpy_calls.append((dst, src, n))
-            uc.mem_write(dst, bytes(uc.mem_read(src, n)))
+        def pack_slot(spec: tuple[int, int, int, int, tuple[int, int, int, int], tuple[int, int, int, int], int, int, int]) -> bytes:
+            sel, lay, opt, f3, ir, or_, crop, asp, tail = spec
+            return struct.pack("<BBBB4H4HBBBBII", sel, lay, opt, f3, *ir, *or_, crop, asp, 0, 0, 0, tail)
 
-        def on_memset(uc: Uc, _a: int, _s: int, _u: object) -> None:
-            dst, ch, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
-            uc.mem_write(dst, bytes([ch & 0xFF]) * n)
-
-        def on_ipc(uc: Uc, _a: int, _s: int, _u: object) -> None:
-            ch_flag, buf, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1), uc.reg_read(UC_ARM_REG_R2)
-            ipc_msgs.append((ch_flag, bytes(uc.mem_read(buf, n))))
-            uc.reg_write(UC_ARM_REG_R0, 0)
-
-        av_hooks: dict[int, Any] = {
-            guard_fn: ret0,
-            AV_BASE + 0x1530F8: ret0,
-            AV_BASE + 0x18001C: ret0,
-            AV_BASE + 0x734C20: ret0,
-            AV_BASE + 0x734F30: ret0,
-            AV_BASE + 0x15D718: ret0,
-            AV_BASE + 0x15D26C: ret0,
-            AV_BASE + 0x4C769C: ret0,
-            AV_BASE + 0x4C76B4: ret0,
-            AV_BASE + 0x4B7730: ret0,
-            AV_BASE + 0x15E324: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, guard_obj),
-            AV_BASE + 0x15E3F0: lambda uc, a, s, u: uc.reg_write(UC_ARM_REG_R0, 1),
-            AV_BASE + 0x537BAC: on_memcpy,
-            AV_BASE + 0x538290: on_memset,
-            AV_BASE + 0x817A1A: on_ipc,
-            AV_BASE + 0x817A1E: on_ipc,
-            AV_BASE + 0x4AD204: lambda uc, a, s, u: ad204_descs.append(
-                (uc.reg_read(UC_ARM_REG_R0), bytes(uc.mem_read(uc.reg_read(UC_ARM_REG_R0), 0x90)))
-            ),
-        }
-        uc_av.hook_add(UC_HOOK_CODE, lambda uc, a, s, u: av_hooks[a](uc, a, s, u) if a in av_hooks else None)
-
-        # 1a. All 10 runtime cases through patched sub_15d80c (0x15D80C -> 0x15D81C -> 0x154184 -> 0x4AD204 -> 0x4B3358)
-        desc_buf = 0x20001000
-        runtime_cases = (
-            # (label, ch, asp, mode, pb_state, field84, exp_asp, expect_sp_override)
-            ("movie_lv_f84_1", 1, 1, 6, 0, 1, 2, True),
-            ("movie_lv_f84_0", 1, 1, 6, 0, 0, 2, True),
-            ("movie_hdmi", 0, 1, 6, 0, 1, 1, False),
-            ("snq_lv", 1, 1, 2, 0, 1, 1, False),
-            ("stills_asp2", 1, 2, 1, 0, 1, 2, False),
-            ("stills_asp1", 1, 1, 1, 0, 1, 1, False),
-            ("stills_asp0", 1, 0, 1, 0, 1, 0, False),
-            ("focus_mag", 1, 1, 8, 0, 1, 1, False),
-            ("playback_1", 1, 1, 6, 1, 1, 1, False),
-            ("playback_2", 1, 1, 6, 2, 1, 1, False),
+        STOCK_18 = (
+            (1, 0, 0, 0, (0, 0, 640, 480), (36, 0, 568, 426), 0, 0, 0),
+            (1, 1, 0, 1, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (1, 0, 0, 2, (0, 0, 640, 480), (0, 0, 640, 428), 0, 0, 0),
+            (1, 1, 0, 3, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (1, 0, 0, 4, (0, 0, 640, 480), (106, 0, 428, 428), 0, 0, 0),
+            (1, 0, 0, 5, (0, 0, 640, 480), (0, 48, 640, 384), 0, 0, 0),
+            (4, 1, 0, 0, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (4, 1, 0, 1, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (4, 1, 0, 2, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (4, 1, 0, 3, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (4, 0, 0, 4, (0, 0, 640, 480), (140, 0, 360, 480), 0, 0, 0),
+            (4, 0, 0, 5, (0, 0, 640, 480), (20, 0, 600, 480), 0, 0, 0),
+            (2, 0, 0, 0, (0, 0, 640, 480), (36, 27, 568, 426), 0, 0, 0),
+            (2, 1, 0, 1, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (2, 1, 0, 2, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (2, 1, 0, 3, (0, 0, 640, 480), (0, 0, 0, 0), 0, 0, 0),
+            (2, 0, 0, 4, (0, 0, 640, 480), (106, 26, 428, 428), 0, 0, 0),
+            (2, 0, 0, 5, (0, 0, 640, 480), (0, 48, 640, 384), 0, 0, 0),
         )
-        for idx, (label, ch, asp, mode, pb_state, field84, exp_asp, exp_sp) in enumerate(runtime_cases):
-            ad204_descs.clear()
-            memcpy_calls.clear()
-            ipc_msgs.clear()
-            uc_av.mem_write(desc_buf, bytes(0x90))
-            w32(desc_buf + 0x04, idx + 1)  # force shadow cache miss in 0x4b3530
-            w32(desc_buf + 0x34, asp)
-            w32(desc_buf + 0x4C, ch)
-            w32(desc_buf + 0x84, field84)
-            orig_desc = bytes(uc_av.mem_read(desc_buf, 0x90))
-            w32(DISP_MODE_ADDR, mode)
-            w32(DISP_PB_STATE_ADDR, pb_state)
+        stock_tbl = b"".join(pack_slot(s) for s in STOCK_18)
+        want_slot1 = pack_slot((1, 0, 0, 1, (0, 0, 640, 480), (0, 0, 640, 480), 2, 0, 0))
+        want_slot13 = pack_slot((2, 0, 0, 1, (0, 0, 640, 480), (0, 0, 640, 480), 2, 0, 0))
 
-            rc = call_thumb(uc_av, AV_BASE + 0x15D80C, (desc_buf, 0), stack_top)
-            self.assertEqual(rc, 0, label)
-            # Caller descriptor buffer must NEVER be mutated
-            self.assertEqual(bytes(uc_av.mem_read(desc_buf, 0x90)), orig_desc, label)
-            self.assertEqual(len(ad204_descs), 1, label)
-            passed_ptr, passed_bytes = ad204_descs[0]
-            out_asp = struct.unpack_from("<I", passed_bytes, 0x34)[0]
-            self.assertEqual(out_asp, exp_asp, f"{label}: expected out_asp={exp_asp}, got {out_asp}")
-            if exp_sp:
-                self.assertNotEqual(passed_ptr, desc_buf, f"{label}: expected cave sp copy")
-                self.assertEqual(r32(passed_ptr + 0x34), 2, label)
-                if field84 == 0:
-                    # Verify sub_15d80c 0x15d870 calls 0x537bac(sp, sp, 0x90) self-copy without corrupting sp+0x34
-                    self.assertIn((passed_ptr, passed_ptr, 0x90), memcpy_calls, label)
-            else:
-                if field84 == 1:
-                    self.assertEqual(passed_ptr, desc_buf, label)
-            # sub_4b3358 IPC verification: [0xB0, 0x6F] byte 0x2D == out_asp, byte 0x37 == ch
-            self.assertGreaterEqual(len(ipc_msgs), 1, label)
-            ch_flag, ipc_pkt = ipc_msgs[0]
-            self.assertEqual(ch_flag, 1 if ch else 2, label)
-            self.assertEqual(ipc_pkt[:2], b"\xb0\x6f", label)
-            self.assertEqual(ipc_pkt[0x2D], exp_asp, label)
-            self.assertEqual(ipc_pkt[0x37], ch, label)
+        def run_hook_169134(tbl_bytes: bytes) -> bytes:
+            mock_calls.clear()
+            uc_av.mem_write(0x20002000, tbl_bytes)
+            uc_av.mem_write(SLOT0_VA, bytes(0x240))
+            saved = {
+                UC_ARM_REG_R4: 0x44444444,
+                UC_ARM_REG_R5: 0x55555555,
+                UC_ARM_REG_R6: 0x66666666,
+                UC_ARM_REG_R7: 0x20000000,
+                UC_ARM_REG_R8: 0x20002000,
+                UC_ARM_REG_R9: 0x99999999,
+                UC_ARM_REG_R10: 0xAAAAAAAA,
+                UC_ARM_REG_R11: 0xBBBBBBBB,
+                UC_ARM_REG_SP: 0x30080000,
+                UC_ARM_REG_LR: STOP | 1,
+            }
+            for reg, val in saved.items():
+                uc_av.reg_write(reg, val)
+            uc_av.reg_write(UC_ARM_REG_R0, 0x20000000)
+            uc_av.reg_write(UC_ARM_REG_R1, 0x20002000)
+            uc_av.reg_write(UC_ARM_REG_R2, 0x240)
+            uc_av.reg_write(UC_ARM_REG_R3, MOCK_VT_FN | 1)
+            uc_av.reg_write(UC_ARM_REG_CPSR, uc_av.reg_read(UC_ARM_REG_CPSR) & ~0x20)
+            uc_av.emu_start((AV_BASE + 0x169134) | 1, AV_BASE + 0x169140, count=20000)
+            self.assertEqual(mock_calls, [(0x20000000, 0x20002000, 0x240)])
+            for reg, val in saved.items():
+                self.assertEqual(uc_av.reg_read(reg), val)
+            self.assertEqual(bytes(uc_av.mem_read(0x20002000, 0x240)), tbl_bytes)
+            return bytes(uc_av.mem_read(SLOT0_VA, 0x240))
 
-        # 1b. Cave null-safety (r4 == 0 at 0x154184 -> r0 == 0, r4 == 0)
-        uc_av.reg_write(UC_ARM_REG_R4, 0)
-        uc_av.reg_write(UC_ARM_REG_R0, 0x12345678)
-        uc_av.reg_write(UC_ARM_REG_SP, stack_top)
-        uc_av.reg_write(UC_ARM_REG_LR, STOP)
-        uc_av.reg_write(UC_ARM_REG_CPSR, uc_av.reg_read(UC_ARM_REG_CPSR) & ~0x20)
-        uc_av.emu_start((AV_BASE + 0x154184) | 1, STOP, count=2000)
-        self.assertEqual(uc_av.reg_read(UC_ARM_REG_R0), 0)
-        self.assertEqual(uc_av.reg_read(UC_ARM_REG_R4), 0)
+        # 1a. Stock 18-slot table -> LCD slot[1] & EVF slot[13] rewritten to MAN Out=(0,0,640,480) isCrop=2; 16 other slots untouched
+        live_1 = run_hook_169134(stock_tbl)
+        for idx in range(18):
+            got = live_1[idx * 32 : (idx + 1) * 32]
+            exp = want_slot1 if idx == 1 else (want_slot13 if idx == 13 else stock_tbl[idx * 32 : (idx + 1) * 32])
+            self.assertEqual(got, exp, f"slot[{idx}] mismatch")
 
-        # 1c. Direct sub_4b3358 check ([0xB0, 0x6F] IPC byte 0x2D == 2, byte 0x37 == 1)
-        ipc_msgs.clear()
-        uc_av.mem_write(desc_buf, bytes(0x90))
-        w32(desc_buf + 0x34, 2)
-        w32(desc_buf + 0x4C, 1)
-        call_thumb(uc_av, AV_BASE + 0x4B3358, (desc_buf, 1), stack_top)
-        self.assertEqual(len(ipc_msgs), 1)
-        self.assertEqual(ipc_msgs[0][1][:2], b"\xb0\x6f")
-        self.assertEqual(len(ipc_msgs[0][1]), 0x5E)
-        self.assertEqual(ipc_msgs[0][1][0x2D], 2)
-        self.assertEqual(ipc_msgs[0][1][0x37], 1)
+        # 1b. Non-matching headers -> both slot[1] & slot[13] skipped untouched
+        mod_none = bytearray(stock_tbl)
+        struct.pack_into("<I", mod_none, 1 * 32, 0x01000001)
+        struct.pack_into("<I", mod_none, 13 * 32, 0x01000002)
+        self.assertEqual(run_hook_169134(bytes(mod_none)), bytes(mod_none))
+
+        # 1c. Only slot[13] matches -> slot[1] preserved, slot[13] rewritten
+        mod_evf_only = bytearray(stock_tbl)
+        struct.pack_into("<I", mod_evf_only, 1 * 32, 0x01000001)
+        live_3 = run_hook_169134(bytes(mod_evf_only))
+        self.assertEqual(live_3[1 * 32 : 2 * 32], bytes(mod_evf_only[1 * 32 : 2 * 32]))
+        self.assertEqual(live_3[13 * 32 : 14 * 32], want_slot13)
 
         # 1d. Unstubbed sub_818c78 (0x818C78 -> 0x4C9DB8) for 640x480 LCD (type=0x10) & 1024x768 EVF (type=0x0B)
         disp_info, out_rect = 0x20002000, 0x20002100
