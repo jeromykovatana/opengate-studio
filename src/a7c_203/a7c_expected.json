@@ -15,7 +15,7 @@
   "id_pages": {},
   "cp_sites": [],
   "av_sites": 236,
-  "lm_sites": 118,
+  "lm_sites": 122,
   "av_guards": [
     "lm_hdr",
     "lm_comb0",
@@ -131,7 +131,7 @@
       "vu_guards": 0
     },
     "screen_3x2": {
-      "design": "lcd32_a7c_v6",
+      "design": "lcd32_a7c_v7",
       "av_sites": 6,
       "av_guards": 5,
       "av_bulks": 0,
@@ -139,8 +139,8 @@
       "lm_guards": 1,
       "lo_sites": 0,
       "lo_guards": 1,
-      "vu_sites": 28,
-      "vu_guards": 18
+      "vu_sites": 32,
+      "vu_guards": 22
     },
     "movie_nr_off": {
       "design": "nrmovoff_a7c_v1",
