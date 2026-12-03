@@ -14,7 +14,7 @@
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 235,
+  "av_sites": 236,
   "lm_sites": 118,
   "av_guards": [
     "lm_hdr",
@@ -131,8 +131,8 @@
       "vu_guards": 0
     },
     "screen_3x2": {
-      "design": "lcd32_a7c_v5",
-      "av_sites": 5,
+      "design": "lcd32_a7c_v6",
+      "av_sites": 6,
       "av_guards": 5,
       "av_bulks": 0,
       "lm_sites": 0,
