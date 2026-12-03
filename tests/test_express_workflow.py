@@ -602,6 +602,7 @@ class StudioCliExpressAndUsbDetectTests(unittest.TestCase):
                 ("ZV-E10", 3520, 8, True, "zve10_203", "msc", False, None),
                 ("ILCE-7SM3", 3360, 8, True, "a7s3_501", "msc", False, None),
                 ("ILME-FX3A", 3705, 8, True, "fx3a_200", "msc", False, None),
+                ("ILME-FX30", 3710, 8, True, "fx30_601", "msc", False, None),
                 ("ILME-FX3", 822, 255, True, "fx3_702", "service", False, None),
                 ("ILCE-6700", 3500, 8, True, "a6700_200", "msc", False, None),
                 ("ILCE-7M4", 3550, 8, True, "a7iv_602", "msc", False, None),

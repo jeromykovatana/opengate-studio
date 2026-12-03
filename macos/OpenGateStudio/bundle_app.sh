@@ -127,7 +127,7 @@ cat > "$RESOURCES_DIR/StudioMetadata.json" << EOF
   "mode": "volatile-ram-only",
   "source_repository": "https://github.com/jeromykovatana/opengate-studio",
   "non_affiliation": "Independent project; not affiliated with or endorsed by Sony Group Corporation.",
-  "supported_bodies": ["zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203"]
+  "supported_bodies": ["zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602", "a7c_203", "zve10_203"]
 }
 EOF
 

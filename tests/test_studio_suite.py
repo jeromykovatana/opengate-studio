@@ -2677,12 +2677,13 @@ class Phase2HardeningAndPacksTests(unittest.TestCase):
             )
             self.assertTrue(res_w["ok"], res_w)
 
+        self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX30"), ("fx30_601", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3A"), ("fx3a_200", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILME-FX3"), ("fx3_702", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILCE-6700"), ("a6700_200", False, None))
         self.assertEqual(studio_cli._map_sony_usb_product("ILCE-7M4"), ("a7iv_602", False, None))
 
-        for new_bid in ("fx3a_200", "fx3a_202", "a6700_200", "a7iv_602"):
+        for new_bid in ("fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602"):
             self.assertIn(new_bid, loaded)
             with tempfile.TemporaryDirectory() as tmp:
                 rc_pre, pre_res = run_cli("preflight", "--body", new_bid, "--mock-camera", "--mock-state", "stock", "--session-dir", tmp, "--json")

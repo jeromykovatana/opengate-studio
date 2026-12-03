@@ -1,0 +1,102 @@
+{
+ "schema_version": 1,
+ "design": "fhd60_oversample_fx30_601",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "title": "Standalone 1080p 59.94p/50p 6K-oversampling drive mode switch (0x0B20 -> 0x0820); credit gudelgado1",
+ "credit": "gudelgado1 (GPL-3.0-or-later)",
+ "standalone": true,
+ "mutually_exclusive_with": [
+  "core_open_gate"
+ ],
+ "persistent_writes": false,
+ "artifact_sha256": {
+  "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+ },
+ "sites": [
+  {
+   "id": "RecGetMode-0x46bd9c",
+   "ram_address": "0x46bd9c",
+   "file_off": "0x363d9c",
+   "old": "4ff43266",
+   "new": "4ff40266",
+   "note": "mov.w r6, #0xb20 -> mov.w r6, #0x820"
+  },
+  {
+   "id": "RecGetMode-0x46bda0",
+   "ram_address": "0x46bda0",
+   "file_off": "0x363da0",
+   "old": "4ff43261",
+   "new": "4ff40261",
+   "note": "mov.w r1, #0xb20 -> mov.w r1, #0x820"
+  },
+  {
+   "id": "LiveGetMode-0xa7c2b8",
+   "ram_address": "0xa7c2b8",
+   "file_off": "0x9742b8",
+   "old": "4ff43266",
+   "new": "4ff40266",
+   "note": "mov.w r6, #0xb20 -> mov.w r6, #0x820"
+  },
+  {
+   "id": "LiveGetMode-0xa7c2bc",
+   "ram_address": "0xa7c2bc",
+   "file_off": "0x9742bc",
+   "old": "4ff43261",
+   "new": "4ff40261",
+   "note": "mov.w r1, #0xb20 -> mov.w r1, #0x820"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0xd10e12",
+   "file_off": "0xc08e12",
+   "length": 2,
+   "bytes": "9601",
+   "note": "stock crop[2] row 406 guard (refuses Open Gate)"
+  },
+  {
+   "ram_address": "0xe027f0",
+   "file_off": "0xcfa7f0",
+   "length": 2,
+   "bytes": "140d",
+   "note": "stock stream0[2] height 3348 guard (refuses Open Gate)"
+  },
+  {
+   "ram_address": "0xe030e2",
+   "file_off": "0xcfb0e2",
+   "length": 2,
+   "bytes": "9601",
+   "note": "stock lc[2] reg row 406 guard (refuses Open Gate)"
+  },
+  {
+   "ram_address": "0x1038d5d",
+   "file_off": "0xf30d5d",
+   "length": 1,
+   "bytes": "e7",
+   "note": "stock matrix col 1 first_row low byte 0xe7 guard (refuses Open Gate)"
+  },
+  {
+   "ram_address": "0x46bd88",
+   "file_off": "0x363d88",
+   "length": 16,
+   "bytes": "4ff438614ff4386679f0f2f5c8b90020",
+   "note": "RecGetMode pre-anchor before 0x46bd9c"
+  },
+  {
+   "ram_address": "0x46bda4",
+   "file_off": "0x363da4",
+   "length": 16,
+   "bytes": "79f0e8f578b944f22d0049f6f72140f2",
+   "note": "RecGetMode post-anchor after 0x46bda0"
+  },
+  {
+   "ram_address": "0xa7c2a8",
+   "file_off": "0x9742a8",
+   "length": 16,
+   "bytes": "4ff402664ff4026106e0002069f6c0fa",
+   "note": "LiveGetMode pre-anchor before 0xa7c2b8"
+  }
+ ]
+}

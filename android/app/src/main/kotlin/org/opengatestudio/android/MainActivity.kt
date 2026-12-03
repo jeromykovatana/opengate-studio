@@ -111,6 +111,7 @@ private enum class CameraBodyOption(val bodyId: String, val label: String, val f
     FX3("fx3_702", "FX3", "7.02"),
     FX3A("fx3a_200", "FX3A", "2.00"),
     FX3A_202("fx3a_202", "FX3A", "2.02"),
+    FX30("fx30_601", "FX30", "6.01"),
     A6700("a6700_200", "a6700", "2.00"),
     A7IV("a7iv_602", "a7 IV", "6.02")
 }

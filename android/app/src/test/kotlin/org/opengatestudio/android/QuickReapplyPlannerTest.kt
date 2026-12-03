@@ -249,5 +249,11 @@ class QuickReapplyPlannerTest {
         )
         assertEquals("a7iv_602", a7iv.bodyId)
         assertEquals(false, a7iv.isFx3aBlocked)
+
+        val fx30 = QuickReapplyPlanner.detectCameraFromUsbDevices(
+            listOf(mapOf("idProduct" to 0x0D10, "productName" to "ILME-FX30"))
+        )
+        assertEquals("fx30_601", fx30.bodyId)
+        assertEquals(false, fx30.isFx3aBlocked)
     }
 }

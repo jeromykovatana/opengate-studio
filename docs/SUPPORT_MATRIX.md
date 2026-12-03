@@ -1,6 +1,6 @@
 # OpenGate Studio — Public Evidence & Support Matrix
 
-> Generated automatically from [`docs/support_matrix.json`](support_matrix.json) by [`scripts/generate_support_matrix.py`](../scripts/generate_support_matrix.py). Current maturity: **`v0.3.3-alpha (9-Body Express & Cinema Release)`**.
+> Generated automatically from [`docs/support_matrix.json`](support_matrix.json) by [`scripts/generate_support_matrix.py`](../scripts/generate_support_matrix.py). Current maturity: **`v0.3.4-alpha (10-Body Express & Cinema Release)`**.
 
 ## Evidence Legend
 
@@ -12,13 +12,16 @@
 | ⛔ Blocked | Blocked by hardware readout timing or policy |
 | — | Not applicable in OpenGate Studio |
 
+> [!WARNING]
+> **`og_57k` `K16` (`unit-count`) writes inside the `CamShadow` NVRAM backup region (`BKID 0x00030072`):** `0x143c9b8` on `a7iv_602`, `0x155d630` on FX30 `6.01`, and `0x015ff090` on ZV-E10 II. Turning the camera off normally while `K16` is applied flushes that non-stock value to NVRAM across battery pulls and can trigger fatal mode-switch checks (`HsTypeToIndex`). Therefore **`fx30_601` intentionally omits `og_57k`** until a 100% volatile replacement exists, and **`a7iv_602` `og_57k` users MUST run `K17` putback before a normal power-off**.
+
 ## Recommended vs. Experimental Profiles
 
 | Profile | Tier | Packs | Frame Rates | Guidance |
 |---|---|---|---|---|
 | **Safe Daily 3:2 (Recommended)** | `recommended` | `core_open_gate`, `mp4_3x2`, `screen_3x2` | `23.98p / 25p (PAL) / 29.97p` | Smallest volatile RAM footprint; 23.98p open-gate core is hardware-reported across ZV-E1 (PR #8), a7S III (#3/#7), and FX3 (#5/#10). |
 | **HFR Auto-Fallback Dual-Aspect (Track 1)** | `experimental` | `core_open_gate`, `hfr_fallback` | `3:2 <=30p + automatic 16:9 at 50p/60p/120p` | Replaces mp4_3x2/screen_3x2/hdmi32 so 50p/60p/120p switches fall back cleanly to 16:9 instead of crashing; Unicorn AArch64 verified, awaiting hardware capture proof. |
-| **Experimental Extension & Codec Packs** | `experimental` | `hdmi32`, `hdmi32_pro`, `desqueeze_osd`, `anamorphic_17_18x`, `nr_off`, `high_bitrate`, `high_bitrate_30p`, `xavc_si`, `v60_cardspeed`, `pal25_hevc`, `pal25_hevc_422`, `burst_zv`, `shutter_angle`, `cine_ei`, `fhd60_3x2`, `og_57k`, `fx3_playback`, `zv_ftp_ram`, `wildcard_menu` | `23.98p / 25p / 29.97p (plus experimental 50p/60p 1920x1280 for fhd60_3x2)` | Offline byte-verified, ELF reloc-guarded, and Unicorn AArch64 emulator-verified; treat as experimental until untouched original clips and sustained soak reports are published. NEVER hot-swap SD/CFexpress cards while RAM patches are active (a7cii #9). |
+| **Experimental Extension & Codec Packs** | `experimental` | `hdmi32`, `hdmi32_pro`, `desqueeze_osd`, `anamorphic_17_18x`, `nr_off`, `high_bitrate`, `high_bitrate_30p`, `xavc_si`, `v60_cardspeed`, `pal25_hevc`, `pal25_hevc_422`, `burst_zv`, `shutter_angle`, `cine_ei`, `fhd60_3x2`, `fhd60_oversample`, `og_57k`, `fx3_playback`, `fx30_playback`, `zv_ftp_ram`, `wildcard_menu` | `23.98p / 25p / 29.97p (plus experimental 50p/60p 1920x1280 for fhd60_3x2)` | Offline byte-verified, ELF reloc-guarded, and Unicorn AArch64 emulator-verified; treat as experimental until untouched original clips and sustained soak reports are published. NEVER hot-swap SD/CFexpress cards while RAM patches are active (a7cii #9). |
 
 ## Granular Body × Firmware × FPS × Codec × Pack Matrix
 
@@ -64,6 +67,8 @@
 | `fx3a_200` | `2.00` | `23.98p-120p` | HFR / High-Bitrate / V60 / NR Off / HDMI / 2K 60p | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | FX3A 2.00 full Studio extension suite (L5..T20, R16..K20, Q19/F19); Capstone & clean-room byte-verified offline, awaiting hardware clips. |
 | `fx3a_202` | `2.02` | `23.98p / 25p / 29.97p` | XAVC HS / S / S-I 4K | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ILME-FX3A 2.02 (39181_05.2025122504): 41 Studio .so helpers across 11 packs + Safe Daily/Cinema Full fused presets; Unicorn AArch64 + Thumb-2 verified, awaiting HW clips. |
 | `fx3a_202` | `2.02` | `23.98p-120p` | HFR / High-Bitrate / V60 / NR Off / HDMI / 2K 60p | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | FX3A 2.02 full Studio extension suite (L5..T20, R16..K20, Q19/F19); Unicorn AArch64 + Thumb-2 verified offline, awaiting hardware clips. |
+| `fx30_601` | `6.01` | `23.98p / 25p / 29.97p / 50p (PAL)` | XAVC HS / S / S-I 4K | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ | ILME-FX30 6.01 (31182_15.2025122501): 3840x2560 4K 3:2 with branchless guarded NRT XML (0x250290..0x2502c8), 50p Long-GOP UseCore=2 (HS 4:2:2 50p stop/restart caveat), stock DMM 0x57f, and Q19/Q20 Safe Daily fused; Unicorn AArch64 + Thumb-2 verified. |
+| `fx30_601` | `6.01` | `23.98p / 25p / 29.97p (and 50p/59.94p oversampled HD)` | HDMI / Playback / XAVC S-I / V60 / NR Off / 1080p 6K-OS | `hdmi32 / fx30_playback / xavc_si / v60_cardspeed / nr_off / fhd60_oversample` | `experimental` | ✅ | ✅ | 🟡 | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ | FX30 6.01 full suite (27 .so helpers): Unicorn-verified hdmi32, fx30_playback (HW playback fix #27), xavc_si, v60_cardspeed, nr_off, and standalone fhd60_oversample (gudelgado1). og_57k is intentionally omitted because upstream K16 (0x155d630) writes inside CamShadow NVRAM BKID 0x00030072. |
 | `a6700_200` | `2.00` | `23.98p / 25p / 29.97p / 50p (PAL)` | XAVC HS / S / S-I 4K | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ILCE-6700 2.00 (32001_06.2025052401): 5952x3968 APS-C 3:2 -> 3840x2560 across 5 sensor modes, DMM WB growth, LCD fill & AF frames, PAL 50p UseCore=2 (caveat: avoid XAVC HS 4:2:2 50p, which triggers a camera restart) + Safe Daily Q19/Q20, awaiting HW test. |
 | `a6700_200` | `2.00` | `23.98p / 25p / 29.97p / 50p (PAL)` | XAVC S-I / Live View | `v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | — | — | ⬜ | ⬜ | a6700 2.00 M19/M20 V60 card-speed unlock + N16/N17 Spatial/Temporal NR Off verified offline, awaiting hardware test. |
 | `a6700_200` | `2.00` | `50p / 59.94p` | XAVC HS / S HD (1080p) | `fhd60_oversample` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | ⬜ | ⬜ | ⬜ | ⬜ | Standalone L41/L42 1080p 50p/59.94p 6K oversampling (0x0B20->0x0820 on stock sensor window; mutually exclusive with core_open_gate; credit: gudelgado1, GPL-3.0), Capstone + Unicorn ARM32/ARM64 verified offline, awaiting hardware test. |
@@ -74,7 +79,7 @@
 | `zve10_203` | `2.03` | `23.98p` | XAVC S 4K 100M | `raster_2560` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | Experimental L16+L19/L20+L17 square-pixel 3840x2560 raster + av-cam DDR tables; awaiting hardware test. |
 | `a7iv_602` | `6.02` | `23.98p / 25p / 29.97p` | XAVC HS / S 4K | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ILCE-7M4 6.02 (30181_18.2026041801): 3840x2560 4K 3:2 (L13+L5+L16, V19 native 3:2 MP4/NRT/playback, S16 rear LCD fill + AF frames, Q19/Q20 Safe Daily fused); Unicorn AArch64 + Thumb-2 verified, awaiting HW test. |
 | `a7iv_602` | `6.02` | `23.98p / 25p / 29.97p` | Live View | `nr_off` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ | a7 IV 6.02 N16/N17 Spatial + Temporal NR Off verified in Unicorn AArch64 + Thumb-2 offline, awaiting HW test. |
-| `a7iv_602` | `6.02` | `23.98p / 25p / 29.97p` | XAVC S / HS 4K 300M M=1 (5760x3840 3:2) | `og_57k` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test. |
+| `a7iv_602` | `6.02` | `23.98p / 25p / 29.97p` | XAVC S / HS 4K 300M M=1 (5760x3840 3:2) | `og_57k` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test. SAFETY WARNING: K16 unit-count (0x143c9b8) writes inside CamShadow NVRAM backup BKID 0x00030072 — always run K17 putback before a normal power-off. |
 | `zve10m2_102` | `1.02` | `Research` | IMX571 | `Upstream zve10m2-open-gate-test` | `external` | ⬜ | ⬜ | ⬜ | — | — | — | — | — | ⬜ | ⬜ | ZV-E10 II 1.02 sensor-mode/recorder research readiness tracked separately outside Studio. |
 
 ## Public Conformance Corpus (Call for Untouched Camera Originals)
