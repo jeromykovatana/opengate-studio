@@ -78,7 +78,7 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 55 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
 | **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 55 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
 | **Sony FX3A** | `ILME-FX3A` | **`2.00`** | `fx3a_200` | `39181_03.2025080201` | 41 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜ |
-| **Sony FX3A** | `ILME-FX3A` | **`2.02`** | `fx3a_202` | `39181_05.2025122504` | 41 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜ |
+| **Sony FX3A** | `ILME-FX3A` | **`2.02`** | `fx3a_202` | `39181_05.2025122504` | 41 `.so` | Bytes + Emu ✅ · `23.98p` HW + MP4/XML/`rtmd` ✅ (#8) · `25p`/`29.97p`/NLE/Soak ⬜ |
 | **Sony FX30** | `ILME-FX30` | **`6.01`** | `fx30_601` | `31182_15.2025122501` | 27 `.so` | Bytes + Emu ✅ · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard) |
 | **Sony a6700** | `ILCE-6700` | **`2.00`** | `a6700_200` | `32001_06.2025052401` | 21 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜ |
 | **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 25 `.so` | Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜ |
@@ -125,7 +125,8 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | `fx3_702` | `23.98p / 25p / 29.97p` | `v60_cardspeed / pal25_hevc / pal25_hevc_422 / nr_off / desqueeze_osd / anamorphic_17_18x / hdmi32_pro / wildcard_menu` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3a_200` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3a_200` | `23.98p-120p` | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| `fx3a_202` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3a_202` | `23.98p` | `core_open_gate + mp4_3x2 + screen_3x2` | `recommended` | ✅ | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3a_202` | `25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3a_202` | `23.98p-120p` | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx30_601` | `23.98p / 25p / 29.97p / 50p (PAL)` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ |
 | `fx30_601` | `23.98p / 25p / 29.97p (and 50p/59.94p oversampled HD)` | `hdmi32 / fx30_playback / xavc_si / v60_cardspeed / nr_off / fhd60_oversample` | `experimental` | ✅ | ✅ | 🟡 | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ |

@@ -99,7 +99,7 @@
       "tier": "recommended",
       "packs": ["core_open_gate", "mp4_3x2", "screen_3x2"],
       "fps": "23.98p / 25p (PAL) / 29.97p",
-      "notes": "Smallest volatile RAM footprint; 23.98p open-gate core is hardware-reported across ZV-E1 (PR #8), a7S III (#3/#7), and FX3 (#5/#10)."
+      "notes": "Smallest volatile RAM footprint; 23.98p open-gate core is hardware-reported across ZV-E1 (PR #8), a7S III (#3/#7), FX3 (#5/#10), and FX3A 2.02 (opengate-studio#8)."
     },
     {
       "id": "hfr_fallback_daily",
@@ -942,7 +942,28 @@
     {
       "body_id": "fx3a_202",
       "firmware": "2.02",
-      "fps": "23.98p / 25p / 29.97p",
+      "fps": "23.98p",
+      "codec": "XAVC HS / S / S-I 4K",
+      "pack": "core_open_gate + mp4_3x2 + screen_3x2",
+      "tier": "recommended",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "yes",
+        "clip_xml_validated": "yes",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Hardware-verified 23.98p Safe Daily 3:2 (Q19 apply, 3:2 LCD confirmed) per jeromykovatana/opengate-studio#8 (a-katai): C4177.MP4 and C4178.MP4 pass bionz_clip_check.py ok=true (3840x2560, tkhd/VPRF/XML 3:2, rtmd gyro 12.336 ms readout, 0.0 ms drift, XAVC S 4K 4:2:2 10-bit 107.3 Mb/s); Gyroflow, Catalyst, NLE, playback, and soak pending."
+    },
+    {
+      "body_id": "fx3a_202",
+      "firmware": "2.02",
+      "fps": "25p / 29.97p",
       "codec": "XAVC HS / S / S-I 4K",
       "pack": "core_open_gate + mp4_3x2 + screen_3x2",
       "tier": "experimental",
@@ -958,7 +979,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "ILME-FX3A 2.02 (39181_05.2025122504): 41 Studio .so helpers across 11 packs + Safe Daily/Cinema Full fused presets; Unicorn AArch64 + Thumb-2 verified, awaiting HW clips."
+      "notes": "ILME-FX3A 2.02 (39181_05.2025122504) 25p / 29.97p: Unicorn AArch64 + Thumb-2 verified, awaiting HW clips (23.98p HW-verified in #8)."
     },
     {
       "body_id": "fx3a_202",
