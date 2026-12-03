@@ -465,6 +465,7 @@ struct QuickReapplyTests {
             verdict: "VERDICT READY (stock preflight)"
         )
         #expect(QuickReapplyPlanner.safeDailyPacks(for: "a7c_203") == ["anamorphic_3x2", "screen_3x2"])
+        #expect(QuickReapplyPlanner.safeDailyPacks(for: "zve10_203") == ["screen_3x2"])
         #expect(
             QuickReapplyPlanner.plan(
                 pinsVerified: a7cPinsOk,

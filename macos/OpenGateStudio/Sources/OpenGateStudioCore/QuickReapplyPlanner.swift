@@ -37,7 +37,7 @@ public enum QuickReapplyPlanner {
         case "a7c_203":
             return ["anamorphic_3x2", "screen_3x2"]
         case "zve10_203":
-            return []
+            return ["screen_3x2"]
         default:
             return safeDailyPacks
         }

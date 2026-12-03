@@ -216,8 +216,12 @@ static char maps[MAPS_CAP];
 static u32 maps_len;
 static char cmdline[2048];
 static u32 n_other;
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+static u32 grp_total[8], grp_stock[8], grp_target[8];
+#else
 static u32 n_av_stock, n_av_target, n_ogsq_target, n_av_non_ogsq_stock;
 static u32 n_lm_stock, n_lm_target;
+#endif
 
 static void copy_file(const char *path, u32 cap)
 {
@@ -395,6 +399,17 @@ static void report_site(const char *tag, int is_av, const struct mp_ro_site *e, 
     puts_(" len "); putnum(e->len);
     puts_(" bytes "); puthex(v, e->len);
     puts_(st ? "  STOCK\n" : tg ? "  TARGET\n" : "  OTHER\n");
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    (void)is_av;
+    if (e->group < 8U) {
+        grp_total[e->group]++;
+        if (st) grp_stock[e->group]++;
+        else if (tg) grp_target[e->group]++;
+        else n_other++;
+    } else {
+        n_other++;
+    }
+#else
     if (is_av) {
         if (st) {
             n_av_stock++;
@@ -410,6 +425,7 @@ static void report_site(const char *tag, int is_av, const struct mp_ro_site *e, 
         else if (tg) n_lm_target++;
         else n_other++;
     }
+#endif
 }
 
 #if DUMP
@@ -469,13 +485,12 @@ static void dump_camlog_area(i32 fd, const char *name, u32 phys, u32 size)
 }
 #endif
 
-static void mp_part(void)
+static void check_proc_lib_guards(const char *soname, const struct page_guard *guards, u32 n)
 {
-    puts_("== main-processor sites: libmpr.so in this process\n");
-    for (u32 i = 0; i < sizeof lm_guards / sizeof lm_guards[0]; i++) {
-        const struct page_guard *g = &lm_guards[i];
-        u32 at = mapped_at("/libmpr.so", g->off, 0, 0);
-        if (!at || !mapped_at("/libmpr.so", g->off + g->len - 1, 0, 0)) {
+    for (u32 i = 0; i < n; i++) {
+        const struct page_guard *g = &guards[i];
+        u32 at = mapped_at(soname, g->off, 0, 0);
+        if (!at || !mapped_at(soname, g->off + g->len - 1, 0, 0)) {
             puts_("guard "); puts_(g->name); puts_("  NOT MAPPED\n"); n_other++; continue;
         }
         struct sha s; u8 dg[32];
@@ -485,14 +500,33 @@ static void mp_part(void)
         puts_(ok ? "  SAME\n" : "  DIFFERS\n");
         if (!ok) n_other++;
     }
-    for (u32 i = 0; i < sizeof lm_sites / sizeof lm_sites[0]; i++) {
-        const struct mp_ro_site *e = &lm_sites[i];
-        u32 at = mapped_at("/libmpr.so", e->off, 0, 0);
-        if (!at || !mapped_at("/libmpr.so", e->off + e->len - 1, 0, 0)) {
+}
+
+static void check_proc_lib_sites(const char *soname, const struct mp_ro_site *sites, u32 n)
+{
+    for (u32 i = 0; i < n; i++) {
+        const struct mp_ro_site *e = &sites[i];
+        u32 at = mapped_at(soname, e->off, 0, 0);
+        if (!at || !mapped_at(soname, e->off + e->len - 1, 0, 0)) {
             puts_("lm "); puts_(e->name); puts_(" "); putaddr(e->off); puts_("  NOT MAPPED\n"); n_other++; continue;
         }
         report_site("lm", 0, e, (const u8 *)at);
     }
+}
+
+static void mp_part(void)
+{
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    puts_("== main-processor sites: shared libraries in this process\n");
+    check_proc_lib_guards("/libmpr.so", lm_guards, sizeof lm_guards / sizeof lm_guards[0]);
+    check_proc_lib_guards("/viewUnified2.so", vu_guards, sizeof vu_guards / sizeof vu_guards[0]);
+    check_proc_lib_sites("/libmpr.so", lm_sites, sizeof lm_sites / sizeof lm_sites[0]);
+    check_proc_lib_sites("/viewUnified2.so", vu_sites, sizeof vu_sites / sizeof vu_sites[0]);
+#else
+    puts_("== main-processor sites: libmpr.so in this process\n");
+    check_proc_lib_guards("/libmpr.so", lm_guards, sizeof lm_guards / sizeof lm_guards[0]);
+    check_proc_lib_sites("/libmpr.so", lm_sites, sizeof lm_sites / sizeof lm_sites[0]);
+#endif
 
     puts_("== main-processor sites: av-cam.bin in reserved DDR\n");
     if (!cmdline_has(AVCAM_RESERVE)) {
@@ -603,6 +637,20 @@ static void run(void)
     file_identity();
     mp_part();
 
+#if defined(MP_ENABLE_UI_LIBS) && MP_ENABLE_UI_LIBS
+    int is_stock = (n_other == 0);
+    for (u32 g = 1; g <= GRP_LCD32; g++) {
+        if (grp_stock[g] != grp_total[g]) is_stock = 0;
+    }
+    int screen_stock = (grp_stock[GRP_LCD32] == grp_total[GRP_LCD32]);
+    int screen_target = (grp_total[GRP_LCD32] > 0 && grp_target[GRP_LCD32] == grp_total[GRP_LCD32]);
+    int screen_clean = (screen_stock || screen_target);
+    int is_squeezed = (n_other == 0 && grp_target[1] == grp_total[1] && grp_stock[2] == grp_total[2] && grp_stock[3] == grp_total[3] && screen_clean);
+    int is_full2560 = (n_other == 0 && grp_target[1] == grp_total[1] && grp_target[2] == grp_total[2] && grp_target[3] == grp_total[3] && screen_clean);
+
+    puts_("== summary\nplaces not as the " FW_VER " update or not read: "); putnum((i32)n_other);
+    puts_("\nscreen_3x2: "); puts_(screen_target ? "TARGET" : screen_stock ? "STOCK" : "MIXED");
+#else
     u32 n_av = sizeof av_sites / sizeof av_sites[0];
     u32 n_lm = sizeof lm_sites / sizeof lm_sites[0];
     int is_stock = (n_other == 0 && n_av_stock == n_av && n_lm_stock == n_lm);
@@ -610,6 +658,7 @@ static void run(void)
     int is_full2560 = (n_other == 0 && n_av_target == n_av && n_lm_target == n_lm);
 
     puts_("== summary\nplaces not as the " FW_VER " update or not read: "); putnum((i32)n_other);
+#endif
     if (is_stock) {
         puts_("\nVERDICT READY (stock preflight)\n");
     } else if (is_squeezed || is_full2560) {

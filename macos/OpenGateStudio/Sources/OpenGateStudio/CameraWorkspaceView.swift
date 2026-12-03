@@ -367,6 +367,12 @@ public struct CameraWorkspaceView: View {
                     ? "6000x4000 3:2 readout · Auto-desqueeze MP4 & Gyro"
                     : "6000x4000 3:2 readout in XAVC S 4K 24p"
             }
+            if appState.selectedBodyId == "zve10_203" {
+                let hasScreen = appState.selectedPacks.contains("screen_3x2")
+                return hasScreen
+                    ? "Experimental dfe_drv 3:2 + 3:2 Rear LCD live view (S16)"
+                    : "6000x4000 3:2 readout in XAVC S 4K 24p"
+            }
             if isBionzX {
                 return "6000x4000 3:2 readout in XAVC S 4K 24p"
             }

@@ -50,7 +50,13 @@ ID_FILES = {
     "/libmpr.so": "libmpr.so",
     "/libsencore.so": "libsencore.so",
     "/libJiritsu.so": "libJiritsu.so",
+    "/viewUnified2.so": "viewUnified2.so",
 }
+
+GRP_OG_CORE = 1
+GRP_OUTSZ = 2
+GRP_OGFILE = 3
+GRP_LCD32 = 4
 
 
 def hx(b: bytes) -> str:
@@ -169,19 +175,113 @@ def build_ogfile_zve10(av: bytes, lm: bytes):
     return av_sites, av_guards, lm_sites, lm_guards
 
 
-def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, av_hdr: bytes, av_entries, lm_entries, av_len: int, lm_len: int):
+def build_lcd32_zve10_v1(av: bytes, vu: bytes):
+    """Build lcd32_zve10_v1 (S16/S17): av-cam.bin 0x163FCC VdfInputCmdSetYuvLayoutOption LCD+EVF slot hook + CmnViewAfDraw/Grid/AF (viewUnified2.so)."""
+    av_spec_sites = [
+        (0x14F01C, "30b589b004462bf085ff0022144994f9", "10b598473b683846d3f8dc38984700f1"),
+        (0x14F02C, "00300092019201329bb2054602a8cef1", "200140f20110c0f2001040f28023c0f2"),
+        (0x14F03C, "abf202a92846cdf1e5f5e0f1b3f494f9", "e0130a68824207d122f480720a600022"),
+        (0x14F04C, "0220069294f90020002a03d00ddb022a", "ca600b6102224a6101f5c07101304408"),
+        (0x14F05C, "0bdc04e003680e211c68",             "efd3bde8104014f0b9bf"),
+        (0x163FCC, "984703e0",                         "ebf726b8"),
+    ]
+    av_spec_guards = [
+        (0x000000, "0a0000ea4f52494c0400000044605c63"),
+        (0x14F00C, "08330360704700bf1431f2008c170000"),
+        (0x14F066, "134604e00368102106aa1c680823a047"),
+        (0x163FBC, "0c3998473b68384641462269d3f8d838"),
+        (0x163FD0, "1348784435f138f712484ff0ff310a46"),
+    ]
+    old_d60, new_d26 = "0000000000004e40", "0000000000003a40"
+    old_d360, new_d428 = "0000000000807640", "0000000000c07a40"
+    old_u32 = "000000003c0000008002000068010000"
+    new_u32 = "000000001a00000080020000ac010000"
+    old_af = "440000003f000000f801000062010000"
+    new_af = "440000001d000000f8010000a6010000"
+
+    vu_spec_sites = [
+        (0x7DEEB6, "d4f80838022b06d1fb79012b03d1", "baf1100f03d2d4f80838022b03d1"),
+    ]
+    for off60, off360 in (
+        (0xA1E640, 0xA1E650), (0xA1E760, 0xA1E770), (0xA1E9A0, 0xA1E9B0), (0xA1EAC0, 0xA1EAD0),
+        (0xA4D590, 0xA4D5A0), (0xA4D6B0, 0xA4D6C0), (0xA4D8F0, 0xA4D900), (0xA4DA10, 0xA4DA20),
+        (0xA71F78, 0xA71F88), (0xA72098, 0xA720A8), (0xA722D8, 0xA722E8), (0xA723F8, 0xA72408),
+    ):
+        vu_spec_sites.append((off60, old_d60, new_d26))
+        vu_spec_sites.append((off360, old_d360, new_d428))
+    for off in (0xA6BD98, 0xA6D214, 0xA79200):
+        vu_spec_sites.append((off, old_u32, new_u32))
+    for off in (0xA6DB14, 0xA6DBA4, 0xA6DCC4, 0xA6DD54):
+        vu_spec_sites.append((off, old_af, new_af))
+
+    vu_spec_guards = [
+        (0x000000, vu[:16].hex()),
+        (0x7DEEA4, "0121284668f072f9284619491e4a68f0"),
+        (0xA1E628, "0000000000d081400000000000c07a40"),
+        (0xA1E748, "0000000000d081400000000000c07a40"),
+        (0xA1E988, "00000000000084400000000000007e40"),
+        (0xA1EAA8, "00000000000084400000000000007e40"),
+        (0xA4D580, "0000000000c07a400000000000000000"),
+        (0xA4D6A0, "0000000000c07a400000000000000000"),
+        (0xA4D8E0, "0000000000007e400000000000000000"),
+        (0xA4DA00, "0000000000007e400000000000000000"),
+        (0xA71F50, "00000000008041400000000000003a40"),
+        (0xA72070, "00000000008041400000000000000000"),
+        (0xA722B0, "00000000000000000000000000000000"),
+        (0xA723D0, "00000000000000000000000000000000"),
+        (0xA6BD68, "000000001a00000080020000ac010000"),
+        (0xA6D1E4, "000000001a00000080020000ac010000"),
+        (0xA791D0, "000000001a00000080020000ac010000"),
+        (0xA79270, "000000003c0000008002000068010000"),
+        (0xA6DB04, "440000003f000000f801000062010000"),
+        (0xA6DB94, "4400000025000000f801000062010000"),
+        (0xA6DCB4, "440000003f000000f801000062010000"),
+        (0xA6DD44, "440000003f000000f801000062010000"),
+    ]
+
+    lcd_av_sites = []
+    for off, old_hx, new_hx in av_spec_sites:
+        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
+        assert off + len(old) <= len(av)
+        assert av[off:off + len(old)] == old, f"ZV-E10 lcd32 av mismatch @ {hex(off)}"
+        lcd_av_sites.append((off, 1, old, new))
+    lcd_av_guards = []
+    for off, g_hx in av_spec_guards:
+        g = bytes.fromhex(g_hx)
+        assert av[off:off + len(g)] == g, f"ZV-E10 lcd32 av guard mismatch @ {hex(off)}"
+        lcd_av_guards.append((off, g))
+
+    vu_sites = []
+    for off, old_hx, new_hx in vu_spec_sites:
+        old, new = bytes.fromhex(old_hx), bytes.fromhex(new_hx)
+        assert off + len(old) <= 0xB78AF0
+        assert vu[off:off + len(old)] == old, f"ZV-E10 lcd32 vu mismatch @ {hex(off)}"
+        vu_sites.append((off, 1, old, new))
+    vu_guards = []
+    for off, g_hx in vu_spec_guards:
+        g = bytes.fromhex(g_hx)
+        assert vu[off:off + len(g)] == g, f"ZV-E10 lcd32 vu guard mismatch @ {hex(off)}"
+        vu_guards.append((off, g))
+    return lcd_av_sites, lcd_av_guards, vu_sites, vu_guards
+
+
+def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, av_hdr: bytes, av_entries, lm_entries, av_len: int, lm_len: int, vu_entries=(), vu_len: int = 0):
     av_sorted = sorted(av_entries)
     lm_sorted = sorted(lm_entries)
+    vu_sorted = sorted(vu_entries)
     assert all(av_sorted[i][0] + len(av_sorted[i][2]) <= av_sorted[i + 1][0] for i in range(len(av_sorted) - 1)), "av overlap"
     assert all(lm_sorted[i][0] + len(lm_sorted[i][2]) <= lm_sorted[i + 1][0] for i in range(len(lm_sorted) - 1)), "lm overlap"
+    assert all(vu_sorted[i][0] + len(vu_sorted[i][2]) <= vu_sorted[i + 1][0] for i in range(len(vu_sorted) - 1)), "vu overlap"
     av_first = av_sorted[0][0] & ~0xFFF
     av_last = max(off + len(old) for off, _, old, _ in av_sorted)
     av_bytes = ((av_last - av_first) + 0xFFF) & ~0xFFF
     assert av_first + av_bytes <= ((av_len + 0xFFF) & ~0xFFF)
     assert all(off + len(old) <= lm_len for off, _, old, _ in lm_sorted)
+    if vu_sorted:
+        assert all(off + len(old) <= vu_len for off, _, old, _ in vu_sorted)
 
     h16 = lambda b: hx(b.ljust(16, b"\0"))
-    longest = max(len(av_sorted), len(lm_sorted), 1)
+    longest = max(len(av_sorted), len(lm_sorted), len(vu_sorted), 1)
     lines = [
         f"/* Generated by gen_zve10_packs.py for {MODEL} {FIRMWARE} ({design_name}). Do not edit. */",
         f"/* av-cam.bin {av_sha[:16]}..., libmpr.so {lm_sha[:16]}... */",
@@ -204,8 +304,14 @@ def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, a
         assert len(old) <= 16
         lines.append(f"    {{ {off:#x}U, {len(old)}, {kind}, {{ {h16(old)} }}, {{ {h16(new)} }} }},")
     lines.append("};")
-    out_path.write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
-    return {
+    if vu_sorted:
+        lines.append("static const struct mp_site mp_vu[] = {")
+        for off, kind, old, new in vu_sorted:
+            assert len(old) <= 16
+            lines.append(f"    {{ {off:#x}U, {len(old)}, {kind}, {{ {h16(old)} }}, {{ {h16(new)} }} }},")
+        lines.append("};")
+    out_path.write_bytes(("\n".join(lines) + "\n").encode("utf8"))
+    meta = {
         "design": design_name,
         "av_first": hex(av_first),
         "av_bytes": hex(av_bytes),
@@ -214,17 +320,23 @@ def emit_mp_header(out_path: Path, design_name: str, av_sha: str, lm_sha: str, a
         "lm_sites": sum(1 for e in lm_sorted if e[1] == 1),
         "lm_guards": sum(1 for e in lm_sorted if e[1] == 0),
     }
+    if vu_sorted:
+        meta["vu_sites"] = sum(1 for e in vu_sorted if e[1] == 1)
+        meta["vu_guards"] = sum(1 for e in vu_sorted if e[1] == 0)
+    return meta
 
 
 def main() -> None:
     av = (FW_DIR / "av-cam.bin").resolve().read_bytes()
     lm = (FW_DIR / "libmpr.so").resolve().read_bytes()
+    vu = (FW_DIR / "viewUnified2.so").resolve().read_bytes()
     assert av[:16] == bytes.fromhex("0a0000ea4f52494c0400000044605c63"), "ZV-E10 LIROHDR mismatch"
     av_sha, lm_sha = sha256_bytes(av), sha256_bytes(lm)
 
     og_sites, og_guards = build_ogsq_zve10(av)
     oz_sites, oz_guards = build_outsz_zve10(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_zve10(av, lm)
+    lcd_av_sites, lcd_av_guards, vu_sites, vu_guards = build_lcd32_zve10_v1(av, vu)
 
     meta_og = emit_mp_header(
         HERE / "expected_mp_ogsq_zve10_v1.h",
@@ -247,18 +359,32 @@ def main() -> None:
         fl_lm_sites + [(a, 0, g, b"") for a, g in fl_lm_guards],
         len(av), len(lm),
     )
+    meta_lcd = emit_mp_header(
+        HERE / "expected_mp_lcd32_zve10_v1.h",
+        "lcd32_zve10_v1", av_sha, lm_sha, av[:16],
+        lcd_av_sites + [(a, 0, g, b"") for a, g in lcd_av_guards],
+        [(0, 0, lm[:16], b"")],
+        len(av), len(lm),
+        vu_entries=vu_sites + [(a, 0, g, b"") for a, g in vu_guards],
+        vu_len=len(vu),
+    )
 
     all_av_sites = sorted(
-        [(off, f"ogsq_{i}", 1, old, new) for i, (off, _, old, new) in enumerate(og_sites)]
-        + [(off, f"outsz_{i}", 2, old, new) for i, (off, _, old, new) in enumerate(oz_sites)]
-        + [(off, f"ogfile_{i}", 3, old, new) for i, (off, _, old, new) in enumerate(fl_av_sites)]
+        [(off, f"ogsq_{i}", GRP_OG_CORE, old, new) for i, (off, _, old, new) in enumerate(og_sites)]
+        + [(off, f"outsz_{i}", GRP_OUTSZ, old, new) for i, (off, _, old, new) in enumerate(oz_sites)]
+        + [(off, f"ogfile_{i}", GRP_OGFILE, old, new) for i, (off, _, old, new) in enumerate(fl_av_sites)]
+        + [(off, f"lcd32_{i}", GRP_LCD32, old, new) for i, (off, _, old, new) in enumerate(lcd_av_sites)]
     )
     assert all(all_av_sites[i][0] + len(all_av_sites[i][3]) <= all_av_sites[i + 1][0] for i in range(len(all_av_sites) - 1))
-    all_lm_sites = sorted([(off, f"comb_{i}", 3, old, new) for i, (off, _, old, new) in enumerate(fl_lm_sites)])
+    all_lm_sites = sorted([(off, f"comb_{i}", GRP_OGFILE, old, new) for i, (off, _, old, new) in enumerate(fl_lm_sites)])
+    all_vu_sites = sorted([(off, f"vu_{i}", GRP_LCD32, old, new) for i, (off, _, old, new) in enumerate(vu_sites)])
+    assert all(all_vu_sites[i][0] + len(all_vu_sites[i][3]) <= all_vu_sites[i + 1][0] for i in range(len(all_vu_sites) - 1))
 
     av_guard_pages = (
         ("av_hdr", 0x0, 0xD8),
         ("av_code0", 0x1000, 0x1000),
+        ("av_lcd32_0", 0x14F00C, 0x10),
+        ("av_lcd32_1", 0x163FBC, 0x10),
         ("av_outsz0", 0x87D000, 0x600),
         ("av_sensor0", 0x8A6000, 0x500),
         ("av_desc0", 0x8C8000, 0x300),
@@ -267,9 +393,20 @@ def main() -> None:
         ("lm_hdr", 0x0, 0x1000),
         ("lm_comb0", 0xC42000, 0x1000),
     )
+    vu_guard_pages = (
+        ("vu_hdr", 0x0, 0x1000),
+    )
     for gname, goff, glen in av_guard_pages:
         gend = goff + glen
         for off, _, _, old, _ in all_av_sites:
+            assert off + len(old) <= goff or off >= gend, f"guard {gname} overlaps site {hex(off)}"
+    for gname, goff, glen in lm_guard_pages:
+        gend = goff + glen
+        for off, _, _, old, _ in all_lm_sites:
+            assert off + len(old) <= goff or off >= gend, f"guard {gname} overlaps site {hex(off)}"
+    for gname, goff, glen in vu_guard_pages:
+        gend = goff + glen
+        for off, _, _, old, _ in all_vu_sites:
             assert off + len(old) <= goff or off >= gend, f"guard {gname} overlaps site {hex(off)}"
 
     av_lo = min(s[0] for s in all_av_sites) & ~0xFFF
@@ -294,6 +431,10 @@ def main() -> None:
         f"#define AV_LO {av_lo:#x}U",
         f"#define AV_HI {av_hi:#x}U",
         f"#define OGSQ_AV_SITES {len(og_sites)}U",
+        f"#define GRP_OG_CORE {GRP_OG_CORE}U",
+        f"#define GRP_OUTSZ {GRP_OUTSZ}U",
+        f"#define GRP_OGFILE {GRP_OGFILE}U",
+        f"#define GRP_LCD32 {GRP_LCD32}U",
         f"static const u8 LIROHDR_BYTES[16] = {c_bytes(av[:16])};",
         "static const struct id_file id_files[] = {",
     ]
@@ -316,6 +457,12 @@ def main() -> None:
         out.append(f'    {{ "{gname}", {goff:#x}U, {glen:#x}U, {c_bytes(dig)} }},')
     out.append("};")
 
+    out.append("static const struct page_guard vu_guards[] = {")
+    for gname, goff, glen in vu_guard_pages:
+        dig = hashlib.sha256(vu[goff:goff + glen]).digest()
+        out.append(f'    {{ "{gname}", {goff:#x}U, {glen:#x}U, {c_bytes(dig)} }},')
+    out.append("};")
+
     out.append("static const struct mp_ro_site av_sites[] = {")
     for off, sname, grp, old, new in all_av_sites:
         out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
@@ -326,6 +473,11 @@ def main() -> None:
         out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
     out.append("};")
 
+    out.append("static const struct mp_ro_site vu_sites[] = {")
+    for off, sname, grp, old, new in all_vu_sites:
+        out.append(f'    {{ "{sname}", {off:#x}U, {len(old)}, {grp}, {{ {h16(old)} }}, {{ {h16(new)} }} }},')
+    out.append("};")
+
     out.append("#if DUMP")
     out.append("static const struct dump_range dump_ranges[] = {")
     for dname, dphys, dpages in DUMP_RANGES:
@@ -333,8 +485,9 @@ def main() -> None:
     out.append("};")
     out.append("#endif")
 
-    (HERE / "zve10_expected.h").write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
+    (HERE / "zve10_expected.h").write_bytes(("\n".join(out) + "\n").encode("utf8"))
 
+    total_lm_sites = len(all_lm_sites) + len(all_vu_sites)
     exp_json = {
         "model": MODEL,
         "firmware": FIRMWARE,
@@ -346,13 +499,18 @@ def main() -> None:
         "id_pages": {},
         "cp_sites": [],
         "av_sites": len(all_av_sites),
-        "lm_sites": len(all_lm_sites),
-        "av_guards": [g[0] for g in lm_guard_pages] + [g[0] for g in av_guard_pages],
+        "lm_sites": total_lm_sites,
+        "av_guards": [g[0] for g in lm_guard_pages] + [g[0] for g in vu_guard_pages] + [g[0] for g in av_guard_pages],
         "dump_ranges": [[n, hex(a), k] for n, a, k in DUMP_RANGES],
-        "designs": {"ogsq": meta_og, "outsz2560": meta_oz, "ogfile2560": meta_fl},
+        "designs": {"ogsq": meta_og, "outsz2560": meta_oz, "ogfile2560": meta_fl, "screen_3x2": meta_lcd},
     }
-    (HERE / "zve10_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
-    print(f"ZV-E10 generated: av_sites={len(all_av_sites)}, lm_sites={len(all_lm_sites)}, meta={meta_og['av_sites']}+{meta_oz['av_sites']}+{meta_fl['av_sites']} av / {meta_fl['lm_sites']} lm")
+    (HERE / "zve10_expected.json").write_bytes((json.dumps(exp_json, indent=2) + "\n").encode("utf8"))
+    print(
+        f"ZV-E10 generated: av_sites={len(all_av_sites)}, lm_sites={total_lm_sites} "
+        f"(libmpr={len(all_lm_sites)}, viewUnified2={len(all_vu_sites)}), "
+        f"meta={meta_og['av_sites']}+{meta_oz['av_sites']}+{meta_fl['av_sites']}+{meta_lcd['av_sites']} av / "
+        f"{meta_fl['lm_sites']} lm / {meta_lcd['vu_sites']} vu"
+    )
 
 
 if __name__ == "__main__":

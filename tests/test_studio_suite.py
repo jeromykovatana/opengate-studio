@@ -2155,11 +2155,11 @@ class Cxd90045CliTests(unittest.TestCase):
                     "--session-dir", str(sdir), "--json",
                 )
                 self.assertEqual(rc_app, 0, app)
-                want_def_apply = ["L5", "V19", "S16"] if body_id == "a7c_203" else ["L5"]
+                want_def_apply = ["L5", "V19", "S16"] if body_id == "a7c_203" else ["L5", "S16"]
                 self.assertEqual(app["steps_run"], want_def_apply)
 
-                def_packs = "core_open_gate,anamorphic_3x2,screen_3x2" if body_id == "a7c_203" else "core_open_gate"
-                want_def_put = ["S17", "V20", "L6"] if body_id == "a7c_203" else ["L6"]
+                def_packs = "core_open_gate,anamorphic_3x2,screen_3x2" if body_id == "a7c_203" else "core_open_gate,screen_3x2"
+                want_def_put = ["S17", "V20", "L6"] if body_id == "a7c_203" else ["S17", "L6"]
                 rc_put, put = run_cli(
                     "putback", "--body", body_id, "--packs", def_packs, "--mock-camera",
                     "--session-dir", str(sdir), "--json",
@@ -2232,7 +2232,7 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
         stock_sen = (fw_dir / "libsencore.so").read_bytes()
         stock_jit = (fw_dir / "libJiritsu.so").read_bytes()
         stock_lo = (fw_dir / "libObj.so").read_bytes() if body_id == "a7c_203" else b""
-        stock_vu = (fw_dir / "viewUnified2.so").read_bytes() if body_id == "a7c_203" else b""
+        stock_vu = (fw_dir / "viewUnified2.so").read_bytes() if body_id in ("a7c_203", "zve10_203") else b""
 
         libmpr = bytearray(stock_libmpr)
 
@@ -2304,11 +2304,11 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
                 f"{SEN_BASE:08x}-{SEN_BASE + len(stock_sen):08x} r-xp 00000000 00:00 0 /usr/lib/libsencore.so\n"
                 f"{JIT_BASE:08x}-{JIT_BASE + len(stock_jit):08x} r-xp 00000000 00:00 0 /usr/lib/libJiritsu.so\n"
             )
-            if body_id == "a7c_203":
-                for lib_base, lib_blob, lib_path in (
-                    (LO_BASE, stock_lo, "/usr/lib/libObj.so"),
-                    (VU_BASE, stock_vu, "/usr/lib/viewUnified2.so"),
-                ):
+            if body_id in ("a7c_203", "zve10_203"):
+                extra_libs = [(VU_BASE, stock_vu, "/usr/lib/viewUnified2.so")]
+                if body_id == "a7c_203":
+                    extra_libs.insert(0, (LO_BASE, stock_lo, "/usr/lib/libObj.so"))
+                for lib_base, lib_blob, lib_path in extra_libs:
                     lp_off, = struct.unpack_from("<I", lib_blob, 28)
                     lp_esz, lp_num = struct.unpack_from("<HH", lib_blob, 42)
                     l_loads = []
@@ -2341,6 +2341,7 @@ class Cxd90045UnicornEmuTests(unittest.TestCase):
             }
             if body_id == "a7c_203":
                 file_blobs["/usr/lib/libObj.so"] = stock_lo
+            if body_id in ("a7c_203", "zve10_203"):
                 file_blobs["/usr/lib/viewUnified2.so"] = stock_vu
             fds: dict[int, list] = {}
             next_fd = [10]

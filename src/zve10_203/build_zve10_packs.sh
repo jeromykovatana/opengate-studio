@@ -33,9 +33,9 @@ CC_BASE=(
   -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -Wl,--build-id=none -g0 -s -Wl,-z,max-page-size=4096
 )
 
-"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DDUMP=0 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DDUMP=0 -DMP_ENABLE_UI_LIBS=1 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
   "$READ_C" -o "$KIT_DIR/libJit_zve10_check.so"
-"${CC_BASE[@]}" -Os -I "$SRC_DIR" -DDUMP=1 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
+"${CC_BASE[@]}" -Os -I "$SRC_DIR" -DDUMP=1 -DMP_ENABLE_UI_LIBS=1 -DREADER_NAME='"zve10read"' -DMODEL_NAME='"ZV-E10"' -DFW_VER='"2.03"' -DEXPECTED_H='"zve10_expected.h"' \
   "$READ_C" -o "$KIT_DIR/libJit_zve10_dump.so"
 
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=5  -DIS_APPLY=1 '-DMP_H="expected_mp_ogsq_zve10_v1.h"'      "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L5.so"
@@ -44,6 +44,8 @@ CC_BASE=(
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 '-DMP_H="expected_mp_outsz2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L17.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=19 -DIS_APPLY=1 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L19.so"
 "${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=20 -DIS_APPLY=0 '-DMP_H="expected_mp_ogfile2560_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_L20.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=16 -DIS_APPLY=1 -DMP_ENABLE_UI_LIBS=1 -DMP_CACHE_SYNC=1 '-DMP_H="expected_mp_lcd32_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_S16.so"
+"${CC_BASE[@]}" -O1 -I "$SRC_DIR" -DSTEP_NUM=17 -DIS_APPLY=0 -DMP_ENABLE_UI_LIBS=1 -DMP_CACHE_SYNC=1 '-DMP_H="expected_mp_lcd32_zve10_v1.h"' "$WRITE_C" -o "$KIT_DIR/libJit_zve10_S17.so"
 
 # Assert every .so fits within one Jiritsu upload packet (<= 65,520 bytes)
 for so in "$KIT_DIR"/libJit_zve10_*.so; do
@@ -87,7 +89,7 @@ man = {
         "size": dev.stat().st_size,
     },
     "readonly": {
-        "check": meta("libJit_zve10_check.so", 101, "Coherent read-only preflight check (zve10read_v2: 45 av + 40 lm sites)"),
+        "check": meta("libJit_zve10_check.so", 101, "Coherent read-only preflight check (zve10read_v2: 51 av + 40 lm + 32 vu sites)"),
         "dump": meta("libJit_zve10_dump.so", 102, "Coherent read-only diagnostic dump + DDR/camlog/IMX284/FE/DFE/timing pages (zve10read_v2)"),
     },
     "packs": {
@@ -97,6 +99,14 @@ man = {
             "apply_steps": ["L5"],
             "putback_steps": ["L6"],
             "summary": "Experimental dfe_drv-only L5/L6 (16 sites); real ZV-E10 2.03 test (#1) stayed at stock 16:9 40.461 ms until IMX284/FE/DFE/timing readout stages are ported",
+        },
+        "screen_3x2": {
+            "label": "3:2 LCD Live View (S16/S17)",
+            "required": False,
+            "default_enabled": True,
+            "apply_steps": ["S16"],
+            "putback_steps": ["S17"],
+            "summary": "Renders 3:2 Movie live view on Rear LCD (640x428) via av-cam.bin VdfInputCmdSetYuvLayoutOption 0x163FCC hook (r7->vt[+0x8dc](r7) LCD slot[1] & EVF slot[13] -> MAN Out 0,0,640,480 isCrop=2 with SMP cache sync) plus matching 3x3 grid & Movie AF brackets (viewUnified2.so), leaving HDMI, S&Q, Stills, Magnifier & Playback untouched",
         },
         "raster_2560": {
             "label": "True 3840x2560 3:2 Raster (Experimental)",
@@ -110,13 +120,15 @@ man = {
     "steps": {
         "L5": meta("libJit_zve10_L5.so", 205, "Apply sensor 3:2 full-height readout (ogsq_zve10_v1: 16 sites)"),
         "L6": meta("libJit_zve10_L6.so", 206, "Put back sensor 3:2 full-height readout (ogsq_zve10_v1)"),
+        "S16": meta("libJit_zve10_S16.so", 316, "Apply 3:2 Movie live view (av-cam.bin 0x163FCC LCD/EVF hook + SMP cache sync) + CmnViewAfDraw/Grid/AF (lcd32_zve10_v1: 6 av + 32 vu sites)"),
+        "S17": meta("libJit_zve10_S17.so", 317, "Put back 16:9 Movie live view (av-cam.bin 0x163FCC hook + SMP cache sync) & grid/AF boxes (lcd32_zve10_v1)"),
         "L16": meta("libJit_zve10_L16.so", 216, "Apply movie output height 2160 -> 2560 (outsz2560_zve10_v1: 9 sites)"),
         "L17": meta("libJit_zve10_L17.so", 217, "Put back movie output height (outsz2560_zve10_v1)"),
         "L19": meta("libJit_zve10_L19.so", 219, "Apply encoder/muxer 3840x2560 tables (ogfile2560_zve10_v1: 20 av + 40 lm sites)"),
         "L20": meta("libJit_zve10_L20.so", 220, "Put back encoder/muxer 3840x2560 tables (ogfile2560_zve10_v1)"),
     },
 }
-(kit / "manifest.json").write_text(json.dumps(man, indent=2) + "\n", encoding="utf8", newline="\n")
+(kit / "manifest.json").write_bytes((json.dumps(man, indent=2) + "\n").encode("utf8"))
 print("Wrote", kit / "manifest.json")
 PYEOF
 fi

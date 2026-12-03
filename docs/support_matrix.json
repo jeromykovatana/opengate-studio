@@ -82,7 +82,7 @@
       "model_id": "ZV-E10",
       "firmware": "2.03",
       "version_txt": "30110_06.2026060501",
-      "helper_count": 8
+      "helper_count": 10
     }
   },
   "profiles": [
@@ -1076,6 +1076,27 @@
         "field_ready": "no"
       },
       "notes": "BIONZ X CXD90045 (IMX284) ARM32: USB preflight/L5 apply/Movie-mode dump hardware-verified on 2.03 (#1), but current ogsq_zve10_v1 patches only the 16-site dfe_drv geometry record (0x8A6654) and leaves IMX284 register matrix (0xFF5D34), FE scaler records (0x8A1790/0x8A2750), single-channel DFE lists (0x8AB02C..0x8AD218), and timing_rom (0x8B2A00/0x8B2C28) stock — so 4K 23.98p stays stock 16:9 (40.461 ms). Expanded read-only dump now captures those stages for the full readout port."
+    },
+    {
+      "body_id": "zve10_203",
+      "firmware": "2.03",
+      "fps": "23.98p",
+      "codec": "Live View",
+      "pack": "screen_3x2",
+      "tier": "recommended",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "na",
+        "gyroflow_verified": "na",
+        "catalyst_verified": "na",
+        "nle_verified": "na",
+        "playback_verified": "na",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "lcd32_zve10_v1 (S16/S17, default ON): 640x428 3:2 Movie live view on Rear LCD via BSS-independent av-cam.bin VdfInputCmdSetYuvLayoutOption 0x163FCC hook (r7->vt[+0x8dc](r7) LCD slot[1] & EVF slot[13] isCrop=2 + SMP cache sync) plus 32 viewUnified2.so grid & Movie AF bracket sites (0x7DEEB6 + double/u32/AF tables), leaving HDMI, S&Q, Stills, Magnifier & Playback untouched; Unicorn ARM32/Thumb-2 verified, awaiting ZV-E10 2.03 HW test."
     },
     {
       "body_id": "zve10_203",
