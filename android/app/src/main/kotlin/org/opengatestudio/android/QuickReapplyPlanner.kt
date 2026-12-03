@@ -49,9 +49,10 @@ object QuickReapplyPlanner {
             if (firstProductName == null) firstProductName = rawName
 
             val upper = rawName.uppercase()
-            // Check ILME-FX3A / FX3A before ILME-FX3 so FX3A is never misclassified as FX3.
+            // Check ILME-FX30 / FX30 and ILME-FX3A / FX3A before ILME-FX3 so neither is misclassified as FX3.
             if (detectedBodyId == null) {
                 val matchedBody = when {
+                    upper.contains("ILME-FX30") || upper.contains("FX30") -> "fx30_601"
                     upper.contains("ILME-FX3A") || upper.contains("FX3A") -> "fx3a_200"
                     upper.contains("ILCE-6700") || upper.contains("A6700") -> "a6700_200"
                     upper.contains("ILCE-7M4") || upper.contains("A7M4") || upper.contains("A7 IV") || upper.contains("A7IV") -> "a7iv_602"

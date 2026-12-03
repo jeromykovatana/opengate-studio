@@ -186,6 +186,24 @@ public struct BodySetupProfile {
                 isFX3: true,
                 isPowerSwitchResetBody: false
             )
+        case "fx30_601":
+            let fw = bodyInfo?.firmware ?? "6.01"
+            return BodySetupProfile(
+                bodyId: id,
+                shortModelName: "Sony FX30",
+                displayName: bodyInfo?.displayName ?? "ILME-FX30 (FX30) \(fw)",
+                requiredFirmware: fw,
+                firmwareBadge: "FX30 -> Ver. \(fw)",
+                firmwareCaution: nil,
+                bodySpecificMovieSetting: "De-Squeeze Display = Off · File Format = XAVC HS 4K / XAVC S 4K / XAVC S-I 4K",
+                powerSaveDetail: "MENU > Setup > Power Setting Option: Power Save Start Time = Off · Auto Power OFF Temp. = High",
+                hasMonitorPowerSave: false,
+                stillsModeTitle: "MODE Button -> Stills",
+                stillsShortHint: "MODE button set to Stills",
+                stillsModeInstruction: "Press the MODE button and select Stills before connecting USB.",
+                isFX3: false,
+                isPowerSwitchResetBody: false
+            )
         case "a6700_200":
             let fw = bodyInfo?.firmware ?? "2.00"
             return BodySetupProfile(
@@ -389,7 +407,7 @@ public struct ModularPackDescriptor: Identifiable {
             let screenTitle: String
             let screenSubtitle: String
             switch bodyId {
-            case "fx3_702", "fx3a_200", "fx3a_202":
+            case "fx3_702", "fx3a_200", "fx3a_202", "fx30_601":
                 screenTitle = "3:2 Rear LCD & Native De-Squeeze"
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."
             case "a6700_200", "a7iv_602":
@@ -464,7 +482,7 @@ public struct ModularPackDescriptor: Identifiable {
             return ModularPackDescriptor(
                 id: packId,
                 title: "5.7K (5760x3840) 3:2 Open Gate (Standalone)",
-                subtitle: "Experimental 5760x3840 1:1 sensor readout + XAVC S/HS 300M M=1 (standalone — mutually exclusive with 4K core_open_gate & mp4_3x2).",
+                subtitle: "Experimental 5760x3840 1:1 sensor readout + XAVC S/HS 300M M=1 (standalone — mutually exclusive with 4K). Warning: K16 sits in CamShadow NVRAM (BKID 0x00030072); run K17 putback before normal power-off.",
                 icon: "rectangle.3.group",
                 tier: .experimental
             )
@@ -571,6 +589,14 @@ public struct ModularPackDescriptor: Identifiable {
                 subtitle: "Experimental FX3 playback path patch for 3:2 open-gate clips (untested on hardware).",
                 icon: "play.rectangle.on.rectangle",
                 tier: .untestedHardware
+            )
+        case "fx30_playback":
+            return ModularPackDescriptor(
+                id: packId,
+                title: "FX30 Open-Gate Playback Fix",
+                subtitle: "In-camera 3:2 playback decoder patch for FX30 6.01 open-gate clips (HW verified #27).",
+                icon: "play.rectangle.on.rectangle",
+                tier: .experimental
             )
         default:
             return ModularPackDescriptor(

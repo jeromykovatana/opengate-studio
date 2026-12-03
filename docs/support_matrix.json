@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "release_maturity": "v0.3.3-alpha (9-Body Express & Cinema Release)",
+  "release_maturity": "v0.3.4-alpha (10-Body Express & Cinema Release)",
   "status_legend": {
     "yes": "Verified with published artifact or offline check",
     "partial": "Partial/upstream hardware report or architectural evidence; full Studio conformance bundle pending",
@@ -55,6 +55,13 @@
       "firmware": "2.02",
       "version_txt": "39181_05.2025122504",
       "helper_count": 41
+    },
+    "fx30_601": {
+      "camera": "Sony FX30",
+      "model_id": "ILME-FX30",
+      "firmware": "6.01",
+      "version_txt": "31182_15.2025122501",
+      "helper_count": 27
     },
     "a6700_200": {
       "camera": "Sony a6700",
@@ -122,8 +129,10 @@
         "shutter_angle",
         "cine_ei",
         "fhd60_3x2",
+        "fhd60_oversample",
         "og_57k",
         "fx3_playback",
+        "fx30_playback",
         "zv_ftp_ram",
         "wildcard_menu"
       ],
@@ -973,6 +982,48 @@
       "notes": "FX3A 2.02 full Studio extension suite (L5..T20, R16..K20, Q19/F19); Unicorn AArch64 + Thumb-2 verified offline, awaiting hardware clips."
     },
     {
+      "body_id": "fx30_601",
+      "firmware": "6.01",
+      "fps": "23.98p / 25p / 29.97p / 50p (PAL)",
+      "codec": "XAVC HS / S / S-I 4K",
+      "pack": "core_open_gate + mp4_3x2 + screen_3x2",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "partial",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "ILME-FX30 6.01 (31182_15.2025122501): 3840x2560 4K 3:2 with branchless guarded NRT XML (0x250290..0x2502c8), 50p Long-GOP UseCore=2 (HS 4:2:2 50p stop/restart caveat), stock DMM 0x57f, and Q19/Q20 Safe Daily fused; Unicorn AArch64 + Thumb-2 verified."
+    },
+    {
+      "body_id": "fx30_601",
+      "firmware": "6.01",
+      "fps": "23.98p / 25p / 29.97p (and 50p/59.94p oversampled HD)",
+      "codec": "HDMI / Playback / XAVC S-I / V60 / NR Off / 1080p 6K-OS",
+      "pack": "hdmi32 / fx30_playback / xavc_si / v60_cardspeed / nr_off / fhd60_oversample",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "partial",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "partial",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "FX30 6.01 full suite (27 .so helpers): Unicorn-verified hdmi32, fx30_playback (HW playback fix #27), xavc_si, v60_cardspeed, nr_off, and standalone fhd60_oversample (gudelgado1). og_57k is intentionally omitted because upstream K16 (0x155d630) writes inside CamShadow NVRAM BKID 0x00030072."
+    },
+    {
       "body_id": "a6700_200",
       "firmware": "2.00",
       "fps": "23.98p / 25p / 29.97p / 50p (PAL)",
@@ -1180,7 +1231,7 @@
         "long_take_verified": "no",
         "field_ready": "no"
       },
-      "notes": "a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test."
+      "notes": "a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test. SAFETY WARNING: K16 unit-count (0x143c9b8) writes inside CamShadow NVRAM backup BKID 0x00030072 — always run K17 putback before a normal power-off."
     },
     {
       "body_id": "zve10m2_102",

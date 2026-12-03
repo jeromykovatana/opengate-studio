@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, fx3a_200, fx3a_202, a6700_200, a7iv_602, a7c_203, zve10_203)."""
+"""Multi-body CT6 volatile RAM step runner for OpenGate Studio (zve1_202, a7s3_501, fx3_702, fx3a_200, fx3a_202, fx30_601, a6700_200, a7iv_602, a7c_203, zve10_203)."""
 from __future__ import annotations
 
 import argparse
@@ -97,6 +97,20 @@ BODY_CONFIG: dict[str, dict[str, Any]] = {
         "firmware": "2.02",
         "expected_json": "fx3a_expected.json",
         "report_name": "fx3a_report.txt",
+        "jiritsu_mount": "fallback",
+        "power_switch_note": (
+            "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "
+            "Keep the camera powered on between steps, and pull the battery >= 10s to restore stock."
+        ),
+    },
+    "fx30_601": {
+        "prefix": "fx30",
+        "model": "ILME-FX30",
+        "header_model": "ILME-FX30",
+        "reader": "fx30read",
+        "firmware": "6.01",
+        "expected_json": "fx30_expected.json",
+        "report_name": "fx30_report.txt",
         "jiritsu_mount": "fallback",
         "power_switch_note": (
             "This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. "

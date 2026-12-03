@@ -491,7 +491,7 @@ public struct CameraWorkspaceView: View {
 
     private func secondaryActionsRow(stage: CameraWorkflowStage) -> some View {
         let experimentalActive = appState.selectedPacks.contains(where: {
-            ["raster_2560", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "hdmi32", "high_bitrate", "xavc_si", "fx3_playback"].contains($0)
+            ["raster_2560", "dfe_diag_guard", "movie_nr_off", "scinetone_gamma", "hdmi32", "high_bitrate", "xavc_si", "fx3_playback", "fx30_playback"].contains($0)
         })
 
         return HStack(spacing: 12) {
@@ -711,6 +711,7 @@ public struct CameraWorkspaceView: View {
     private var visibleModularPackIds: [String] {
         let bodyExclusive: Set<String> = [
             "fx3_playback",
+            "fx30_playback",
             "anamorphic_3x2",
             "dfe_diag_guard",
             "movie_nr_off",

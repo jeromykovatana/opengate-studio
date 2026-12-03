@@ -57,6 +57,9 @@ _BODY_ALIASES: dict[str, str] = {
     "fx3a_200": "fx3a_200",
     "fx3a_202": "fx3a_202",
     "ilme-fx3a": "fx3a_200",
+    "fx30": "fx30_601",
+    "fx30_601": "fx30_601",
+    "ilme-fx30": "fx30_601",
     "a6700": "a6700_200",
     "a6700_200": "a6700_200",
     "ilce-6700": "a6700_200",
@@ -152,7 +155,7 @@ def normalize_body_id(body_id: str) -> str:
         raise ValueError("body_id cannot be empty")
     norm = _BODY_ALIASES.get(cleaned, body_id.strip())
     matrix = _load_support_matrix()
-    known_bodies = set(matrix.get("bodies", {}).keys()) | {"a7iv_602"}
+    known_bodies = set(matrix.get("bodies", {}).keys()) | {"a7iv_602", "fx30_601"}
     if norm not in known_bodies:
         raise ValueError(f"Unknown body_id {body_id!r}; expected one of {sorted(known_bodies)}")
     return norm

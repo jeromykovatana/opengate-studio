@@ -70,7 +70,7 @@ Sony's 12.1MP full-frame sensor (`IMX510` + `CXD90057` BIONZ XR) physically read
 All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducibly with `ziglang 0.13.0` (`clang 18.1.6`), pinned by SHA-256, and verified in Unicorn AArch64 / ARM32 emulation (`0` clean-room violations). **Recommended profile for field use: `Safe Daily 3:2` (`core_open_gate` + `mp4_3x2` + `screen_3x2`).**
 
 <!-- BEGIN GENERATED SUPPORT MATRIX -->
-### Supported Bodies & Pinned Firmware (`v0.3.3-alpha (9-Body Express & Cinema Release)`)
+### Supported Bodies & Pinned Firmware (`v0.3.4-alpha (10-Body Express & Cinema Release)`)
 
 | Camera Body | Model ID | Pinned Firmware | `body_id` | Build ID (`version.txt`) | Pinned Helpers | Evidence Summary |
 |---|---|---|---|---|---:|---|
@@ -79,8 +79,9 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 55 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
 | **Sony FX3A** | `ILME-FX3A` | **`2.00`** | `fx3a_200` | `39181_03.2025080201` | 41 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜ |
 | **Sony FX3A** | `ILME-FX3A` | **`2.02`** | `fx3a_202` | `39181_05.2025122504` | 41 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜ |
+| **Sony FX30** | `ILME-FX30` | **`6.01`** | `fx30_601` | `31182_15.2025122501` | 27 `.so` | Bytes + Emu ✅ · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard) |
 | **Sony a6700** | `ILCE-6700` | **`2.00`** | `a6700_200` | `32001_06.2025052401` | 21 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜ |
-| **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 25 `.so` | Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` awaiting HW test ⬜ |
+| **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 25 `.so` | Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜ |
 | **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 18 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 | **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 8 `.so` | Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜ |
 
@@ -126,6 +127,8 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | `fx3a_200` | `23.98p-120p` | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3a_202` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `fx3a_202` | `23.98p-120p` | `hdmi32 / high_bitrate / high_bitrate_30p / xavc_si / hfr_fallback / fhd60_3x2 / v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx30_601` | `23.98p / 25p / 29.97p / 50p (PAL)` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ |
+| `fx30_601` | `23.98p / 25p / 29.97p (and 50p/59.94p oversampled HD)` | `hdmi32 / fx30_playback / xavc_si / v60_cardspeed / nr_off / fhd60_oversample` | `experimental` | ✅ | ✅ | 🟡 | ⬜ | ⬜ | ⬜ | ⬜ | 🟡 | ⬜ | ⬜ |
 | `a6700_200` | `23.98p / 25p / 29.97p / 50p (PAL)` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a6700_200` | `23.98p / 25p / 29.97p / 50p (PAL)` | `v60_cardspeed / nr_off` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | — | — | ⬜ | ⬜ |
 | `a6700_200` | `50p / 59.94p` | `fhd60_oversample` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | — | — | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -142,8 +145,11 @@ _Legend: ✅ Verified · 🟡 Partial (upstream/architectural evidence; full Stu
 
 > [!NOTE]
 > - **Exact firmware required:** Only `ZV-E1 2.02`, `a7S III 5.01`, and `FX3 7.02` (`ILME-FX3`, **not** `ILME-FX3A`) are supported. Preflight rejects any mismatched `DeviceInfo.xml` or memory identity page before touching RAM.
-> - **Sony a7 IV (`a7iv_602`), a6700 (`a6700_200`) & FX3A (`fx3a_200` / `fx3a_202`) Support:** Studio includes full clean-room RAM kits for `a7iv_602` (4K `3840×2560` + standalone `og_57k` `5760×3840`), `a6700_200` (`3840×2560` at `23.98p`/`25p`/`29.97p` + PAL `50p` `UseCore=2`, plus standalone `fhd60_oversample`; **caveat on `a6700_200`: avoid `XAVC HS 4:2:2 50p` while applied, which triggers a camera restart**), and both `fx3a_200` (`2.00`) and `fx3a_202` (`2.02`). `cli/bionz_clip_check.py` inspects both `3840×2560` and `5760×3840` clips.
+> - **Sony a7 IV (`a7iv_602`), a6700 (`a6700_200`), FX30 (`fx30_601`) & FX3A (`fx3a_200` / `fx3a_202`) Support:** Studio includes full clean-room RAM kits for `a7iv_602` (4K `3840×2560` + standalone `og_57k` `5760×3840`), `fx30_601` (`3840×2560` at `23.98p`/`25p`/`29.97p` + PAL `50p` `UseCore=2`, `fx30_playback`, `hdmi32`, `xavc_si`, `v60_cardspeed`, `nr_off`, and standalone `fhd60_oversample`), `a6700_200` (`3840×2560` at `23.98p`/`25p`/`29.97p` + PAL `50p` `UseCore=2`, plus standalone `fhd60_oversample`; **caveat on `a6700_200` & `fx30_601`: avoid `XAVC HS 4:2:2 50p` while applied, which triggers a camera restart**), and both `fx3a_200` (`2.00`) and `fx3a_202` (`2.02`). `cli/bionz_clip_check.py` inspects both `3840×2560` and `5760×3840` clips.
 > - **Help validate on hardware:** This project is in active **v0.3.1-alpha** testing. If you run it on hardware, please submit a [Field Test Report](https://github.com/jeromykovatana/opengate-studio/issues/new?template=field-test-report.yml) with untouched camera originals.
+
+> [!WARNING]
+> **`og_57k` `K16` NVRAM Hazard (`BKID 0x00030072`):** Upstream `og_57k` `K16` (`unit-count`: `0x143c9b8` on `a7iv_602`, `0x155d630` on FX30 `6.01`, `0x015ff090` on ZV-E10 II) writes inside the `CamShadow` NVRAM backup region (`BKID 0x00030072`). Powering the camera off normally while `K16` is applied persists that non-stock value across battery pulls and can trigger fatal mode-switch errors (`HsTypeToIndex`). **`fx30_601` intentionally omits `og_57k`** until a 100% volatile replacement exists, and **`a7iv_602` `og_57k` users MUST run `K17` putback before a normal power-off**.
 
 ---
 
@@ -298,7 +304,7 @@ No. Leave a normal formatted SD or CFexpress card in **Slot 1** only so the came
 <details>
 <summary><strong>What about Sony a7 IV, Windows, or Linux?</strong></summary>
 
-- **Sony a7 IV (`6.02`):** Supported natively via `a7iv_602` (`3840×2560` Safe Daily `Q19`/`Q20` + standalone `og_57k` `5760×3840` `K5`/`K16`/`K19`), and `cli/bionz_clip_check.py` inspects both `3840×2560` and `5760×3840` clips.
+- **Sony a7 IV (`6.02`):** Supported natively via `a7iv_602` (`3840×2560` Safe Daily `Q19`/`Q20` + standalone `og_57k` `5760×3840` `K5`/`K16`/`K19` — **note:** `K16` writes `0x143c9b8` inside `CamShadow` NVRAM `BKID 0x00030072`, so always run `K17` putback before a normal power-off), and `cli/bionz_clip_check.py` inspects both `3840×2560` and `5760×3840` clips.
 - **Windows & Linux:** The pure-Python CLI (`cli/studio_cli.py`, `cli/studio_step_run.py`, `cli/studio_live_apply.py`) and vendored `transport/` work across Python 3 platforms (Windows requires Zadig drivers: `libusb-win32` or `WinUSB` for Mass Storage `054C:0D95`, and **`WinUSB`** for Service Mode `054C:0336`). The SwiftUI app targets macOS 14+.
 
 </details>

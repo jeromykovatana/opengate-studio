@@ -24,7 +24,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 import verify_clean_room as vcr  # noqa: E402
 
 DETERMINISTIC_ZIP_DT = (2026, 1, 1, 0, 0, 0)
-BODY_IDS = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
+BODY_IDS = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
 CLI_FILES = (
     "studio_cli.py",
     "studio_cineprobe.py",
