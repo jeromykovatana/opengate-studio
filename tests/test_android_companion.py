@@ -105,6 +105,7 @@ class AndroidCompanionTests(unittest.TestCase):
             self.assertTrue(ok_res["ok"], ok_res)
             self.assertTrue((unpack_dir / "kits" / "fx3a_200" / "manifest.json").is_file())
             self.assertTrue((unpack_dir / "kits" / "fx3a_202" / "manifest.json").is_file())
+            self.assertTrue((unpack_dir / "kits" / "fx30_601" / "manifest.json").is_file())
             self.assertTrue((unpack_dir / "kits" / "a6700_200" / "manifest.json").is_file())
             self.assertTrue((unpack_dir / "kits" / "a7iv_602" / "manifest.json").is_file())
 

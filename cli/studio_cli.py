@@ -33,7 +33,7 @@ try:
 except ImportError:
     studio_gyro = None  # type: ignore[assignment]
 
-BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
+BODY_ORDER = ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602", "a7c_203", "zve10_203")
 OPTIONAL_PACK_ORDER = (
     "mp4_3x2",
     "anamorphic_3x2",
@@ -61,6 +61,7 @@ OPTIONAL_PACK_ORDER = (
     "og_57k",
     "screen_3x2",
     "fx3_playback",
+    "fx30_playback",
     "zv_ftp_ram",
     "wildcard_menu",
 )
@@ -1109,7 +1110,9 @@ def _map_sony_usb_product(product_name: str | None) -> tuple[str | None, bool, s
     if not product_name:
         return None, False, None
     p_upper = product_name.strip().upper()
-    # Match ILME-FX3A strictly before ILME-FX3 (prefix substring) so FX3A never loads FX3 offsets.
+    # Match ILME-FX30 and ILME-FX3A strictly before ILME-FX3 (prefix substring) so they never load FX3 offsets.
+    if "ILME-FX30" in p_upper or re.search(r"(?<![A-Z0-9])FX30(?![A-Z0-9])", p_upper):
+        return "fx30_601", False, None
     if "ILME-FX3A" in p_upper:
         return "fx3a_200", False, None
     if "ILME-FX3" in p_upper:

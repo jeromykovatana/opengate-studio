@@ -38,6 +38,7 @@ struct OpenGateStudioTests {
         #expect(ids.contains("fx3_702"))
         #expect(ids.contains("fx3a_200"))
         #expect(ids.contains("fx3a_202"))
+        #expect(ids.contains("fx30_601"))
         #expect(ids.contains("a6700_200"))
         #expect(ids.contains("a7iv_602"))
         #expect(ids.contains("a7c_203"))
@@ -60,6 +61,7 @@ struct OpenGateStudioTests {
         #expect(result.bodies["fx3_702"]?.ok == true)
         #expect(result.bodies["fx3a_200"]?.ok == true)
         #expect(result.bodies["fx3a_202"]?.ok == true)
+        #expect(result.bodies["fx30_601"]?.ok == true)
         #expect(result.bodies["a6700_200"]?.ok == true)
         #expect(result.bodies["a7iv_602"]?.ok == true)
         #expect(result.bodies["a7c_203"]?.ok == true)
@@ -1132,7 +1134,10 @@ struct OpenGateStudioTests {
         #expect(fx3.isFx3aBlocked == false)
         #expect(UsbRegistryMonitor.mapSonyUsbProduct("FX3").bodyId == "fx3_702")
         #expect(UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX30").bodyId == nil)
-        #expect(UsbRegistryMonitor.mapSonyUsbProduct("FX30").bodyId == nil)
+        let fx30 = UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX30")
+        #expect(fx30.bodyId == "fx30_601")
+        #expect(fx30.isFx3aBlocked == false)
+        #expect(UsbRegistryMonitor.mapSonyUsbProduct("FX30").bodyId == "fx30_601")
 
         let fx3a = UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX3A")
         #expect(fx3a.bodyId == "fx3a_200")
@@ -1353,9 +1358,9 @@ struct OpenGateStudioTests {
         #expect(dumpResult.events.last?.ready == true)
     }
 
-    @Test("a7iv_602 and fx3a_202 mock preflight, express-apply, og_57k standalone, and putback succeed")
+    @Test("a7iv_602, fx3a_202, and fx30_601 mock preflight, express-apply, og_57k standalone, and putback succeed")
     func testA7iv602AndFx3a202Workflow() async throws {
-        for bodyId in ["a7iv_602", "fx3a_202"] {
+        for bodyId in ["a7iv_602", "fx3a_202", "fx30_601"] {
             let sessionDir = try makeTempDir(prefix: "ogs-\(bodyId)")
             defer { try? FileManager.default.removeItem(at: sessionDir) }
             let bridge = try makeBridge(sessionDir: sessionDir)

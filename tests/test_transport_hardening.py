@@ -672,7 +672,7 @@ class TestMacosResetUnmountAndAutoMount(unittest.TestCase):
         import studio_step_run as ssr  # noqa: E402
 
         # 1. Verify mount modes across all bodies
-        for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602"):
+        for bid in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602"):
             self.assertEqual(ssr._body_mount_mode(bid), "fallback")
             self.assertTrue(ssr._body_allow_mount(bid))
             self.assertFalse(ssr._body_proactive_mount(bid))

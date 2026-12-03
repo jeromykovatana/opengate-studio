@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "body_id": "fx30_601",
+  "camera": "ILME-FX30 (FX30)",
+  "firmware": "6.01",
+  "version_txt": "31182_15.2025122501",
+  "toolchain": "ziglang 0.13.0 ()",
+  "persistent_writes": false,
+  "notes": [
+    "Stock DmmCfg group 0x89 key 0x57f (24,676,096 B) already fits 6016x3976 RAW write buffers; no DMM growth step needed.",
+    "50p Long-GOP (UseCore=2) is unlocked cleanly for XAVC HS 4:2:0 / XAVC S 4:2:2; XAVC HS 4:2:2 50p may exhibit stop/restart caveat on hardware.",
+    "5.7K pack is intentionally omitted on fx30_601 until a 100% volatile coprocessor path exists (avoiding CamShadow NVRAM backup BKID 0x00030072)."
+  ],
+  "device_info": {
+    "file": "DeviceInfo.xml",
+    "sha256": "e44713178fad970870ead845c93abdfcf150c418de11b306da91f2d09d67c1b7",
+    "size": 517
+  },
+  "readonly": {
+    "check": {
+      "file": "libJit_fx30_check.so",
+      "sha256": "c3540af930eafe01c648660394a8f4d879a0909b25d0210f9160cc50f01f3ae2",
+      "size": 61424,
+      "level": 101,
+      "summary": "Coherent read-only preflight check (fx30read_v2: 47 cp + 24 lm + 294 av sites)"
+    },
+    "dump": {
+      "file": "libJit_fx30_dump.so",
+      "sha256": "2c94d721757ac1153a47164b7945ceb0c579630e8c42901d5da668e290edf6bb",
+      "size": 64040,
+      "level": 102,
+      "summary": "Coherent read-only diagnostic dump + coprocessor pages (fx30read_v2)"
+    },
+    "cineprobe": {
+      "file": "libJit_fx30_cineprobe.so",
+      "sha256": "86d8b5ab2e50421da42e24ed9180071f93f34718160631f04ab6cfe5dc43ed5c",
+      "size": 40096,
+      "level": 103,
+      "summary": "Read-only appFw/cpapp inspection probe (fx30read cineprobe_v1)"
+    }
+  },
+  "steps": {
+    "L5": {
+      "file": "libJit_fx30_L5.so",
+      "sha256": "ceb2288534c9fd83b56d079c4cb6ed7f65527ad470f1f98f8ec8612c58bb2fc6",
+      "size": 38120,
+      "level": 5,
+      "summary": "Apply 5952x3968 -> 3840x2560 3:2 sensor readout across 0x820/0x880/0x890/0x8c0/0x8d0 NTSC/PAL (ogsq_fx30_601)"
+    },
+    "L6": {
+      "file": "libJit_fx30_L6.so",
+      "sha256": "a5a4a9589d79fb3346114f7738eaa53089d41fcccf7ed5eb3632212c78bae59a",
+      "size": 38136,
+      "level": 6,
+      "summary": "Put back stock 16:9 sensor readout across 0x820/0x880/0x890/0x8c0/0x8d0 NTSC/PAL (ogsq_fx30_601)"
+    },
+    "L16": {
+      "file": "libJit_fx30_L16.so",
+      "sha256": "ba3088ae92974b82d1d1ff1bc839a3de0d5b08474911198b5ada209f8b83cdb2",
+      "size": 16376,
+      "level": 16,
+      "summary": "Apply coprocessor output size class 3 3840x2560 (outsz2560_fx30_601)"
+    },
+    "L17": {
+      "file": "libJit_fx30_L17.so",
+      "sha256": "ac2e171b50f38fecf18375755be736a165f0e15cff1a30aa71abdb9f2fb0beba",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back coprocessor output size class 3 3840x2160 (outsz2560_fx30_601)"
+    },
+    "L19": {
+      "file": "libJit_fx30_L19.so",
+      "sha256": "782f8a6b4c42a3aae8b151ae79d32ebecffbe7adbac63385deec825485803c84",
+      "size": 32208,
+      "level": 19,
+      "summary": "Apply 3840x2560 Long-GOP encoder tables (23.98p/25p/29.97p/50p UseCore=2) without MP4/NRT hooks (ogfile2560_nometa_fx30_601)"
+    },
+    "L20": {
+      "file": "libJit_fx30_L20.so",
+      "sha256": "33ffc55ed819da2babaa8e7fe733367cf7da5e6dd2cc4d713d50e4f2b55f97ad",
+      "size": 32216,
+      "level": 20,
+      "summary": "Put back stock 3840x2160 Long-GOP encoder tables (ogfile2560_nometa_fx30_601)"
+    },
+    "V19": {
+      "file": "libJit_fx30_V19.so",
+      "sha256": "374d38c7d208621bfd0b12d8e0ff11b863f332606bec9b25a6dbc873cbce6ca5",
+      "size": 33448,
+      "level": 19,
+      "summary": "Apply 3840x2560 Long-GOP encoder tables + branchless guarded NRT XML & MP4/level/playback hooks (mp4_3x2_fx30_601)"
+    },
+    "V20": {
+      "file": "libJit_fx30_V20.so",
+      "sha256": "461af28935efe6f09967108815dfb913455a6d83897a670205aa0c620ee24bd0",
+      "size": 33448,
+      "level": 20,
+      "summary": "Put back stock 3840x2160 Long-GOP encoder tables + NRT XML & MP4/level/playback hooks (mp4_3x2_fx30_601)"
+    },
+    "S16": {
+      "file": "libJit_fx30_S16.so",
+      "sha256": "269fe933710b11047fb7abdda2d300b199c0863b455922e558c72edc7de9b912",
+      "size": 17640,
+      "level": 16,
+      "summary": "Apply 3:2 rear LCD ratio, focus frames & FX30 De-Squeeze Display (lcdfill_fx30_601)"
+    },
+    "S17": {
+      "file": "libJit_fx30_S17.so",
+      "sha256": "ecfd9c36241f307cb3efc824be9819b4fed4d6f75f0d10433954264fe63fceea",
+      "size": 17640,
+      "level": 17,
+      "summary": "Put back 16:9 rear LCD ratio, focus frames & FX30 De-Squeeze Display (lcdfill_fx30_601)"
+    },
+    "H16": {
+      "file": "libJit_fx30_H16.so",
+      "sha256": "f9b93897e97ec58788e5cd83696b51bbacdeb338c134e12501015bf0d59e2083",
+      "size": 16920,
+      "level": 16,
+      "summary": "Apply clean 3:2 pillarboxed HDMI framing & De-Squeeze (hdmi32_fx30_601)"
+    },
+    "H17": {
+      "file": "libJit_fx30_H17.so",
+      "sha256": "7c20164b61175ac6dc0c9d3afcda3b551df630b00902fcb785c9c59c82b98bf5",
+      "size": 16920,
+      "level": 17,
+      "summary": "Put back stock 16:9 HDMI framing & De-Squeeze (hdmi32_fx30_601)"
+    },
+    "P29": {
+      "file": "libJit_fx30_P29.so",
+      "sha256": "20a068a7b1b1e423cb186aed176f6cb0bcd488a3d940683aa5b2097f0cb182e7",
+      "size": 39920,
+      "level": 29,
+      "summary": "Apply FX30 6.01 in-camera 3:2 playback decoder patch (avdec32_fx30_601: 14 code words / 7 pages + 0xbf6570)"
+    },
+    "P30": {
+      "file": "libJit_fx30_P30.so",
+      "sha256": "74b459c9e3fac8f9f8bc77d4627f57c940eed820b48faf4f3a3d4c3e1260f83f",
+      "size": 39928,
+      "level": 30,
+      "summary": "Put back FX30 6.01 stock 16:9 playback decoder patch (avdec32_fx30_601)"
+    },
+    "I19": {
+      "file": "libJit_fx30_I19.so",
+      "sha256": "d5d1a493b44c861f38389cd8ea195afba5cea1a8d5945657b16735d2aa749239",
+      "size": 22480,
+      "level": 19,
+      "summary": "Apply XAVC S-I All-Intra 3840x2560 23.98p/25p/29.97p delta (og_xavcsi_fx30_601: 38 sites / 23 guards)"
+    },
+    "I20": {
+      "file": "libJit_fx30_I20.so",
+      "sha256": "5bd186ea7f584c66a8e28037595a8a447de9c68e22b4eb1e4e7cdfbf00020f13",
+      "size": 22488,
+      "level": 20,
+      "summary": "Put back XAVC S-I All-Intra 3840x2560 delta (og_xavcsi_fx30_601)"
+    },
+    "M19": {
+      "file": "libJit_fx30_M19.so",
+      "sha256": "d8fc17dbf949818a01f626bdf1bf73520abc9574beca3bfc7228ddeae4ef0821",
+      "size": 20688,
+      "level": 19,
+      "summary": "Apply V60 card-speed unlock v60_cardspeed_fx30_601 (600/1350 -> 400 Mbps)"
+    },
+    "M20": {
+      "file": "libJit_fx30_M20.so",
+      "sha256": "e84a005ef8757679f3669c451a021fd59e3e02c14f55ca39cf1e1b67dcdf32e6",
+      "size": 20704,
+      "level": 20,
+      "summary": "Put back V60 card-speed unlock v60_cardspeed_fx30_601"
+    },
+    "N16": {
+      "file": "libJit_fx30_N16.so",
+      "sha256": "93f2139e38e018e50a6758f8fd413aedd8ef75e97e53370a83566c3ecff56536",
+      "size": 16712,
+      "level": 16,
+      "summary": "Apply Spatial + Temporal NR Off nr_off_fx30_601 (CamNrv +0xad, CAMNRS +0x179)"
+    },
+    "N17": {
+      "file": "libJit_fx30_N17.so",
+      "sha256": "6b341763a7cf617dc65ffb88fdf4cbf54afbd526bac09714a36f6fd9e234d347",
+      "size": 16728,
+      "level": 17,
+      "summary": "Put back Spatial + Temporal NR Off nr_off_fx30_601"
+    },
+    "G16": {
+      "file": "libJit_fx30_G16.so",
+      "sha256": "00181d4618743acad69ec15682af30e1435a9c1691789058628ef6912b0684b0",
+      "size": 16744,
+      "level": 16,
+      "summary": "Apply standalone 1080p 59.94p/50p 6K-oversampling patch (fhd60_oversample_fx30_601: 0x0B20 -> 0x0820)"
+    },
+    "G17": {
+      "file": "libJit_fx30_G17.so",
+      "sha256": "386a914ab7f1213eb7bb66d50d20c9ab7d8704409e68b29bd3f1ffa1347a7503",
+      "size": 16744,
+      "level": 17,
+      "summary": "Put back stock 1080p 59.94p/50p drive mode (fhd60_oversample_fx30_601)"
+    },
+    "Q19": {
+      "file": "libJit_fx30_Q19.so",
+      "sha256": "e588f5240a9215eb75267a99c7b46c4f6c13a8350906ab34f0f11cd85dbe899f",
+      "size": 43592,
+      "level": 19,
+      "summary": "Fused Safe Daily 4K 3:2 single-pass apply (L5 + L16 + S16 + V19)"
+    },
+    "Q20": {
+      "file": "libJit_fx30_Q20.so",
+      "sha256": "30f495baa35dcf190c566bafcd85964e14cd0420be2e4eb9d457001b3081d465",
+      "size": 43512,
+      "level": 20,
+      "summary": "Fused Safe Daily 4K 3:2 single-pass put back (V20 + S17 + L17 + L6)"
+    }
+  },
+  "packs": {
+    "core_open_gate": {
+      "label": "Core 3:2 Open Gate (Sensor + Output Size)",
+      "required": true,
+      "apply_steps": [
+        "L5",
+        "L16"
+      ],
+      "putback_steps": [
+        "L17",
+        "L6"
+      ],
+      "summary": "Enables 5952x3968 -> 3840x2560 sensor readout across 0x820/0x880/0x890/0x8c0/0x8d0 and sets CP size class 3 to 3840x2560 (stock DMM 0x57f fits cleanly)"
+    },
+    "mp4_3x2": {
+      "label": "Native 3:2 MP4/NRT (Branched-Guarded) + Encoder Tables (incl. 50p)",
+      "required": false,
+      "apply_steps": [
+        "V19"
+      ],
+      "putback_steps": [
+        "V20"
+      ],
+      "fallback_apply_steps": [
+        "L19"
+      ],
+      "fallback_putback_steps": [
+        "L20"
+      ],
+      "summary": "Patches 61 Long-GOP descriptors (23.98p/25p/29.97p + 50p UseCore=2; HS 4:2:2 50p stop/restart caveat) + branchless guarded NRT XML & MP4 hooks"
+    },
+    "screen_3x2": {
+      "label": "3:2 Rear LCD Framing & De-Squeeze Display",
+      "required": false,
+      "apply_steps": [
+        "S16"
+      ],
+      "putback_steps": [
+        "S17"
+      ],
+      "summary": "3:2 rear LCD fill framing, AF/tracking boxes, and De-Squeeze Display ratios"
+    },
+    "hdmi32": {
+      "label": "Clean 3:2 Pillarboxed HDMI & De-Squeeze",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "H16"
+      ],
+      "putback_steps": [
+        "H17"
+      ],
+      "summary": "Fixes stretched 16:9 HDMI monitor framing with uncropped 3:2 pillarboxing and anamorphic de-squeeze"
+    },
+    "fx30_playback": {
+      "label": "In-Camera 3:2 Playback Decoder Fix",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "P29"
+      ],
+      "putback_steps": [
+        "P30"
+      ],
+      "summary": "Patches av-cam.bin decode channel (14 code words across 7 pages + 0xbf6570) for native in-camera 3:2 playback"
+    },
+    "xavc_si": {
+      "label": "XAVC S-I All-Intra 3840x2560 (23.98p/25p/29.97p)",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "I19"
+      ],
+      "putback_steps": [
+        "I20"
+      ],
+      "summary": "Orthogonal delta unlocking XAVC S-I All-Intra 3840x2560 at 23.98p/25p/29.97p (stock DMM 0x57f fits 5952x3968)"
+    },
+    "v60_cardspeed": {
+      "label": "V60 SD Card Unlock (All-Intra)",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "M19"
+      ],
+      "putback_steps": [
+        "M20"
+      ],
+      "summary": "Lowers V90 card-speed threshold (600/1350 -> 400 Mbps) in libmpr.so for XAVC S-I on V60 UHS-II cards"
+    },
+    "nr_off": {
+      "label": "Spatial + Temporal NR Off",
+      "required": false,
+      "default_enabled": false,
+      "apply_steps": [
+        "N16"
+      ],
+      "putback_steps": [
+        "N17"
+      ],
+      "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
+    },
+    "fhd60_oversample": {
+      "label": "1080p 59.94p/50p 6K-Oversampling (Standalone)",
+      "required": false,
+      "default_enabled": false,
+      "standalone": true,
+      "credit": "gudelgado1 (GPL-3.0-or-later)",
+      "conflicts_with": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2",
+        "hdmi32",
+        "fx30_playback",
+        "xavc_si",
+        "v60_cardspeed",
+        "nr_off"
+      ],
+      "apply_steps": [
+        "G16"
+      ],
+      "putback_steps": [
+        "G17"
+      ],
+      "summary": "Standalone 4-instruction 0x0B20 -> 0x0820 mode switch in RecGetMode/LiveGetMode (stock sensor guards refuse Open Gate; credit gudelgado1)"
+    }
+  },
+  "fused_presets": {
+    "safe_daily": {
+      "packs": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2"
+      ],
+      "apply_step": "Q19",
+      "putback_step": "Q20"
+    }
+  }
+}

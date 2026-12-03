@@ -1,0 +1,751 @@
+{
+ "schema_version": 1,
+ "design": "og_xavcsi_fx30_601",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "title": "XAVC S-I 4K All-Intra 3840x2560 (23.98p / 25p / 29.97p) volatile RAM add-on for ILME-FX30 (fx30_601)",
+ "target_mode": "volatile RAM only (/proc/self/mem via libJit and /dev/mem av-cam; cold boot/battery pull restores stock)",
+ "persistent_writes": false,
+ "requires": "ogsq_fx30_v2 + outsz2560_fx30_v1 + ogfile2560_hs_s_fx30_v2 (layers cleanly with zero site/guard overlap; compatible with nrt_xml_fx30_601_guarded and avdec8k_fx30_v1)",
+ "artifact_sha256": {
+  "av-cam.bin": "35a17d2db0131a1c2a83f29a11722b69924ea70eae801ff69d343cecddded8a3",
+  "libmpr.so": "2ba4e927c2f9eef19802c46adbce8de3902536af300a9827b22356658924e9ce"
+ },
+ "elf_segment_check": {
+  "pt_load0_file_offset": "0x0",
+  "pt_load0_vaddr": "0x0",
+  "pt_load0_filesz": 3021148,
+  "pt_load0_memsz": 3021148,
+  "all_libmpr_patches_and_guards_in_pt_load0": true
+ },
+ "summary": {
+  "total_patches": 38,
+  "libmpr_patches": 2,
+  "av_cam_patches": 36,
+  "total_bytes": 84,
+  "intra_profile_keys": [
+   105204,
+   105205,
+   105206,
+   105207,
+   105208,
+   105209
+  ],
+  "rates": [
+   "23.98p",
+   "25p",
+   "29.97p"
+  ],
+  "excluded_rates": [
+   "50p (key 105201)",
+   "59.94p (key 105200)",
+   "S&Q (keys 105218/105219)"
+  ]
+ },
+ "analysis_notes": {
+  "profile_plus_0x90": "Third AVC raster height field (+0x8e/+0x90, symmetric to HEVC +0x8a/+0x8c). Unicorn memory-read tracing across 0x22477c, 0x220208, 0x224154, and 0x224700 proves av-cam.bin does not read +0x04/+0x06, +0x34/+0x38, or +0x8e/+0x90 at runtime; patched to 2560 for structural parity with og_xavcsi_fx3_702.",
+  "profile_plus_0xa7": "AVC level_idc (51/0x33 -> 60/0x3c). Read directly at 0x220a80 (start_block -> seq_block+0x24 sent to vcd_firmware_imola2.bin) and 0x224740 (level getter). 3840x2560 = 38,400 MBs exceeds H.264 Level 5.1/5.2 MaxFS (36,864 MBs); Level 6.0 (MaxFS 139,264 MBs) is the lowest compliant AVC level.",
+  "m_vpcSt_row9_0x2e0cb2": "Dead/unread at runtime for comb 9. GOT[0x2f9d90] (_ZN3mpr5pconv7m_vpcStE at 0x2e0bb0, stride 0x1c, row 9 height at 0x2e0cb2) has only two refs in libmpr.so (0x118d48, 0x11d588), both checking intra (+0x18) first and branching away when intra==1 without reading +0x04/+0x06; omitted from patches.",
+  "dmmcfg_0x57f": "Not needed and unsafe to bump to 28.50 MiB without raising parent pools. Stock DmmCfg.bin key 0x57f (id 0x43e, flg=0x10f) is 24,676,096 B (23.53 MiB), which already holds the ogsq_fx30_v2 first-stage frame (6016 x 3976 = 23,919,616 B = 22.81 MiB, 756,480 B spare). FX30 places 3x 0x57f inside parent 0x6fa (71.00 MiB, 420,608 B headroom) and 1x inside parent 0x74d (78.00 MiB, 3,199,232 B headroom); bumping to 28.50 MiB overflows both (85.50 > 71.00 MiB and 79.92 > 78.00 MiB)."
+ },
+ "descriptors": [
+  {
+   "descriptor": 112,
+   "rate": "29.97p",
+   "coding_rate_code": 2,
+   "quality_class": 12,
+   "profile_key": 105204,
+   "use_core": 2,
+   "picture_bits": 16076800,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 164
+  },
+  {
+   "descriptor": 113,
+   "rate": "25p",
+   "coding_rate_code": 3,
+   "quality_class": 13,
+   "profile_key": 105205,
+   "use_core": 2,
+   "picture_bits": 16076800,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 165
+  },
+  {
+   "descriptor": 114,
+   "rate": "23.98p",
+   "coding_rate_code": 5,
+   "quality_class": 14,
+   "profile_key": 105206,
+   "use_core": 2,
+   "picture_bits": 16076800,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 166
+  },
+  {
+   "descriptor": 115,
+   "rate": "29.97p",
+   "coding_rate_code": 2,
+   "quality_class": 15,
+   "profile_key": 105207,
+   "use_core": 2,
+   "picture_bits": 10080256,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 167
+  },
+  {
+   "descriptor": 116,
+   "rate": "25p",
+   "coding_rate_code": 3,
+   "quality_class": 18,
+   "profile_key": 105208,
+   "use_core": 2,
+   "picture_bits": 10080256,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 168
+  },
+  {
+   "descriptor": 117,
+   "rate": "23.98p",
+   "coding_rate_code": 5,
+   "quality_class": 19,
+   "profile_key": 105209,
+   "use_core": 2,
+   "picture_bits": 10080256,
+   "level_old": 51,
+   "level_new": 60,
+   "twin_never_reached": 169
+  }
+ ],
+ "patches": [
+  {
+   "id": "L1-comb-9",
+   "binary": "libmpr.so",
+   "kind": "L1-comb",
+   "file_off": "0x2cb216",
+   "va": "0x2cb216",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "g_videoParamComb[9] (0x2cb210 + 6, XAVC S-I 4K All-Intra): height 2160 -> 2560"
+  },
+  {
+   "id": "Opt-vprf-si",
+   "binary": "libmpr.so",
+   "kind": "Opt-vprf-si",
+   "function": "FUN_00220eb4 (VPRF UUID writer for avc1 intra==1)",
+   "file_off": "0x220f8c",
+   "va": "0x220f8c",
+   "length": 4,
+   "old": "01f29e52",
+   "new": "01c09e52",
+   "old_asm": "mov w1, #0xf790",
+   "new_asm": "mov w1, #0xf600",
+   "code": true,
+   "note": "mov w1, #0xf790 -> mov w1, #0xf600 (-(0x0f000a00) so VPRF UUID check accepts 3840x2560; caveat: shifts 4K VPRF check from 2160p to 2560p including DCI)"
+  },
+  {
+   "id": "A1-desc-105204",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x3966d8",
+   "va": "0xffffffc0013966d8",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[112] key=105204 rc=2 (29.97p) qc=12 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105204-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b19ee",
+   "va": "0xffffffc0013b19ee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105204: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105204-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1a20",
+   "va": "0xffffffc0013b1a20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105204: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105204-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1a3e",
+   "va": "0xffffffc0013b1a3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105204: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105204-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1a78",
+   "va": "0xffffffc0013b1a78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105204: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105204-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1a8f",
+   "va": "0xffffffc0013b1a8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105204: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  },
+  {
+   "id": "A1-desc-105205",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x396768",
+   "va": "0xffffffc001396768",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[113] key=105205 rc=3 (25p) qc=13 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105205-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1aee",
+   "va": "0xffffffc0013b1aee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105205: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105205-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1b20",
+   "va": "0xffffffc0013b1b20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105205: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105205-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1b3e",
+   "va": "0xffffffc0013b1b3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105205: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105205-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1b78",
+   "va": "0xffffffc0013b1b78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105205: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105205-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1b8f",
+   "va": "0xffffffc0013b1b8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105205: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  },
+  {
+   "id": "A1-desc-105206",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x3967f8",
+   "va": "0xffffffc0013967f8",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[114] key=105206 rc=5 (23.98p) qc=14 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105206-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1bee",
+   "va": "0xffffffc0013b1bee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105206: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105206-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1c20",
+   "va": "0xffffffc0013b1c20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105206: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105206-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1c3e",
+   "va": "0xffffffc0013b1c3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105206: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105206-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1c78",
+   "va": "0xffffffc0013b1c78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105206: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105206-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1c8f",
+   "va": "0xffffffc0013b1c8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105206: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  },
+  {
+   "id": "A1-desc-105207",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x396888",
+   "va": "0xffffffc001396888",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[115] key=105207 rc=2 (29.97p) qc=15 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105207-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1cee",
+   "va": "0xffffffc0013b1cee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105207: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105207-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1d20",
+   "va": "0xffffffc0013b1d20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105207: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105207-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1d3e",
+   "va": "0xffffffc0013b1d3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105207: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105207-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1d78",
+   "va": "0xffffffc0013b1d78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105207: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105207-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1d8f",
+   "va": "0xffffffc0013b1d8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105207: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  },
+  {
+   "id": "A1-desc-105208",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x396918",
+   "va": "0xffffffc001396918",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[116] key=105208 rc=3 (25p) qc=18 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105208-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1dee",
+   "va": "0xffffffc0013b1dee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105208: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105208-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1e20",
+   "va": "0xffffffc0013b1e20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105208: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105208-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1e3e",
+   "va": "0xffffffc0013b1e3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105208: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105208-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1e78",
+   "va": "0xffffffc0013b1e78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105208: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105208-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1e8f",
+   "va": "0xffffffc0013b1e8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105208: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  },
+  {
+   "id": "A1-desc-105209",
+   "binary": "av-cam.bin",
+   "kind": "A1-desc",
+   "file_off": "0x3969a8",
+   "va": "0xffffffc0013969a8",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "desc[117] key=105209 rc=5 (23.98p) qc=19 XAVC S-I: height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105209-h06",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1eee",
+   "va": "0xffffffc0013b1eee",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105209: +0x06 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105209-h38",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1f20",
+   "va": "0xffffffc0013b1f20",
+   "length": 4,
+   "old": "70080000",
+   "new": "000a0000",
+   "code": false,
+   "note": "profile key=105209: +0x38 height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105209-core1",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1f3e",
+   "va": "0xffffffc0013b1f3e",
+   "length": 2,
+   "old": "3004",
+   "new": "0005",
+   "code": false,
+   "note": "profile key=105209: +0x56 core-1 macroblock rows 1072 -> 1280 (start_block 0x22061c)"
+  },
+  {
+   "id": "A2-prof-105209-h90",
+   "binary": "av-cam.bin",
+   "kind": "A2-profile",
+   "file_off": "0x3b1f78",
+   "va": "0xffffffc0013b1f78",
+   "length": 2,
+   "old": "7008",
+   "new": "000a",
+   "code": false,
+   "note": "profile key=105209: +0x90 third AVC raster height 2160 -> 2560"
+  },
+  {
+   "id": "A2-prof-105209-lvl",
+   "binary": "av-cam.bin",
+   "kind": "A2-level",
+   "file_off": "0x3b1f8f",
+   "va": "0xffffffc0013b1f8f",
+   "length": 1,
+   "old": "33",
+   "new": "3c",
+   "code": false,
+   "note": "profile key=105209: +0xa7 AVC Level 5.1 (0x33=51) -> 6.0 (0x3c=60) for 38,400 MBs > 36,864 MaxFS (read at 0x220a80 & 0x224740)"
+  }
+ ],
+ "guards": [
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x0",
+   "va": "0x0",
+   "bytes": "7f454c46020101030000000000000000",
+   "note": "ELF64 header magic guard"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x220f7c",
+   "va": "0x220f7c",
+   "bytes": "a07b0139a0870139a0930139a19b0139",
+   "note": "16B pre-site guard before Opt-vprf-si (0x220f8c)"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x220f90",
+   "va": "0x220f90",
+   "bytes": "a09f0139e11fbe72602840b9a24b0139",
+   "note": "16B post-site guard after Opt-vprf-si (0x220f8c)"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x2cb200",
+   "va": "0x2cb200",
+   "bytes": "01000000010000000100000000000000",
+   "note": "16B pre-site guard before g_videoParamComb[9] (0x2cb216)"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x2cb218",
+   "va": "0x2cb218",
+   "bytes": "01000000010000000100000001000000",
+   "note": "16B post-site guard after g_videoParamComb[9] (0x2cb216)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3966c8",
+   "va": "0xffffffc0013966c8",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[112] key=105204 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1a08",
+   "va": "0xffffffc0013b1a08",
+   "bytes": "f49a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105204 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1a7c",
+   "va": "0xffffffc0013b1a7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105204"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x396758",
+   "va": "0xffffffc001396758",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[113] key=105205 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1b08",
+   "va": "0xffffffc0013b1b08",
+   "bytes": "f59a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105205 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1b7c",
+   "va": "0xffffffc0013b1b7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105205"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3967e8",
+   "va": "0xffffffc0013967e8",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[114] key=105206 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1c08",
+   "va": "0xffffffc0013b1c08",
+   "bytes": "f69a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105206 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1c7c",
+   "va": "0xffffffc0013b1c7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105206"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x396878",
+   "va": "0xffffffc001396878",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[115] key=105207 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1d08",
+   "va": "0xffffffc0013b1d08",
+   "bytes": "f79a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105207 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1d7c",
+   "va": "0xffffffc0013b1d7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105207"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x396908",
+   "va": "0xffffffc001396908",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[116] key=105208 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1e08",
+   "va": "0xffffffc0013b1e08",
+   "bytes": "f89a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105208 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1e7c",
+   "va": "0xffffffc0013b1e7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105208"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x396998",
+   "va": "0xffffffc001396998",
+   "bytes": "0101000000000000020000000000000f",
+   "note": "16B pre-site guard before desc[117] key=105209 height (+0x80)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1f08",
+   "va": "0xffffffc0013b1f08",
+   "bytes": "f99a0100ffffffff0001000200000001",
+   "note": "16B key guard for profile key=105209 (+0x20..+0x2f)"
+  },
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3b1f7c",
+   "va": "0xffffffc0013b1f7c",
+   "bytes": "01000004010000000100010000000000",
+   "note": "16B guard between +0x90 and +0xa7 for profile key=105209"
+  }
+ ],
+ "optional_sites": []
+}

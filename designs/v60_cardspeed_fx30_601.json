@@ -1,0 +1,75 @@
+{
+ "schema_version": 1,
+ "design": "v60_cardspeed_fx30_601",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "title": "Lower V60/V90 card-speed threshold to 400 Mbps in libmpr.so",
+ "persistent_writes": false,
+ "artifact_sha256": {
+  "av-cam.bin": "35a17d2db0131a1c2a83f29a11722b69924ea70eae801ff69d343cecddded8a3",
+  "libmpr.so": "2ba4e927c2f9eef19802c46adbce8de3902536af300a9827b22356658924e9ce"
+ },
+ "patches": [
+  {
+   "binary": "libmpr.so",
+   "id": "v60-threshold-24p",
+   "file_off": "0x103e7c",
+   "va": "0x103e7c",
+   "length": 4,
+   "old": "004b8052",
+   "new": "00328052",
+   "old_asm": "mov w0, #0x258",
+   "new_asm": "mov w0, #0x190",
+   "code": true
+  },
+  {
+   "binary": "libmpr.so",
+   "id": "v60-threshold-30p-60p",
+   "file_off": "0x103ea8",
+   "va": "0x103ea8",
+   "length": 4,
+   "old": "c0a88052",
+   "new": "00328052",
+   "old_asm": "mov w0, #0x546",
+   "new_asm": "mov w0, #0x190",
+   "code": true
+  }
+ ],
+ "guards": [
+  {
+   "binary": "av-cam.bin",
+   "file_off": "0x3926b8",
+   "length": 16,
+   "bytes": "00060000020600000406000006060000"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x0",
+   "va": "0x0",
+   "length": 16,
+   "bytes": "7f454c46020101030000000000000000"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x103e60",
+   "va": "0x103e60",
+   "length": 16,
+   "bytes": "6100005400008452600200b9df020039"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x103e80",
+   "va": "0x103e80",
+   "length": 16,
+   "bytes": "7affff97a10345793f100071e1179f1a"
+  },
+  {
+   "binary": "libmpr.so",
+   "file_off": "0x103eac",
+   "va": "0x103eac",
+   "length": 16,
+   "bytes": "6fffff971f1c0072c1fdff5400009052"
+  }
+ ]
+}

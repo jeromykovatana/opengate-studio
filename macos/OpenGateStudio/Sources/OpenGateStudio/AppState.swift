@@ -423,6 +423,7 @@ public final class AppState: ObservableObject {
         "fhd60_oversample",
         "og_57k",
         "fx3_playback",
+        "fx30_playback",
         "zv_ftp_ram",
         "wildcard_menu"
     ]
@@ -476,6 +477,7 @@ public final class AppState: ObservableObject {
         switch selectedBodyId {
         case "a7s3_501": return "5.01"
         case "fx3_702": return "7.02"
+        case "fx30_601": return "6.01"
         case "a7iv_602": return "6.02"
         case "fx3a_200", "a6700_200": return "2.00"
         case "a7c_203", "zve10_203": return "2.03"
@@ -1886,7 +1888,7 @@ public final class AppState: ObservableObject {
         }
         var next = Set<String>()
         for packId in desired {
-            if packId == "fx3_playback" { continue }
+            if packId == "fx3_playback" || packId == "fx30_playback" { continue }
             if selectedBody == nil || selectedBody?.packs[packId] != nil {
                 next.insert(packId)
             }
@@ -1945,6 +1947,7 @@ public final class AppState: ObservableObject {
         case "fx3_702": return "FX3 7.02"
         case "fx3a_200": return "FX3A 2.00"
         case "fx3a_202": return "FX3A 2.02"
+        case "fx30_601": return "FX30 6.01"
         case "a6700_200": return "a6700 2.00"
         case "a7iv_602": return "a7 IV 6.02"
         case "a7c_203": return "a7C 2.03"
@@ -2014,13 +2017,13 @@ public final class AppState: ObservableObject {
             }
             return ordered.isEmpty ? ["L17", "L6", "L14"] : ordered
         case .expressApply:
-            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
+            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "fx30_601" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
             if fusedCapable {
                 switch activePackPreset {
                 case .safeDaily:
                     return ["Q19"]
                 case .cinemaFull, .reliabilityAudit:
-                    if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" {
+                    if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" && selectedBodyId != "fx30_601" {
                         return ["F19"]
                     }
                 case nil:
@@ -2029,13 +2032,13 @@ public final class AppState: ObservableObject {
             }
             return ["check"] + estimateStepsPreview(for: .apply, packs: packs) + ["check"]
         case .expressPutback:
-            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
+            let fusedCapable = selectedBodyId == "zve1_202" || selectedBodyId == "a7s3_501" || selectedBodyId == "fx3_702" || selectedBodyId == "fx3a_200" || selectedBodyId == "fx3a_202" || selectedBodyId == "fx30_601" || selectedBodyId == "a6700_200" || selectedBodyId == "a7iv_602"
             if fusedCapable {
                 let packSet = Set(packs.filter { $0 != "core_open_gate" })
                 if packSet == availablePackSet(from: ["mp4_3x2", "screen_3x2"]) {
                     return ["Q20"]
                 }
-                if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" && packSet == availablePackSet(from: ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]) {
+                if selectedBodyId != "a6700_200" && selectedBodyId != "a7iv_602" && selectedBodyId != "fx30_601" && packSet == availablePackSet(from: ["mp4_3x2", "raster_2560", "screen_3x2", "hdmi32", "high_bitrate", "xavc_si"]) {
                     return ["F20"]
                 }
             }

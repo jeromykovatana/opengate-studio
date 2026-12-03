@@ -1,0 +1,211 @@
+{
+ "schema_version": 1,
+ "design": "hdmi32_fx30_601",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "title": "Clean 3:2 pillarboxed HDMI (1620x1080 / 3240x2160) & uncropped 3:2 anamorphic HDMI de-squeeze (volatile cpapp RAM)",
+ "status": "offline-verified volatile RAM patch design (never flashed; never run on camera)",
+ "target_binary": "cpapp-b.bin",
+ "mechanism": "volatile coprocessor RAM patch via libJit/CT6 (ram_address = 0x108000 + file_off); cold boot or battery pull restores stock",
+ "persistent_writes": false,
+ "compatible_with": [
+  "ogsq_fx3_v1",
+  "outsz2560_fx3_v1",
+  "ogfile2560_hs_s_fx3_v1",
+  "mp4_3x2_fx3_702",
+  "og_xavcsi_fx3_702",
+  "og_highbitrate_fx3_702",
+  "lcd32dsq_fx3_v1"
+ ],
+ "artifact_sha256": {
+  "cpapp-b.bin": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+ },
+ "cpapp_bounds": {
+  "load_base": "0x108000",
+  "file_size": "0xf3d818",
+  "ram_end": "0x1045818",
+  "all_patches_and_guards_in_cpapp": true
+ },
+ "patches": [
+  {
+   "id": "HDMI-pict-tramp",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb088",
+   "ram_address": "0x1e3088",
+   "length": 8,
+   "old": "0020acf804102de0",
+   "new": "080c21e00320ece7",
+   "code": true,
+   "old_asm": "movs r0, #0; strh.w r1, [ip, #4]; b #0x1e30ec",
+   "new_asm": "lsrs r0, r1, #0x10; b #0x1e30d0; movs r0, #3; b #0x1e306a",
+   "note": "picture_ratio 0x1e3024 overflow->shared_fill trampoline (0x1e30d0) and 3:2 aspect_w=3->pillarbox trampoline (0x1e306a)"
+  },
+  {
+   "id": "HDMI-pict-32",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb090",
+   "ram_address": "0x1e3090",
+   "length": 14,
+   "old": "0020acf80000acf80200080c1de0",
+   "new": "022af9d1002bf7d14ff0020ef6e7",
+   "code": true,
+   "old_asm": "movs r0, #0; strh.w r0, [ip]; strh.w r0, [ip, #2]; lsrs r0, r1, #0x10; b #0x1e30da",
+   "new_asm": "cmp r2, #2; bne #0x1e3088; cmp r3, #0; bne #0x1e3088; mov.w lr, #2; b #0x1e308c",
+   "note": "picture_ratio fit!=2/3 (0x1e3090): when panel_type==2 (16:9 HDMI) and fit==0 (16:9 picture), force lr=2,r0=3 pillarbox (3:2: 1620x1080 / 3240x2160) leaving lcd32dsq_fx3_v1 LCD sites/guards untouched"
+  },
+  {
+   "id": "HDMI-hdsq-15x-beq",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb45c",
+   "ram_address": "0x1e345c",
+   "length": 2,
+   "old": "04d0",
+   "new": "42d0",
+   "code": true,
+   "old_asm": "beq #0x1e3468",
+   "new_asm": "beq #0x1e34e4",
+   "note": "hdmi_desqueeze_ratio 0x1e33a8: decouple 1.5x 16:9 branch from shared 2.0x default to 4/9 trampoline at 0x1e34e4"
+  },
+  {
+   "id": "HDMI-hdsq-20x",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb468",
+   "ram_address": "0x1e3468",
+   "length": 4,
+   "old": "03250824",
+   "new": "01250324",
+   "code": true,
+   "old_asm": "movs r5, #3; movs r4, #8",
+   "new_asm": "movs r5, #1; movs r4, #3",
+   "note": "hdmi_desqueeze_ratio 0x1e33a8: 2.0x default 3/8 -> 1/3 (3:1 uncropped whole 3:2 frame)"
+  },
+  {
+   "id": "HDMI-hdsq-ilace-b",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4ba",
+   "ram_address": "0x1e34ba",
+   "length": 2,
+   "old": "0ae0",
+   "new": "09e0",
+   "code": true,
+   "old_asm": "b #0x1e34d2",
+   "new_asm": "b #0x1e34d0",
+   "note": "hdmi_desqueeze_ratio interlaced path joins compacted epilogue (2B earlier after bic compaction)"
+  },
+  {
+   "id": "HDMI-hdsq-tail-1",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4cc",
+   "ram_address": "0x1e34cc",
+   "length": 16,
+   "old": "4ff6fc7108404ff6fc71a9f806000840",
+   "new": "20f00300a9f80600c0eb184000ebd070",
+   "code": true,
+   "old_asm": "movw r1, #0xfffc; ands r0, r1; movw r1, #0xfffc; strh.w r0, [sb, #6]; ands r0, r1",
+   "new_asm": "bic r0, r0, #3; strh.w r0, [sb, #6]; rsb r0, r0, r8, lsr #16; add.w r0, r0, r0, lsr #31",
+   "note": "hdmi_desqueeze_ratio epilogue compaction: replace 6B movw+ands with 4B bic r0,r0,#3 (r0 < 34000 for all uint16 widths) and drop redundant 6B movw+ands"
+  },
+  {
+   "id": "HDMI-hdsq-tail-2",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4dc",
+   "ram_address": "0x1e34dc",
+   "length": 14,
+   "old": "c0eb184000ebd0704008a9f80200",
+   "new": "4008a9f8020002e004250924cfe7",
+   "code": true,
+   "old_asm": "rsb r0, r0, r8, lsr #16; add.w r0, r0, r0, lsr #31; lsrs r0, r0, #1; strh.w r0, [sb, #2]",
+   "new_asm": "lsrs r0, r0, #1; strh.w r0, [sb, #2]; b #0x1e34ea; movs r5, #4; movs r4, #9; b #0x1e348a",
+   "note": "hdmi_desqueeze_ratio epilogue branch over 1.5x trampoline (-> pop) + 1.5x 16:9 trampoline (4/9 = 2.25:1)"
+  },
+  {
+   "id": "HDMI-hdsq-13x",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4f0",
+   "ram_address": "0x1e34f0",
+   "length": 4,
+   "old": "2d256824",
+   "new": "14252724",
+   "code": true,
+   "old_asm": "movs r5, #0x2d; movs r4, #0x68",
+   "new_asm": "movs r5, #0x14; movs r4, #0x27",
+   "note": "hdmi_desqueeze_ratio 1.3x 16:9: 45/104 -> 20/39 (1.95:1)"
+  },
+  {
+   "id": "HDMI-hdsq-165x",
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4f6",
+   "ram_address": "0x1e34f6",
+   "length": 4,
+   "old": "0f252c24",
+   "new": "28256324",
+   "code": true,
+   "old_asm": "movs r5, #0xf; movs r4, #0x2c",
+   "new_asm": "movs r5, #0x28; movs r4, #0x63",
+   "note": "hdmi_desqueeze_ratio 1.65x 16:9: 15/44 -> 40/99 (2.475:1)"
+  }
+ ],
+ "guards": [
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb060",
+   "ram_address": "0x1e3060",
+   "length": 16,
+   "bytes": "bb68032b1bd0022b12d10b0c80b21a02",
+   "note": "picture_ratio fit switch (right after lcd32dsq 0x1e3050 guard)"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb070",
+   "ram_address": "0x1e3070",
+   "length": 16,
+   "bytes": "b2fbfef250434ff6fe7202ea10208ab2",
+   "note": "picture_ratio pillarbox width calculation"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb0a0",
+   "ram_address": "0x1e30a0",
+   "length": 16,
+   "bytes": "bef1020f134608bf13fa80f3032880b2",
+   "note": "picture_ratio letterbox 3:2 branch"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb3c0",
+   "ram_address": "0x1e33c0",
+   "length": 16,
+   "bytes": "00780138032800f29080dfe800f00211",
+   "note": "hdmi_desqueeze_ratio outer jump table"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb430",
+   "ram_address": "0x1e3430",
+   "length": 16,
+   "bytes": "3068d0f8281430468847022858d00528",
+   "note": "hdmi_desqueeze_ratio 1.3x vtable aspect lookup"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb470",
+   "ram_address": "0x1e3470",
+   "length": 16,
+   "bytes": "08d03068d0f828143046884702283ad0",
+   "note": "hdmi_desqueeze_ratio 1.65x vtable aspect lookup"
+  },
+  {
+   "binary": "cpapp-b.bin",
+   "file_off": "0xdb4a0",
+   "ram_address": "0x1e34a0",
+   "length": 16,
+   "bytes": "4843610010fa81f0a1b2b0fbf1f04ff6",
+   "note": "hdmi_desqueeze_ratio interlaced division arithmetic (outside interlaced branch patch)"
+  }
+ ],
+ "ported_from": {
+  "design": "hdmi32_fx3_702",
+  "shift": "+0x3890"
+ }
+}

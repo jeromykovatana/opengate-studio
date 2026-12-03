@@ -103,7 +103,10 @@ public enum UsbRegistryMonitor {
             return (nil, false, nil)
         }
 
-        // Check ILME-FX3A / FX3A strictly before ILME-FX3 so FX3A never loads FX3 offsets.
+        // Check ILME-FX30 / FX30 and ILME-FX3A / FX3A strictly before ILME-FX3 so neither loads FX3 offsets.
+        if upper.contains("ILME-FX30") || containsToken(upper, "FX30") {
+            return ("fx30_601", false, nil)
+        }
         if upper.contains("ILME-FX3A") || containsToken(upper, "FX3A") {
             return ("fx3a_200", false, nil)
         }

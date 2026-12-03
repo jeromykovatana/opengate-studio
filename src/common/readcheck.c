@@ -2621,7 +2621,191 @@ static void level19(void)
 #ifndef AVCAM_PHYS
 #error "levels 29 and 30 need -DAVCAM_PHYS=<physical load address of av-cam.bin>"
 #endif
-#include AD_H                              /* AD_DESIGN, AD_KVA, AD_CODE_PAGE, AD_DATA_PAGE, AD_ALIGN, struct ad_site, ad_code[], ad_data[], ad_code_file[] */
+#include AD_H                              /* AD_DESIGN, AD_KVA, AD_CODE_PAGE (or AD_NPAGES), AD_DATA_PAGE, AD_ALIGN, struct ad_site, ad_code[], ad_data[] */
+#ifdef AD_NPAGES
+#if LEVEL == 29
+#define AD_VERB "apply"
+#define AD_FROM(e) ((e)->stock)
+#define AD_TO(e)   ((e)->changed)
+#else
+#define AD_VERB "put back"
+#define AD_FROM(e) ((e)->changed)
+#define AD_TO(e)   ((e)->stock)
+#endif
+#define AD_PAGE 0x1000UL
+#define AD_NC (sizeof ad_code / sizeof ad_code[0])
+#define AD_ND (sizeof ad_data / sizeof ad_data[0])
+#define F_RDWR 2
+#define NR_pread64 67
+
+static int ad_eq(const u8 *a, const volatile u8 *b, u64 n)
+{
+    for (u64 i = 0; i < n; i++) if (a[i] != b[i]) return 0;
+    return 1;
+}
+static void ad_putx(u64 v)
+{
+    u8 b[8]; int i = 7;
+    for (int k = 0; k < 8; k++) b[k] = (u8)(v >> (8 * (7 - k)));
+    for (int k = 0; k < 7; k++) if (b[k]) { i = k; break; }
+    puts_("0x"); puthex(b + i, (u64)(8 - i));
+}
+static u64 ad_ctr(void) { u64 v; __asm__ volatile("mrs %0, ctr_el0" : "=r"(v)); return v; }
+static int ad_kview(int fd, u64 phys, u8 *buf, u64 n)
+{
+    i64 r = sc(NR_pread64, fd, (i64)buf, (i64)n, (i64)phys, 0, 0);
+    return r == (i64)n;
+}
+__attribute__((noinline)) static i64 ad_map_code(int fd, u64 va, u64 code_page)
+{
+    i64 r = sc(NR_mmap, (i64)va, (i64)AD_PAGE, 3, 0x11 /* MAP_SHARED | MAP_FIXED */, fd, (i64)((u64)AVCAM_PHYS + code_page));
+    return (r < 0 && r > -4096) ? -1 : r;
+}
+static void ad_sync_page(const volatile u8 *code, u32 p)
+{
+    u64 page = ad_cpages[p].page;
+    u32 st = ad_cpages[p].start, cnt = ad_cpages[p].count;
+    for (u32 i = 0; i < cnt; i++) {
+        u64 a = (u64)(code + (ad_code[st + i].off - page));
+        __asm__ volatile("dc cvau, %0" :: "r"(a) : "memory");
+    }
+    __asm__ volatile("dsb ish" ::: "memory");
+    for (u32 i = 0; i < cnt; i++) {
+        u64 a = (u64)(code + (ad_code[st + i].off - page));
+        __asm__ volatile("ic ivau, %0" :: "r"(a) : "memory");
+    }
+    __asm__ volatile("dsb ish\nisb" ::: "memory");
+}
+static u8 ad_do_c[AD_NC], ad_do_d[AD_ND], ad_kpage[AD_PAGE];
+static int ad_refuse(const char *tag, u64 off, const char *why)
+{
+    puts_("!! "); puts_(tag); puts_(" "); ad_putx(off); puts_(": "); puts_(why); puts_("; nothing is written\n");
+    return 0;
+}
+static int ad_pass1_code(u32 p, const volatile u8 *mem, int fd, u32 *n_todo)
+{
+    u64 page = ad_cpages[p].page;
+    u32 st = ad_cpages[p].start, cnt = ad_cpages[p].count;
+    if (!ad_kview(fd, (u64)AVCAM_PHYS + page, ad_kpage, AD_PAGE)) return ad_refuse("code", page, "kview failed");
+    for (u64 k = 0; k < AD_PAGE; k++) {
+        int in_site = 0;
+        if (mem[k] != ad_kpage[k]) return ad_refuse("code", page + k, "kview differs from mapping");
+        for (u32 i = 0; i < cnt; i++) if (page + k >= ad_code[st + i].off && page + k < ad_code[st + i].off + 4) in_site = 1;
+        if (!in_site && ad_kpage[k] != ad_code_files[p][k]) return ad_refuse("code", page + k, "is not as in the file");
+    }
+    for (u32 i = 0; i < cnt; i++) {
+        const struct ad_site *e = &ad_code[st + i];
+        ad_do_c[st + i] = 0;
+        if (ad_eq(AD_FROM(e), mem + (e->off - page), 4)) { ad_do_c[st + i] = 1; (*n_todo)++; puts_("code site "); ad_putx(e->off); puts_(": as expected\n"); }
+        else if (ad_eq(AD_TO(e), mem + (e->off - page), 4)) { puts_("code site "); ad_putx(e->off); puts_(": already holds target\n"); }
+        else return ad_refuse("code", e->off, "holds neither set of bytes");
+    }
+    return 1;
+}
+static int ad_pass1_data(const volatile u8 *mem, int fd, u32 *n_todo)
+{
+    for (u64 i = 0; i < AD_ND; i++) {
+        const struct ad_site *e = &ad_data[i];
+        u8 kv[16];
+        ad_do_d[i] = 0;
+        if (e->len > 16 || e->off < AD_DATA_PAGE || e->off + e->len > AD_DATA_PAGE + AD_PAGE) return ad_refuse("data", e->off, "lies outside its page");
+        if (!ad_kview(fd, (u64)AVCAM_PHYS + e->off, kv, e->len)) return ad_refuse("data", e->off, "kview failed");
+        if (!ad_eq(kv, mem + (e->off - AD_DATA_PAGE), e->len)) return ad_refuse("data", e->off, "kview differs");
+        if (!e->kind) { if (!ad_eq(e->stock, mem + (e->off - AD_DATA_PAGE), e->len)) return ad_refuse("data", e->off, "guard mismatch"); continue; }
+        if (ad_eq(AD_FROM(e), mem + (e->off - AD_DATA_PAGE), 4)) { ad_do_d[i] = 1; (*n_todo)++; puts_("data site "); ad_putx(e->off); puts_(": as expected\n"); }
+        else if (ad_eq(AD_TO(e), mem + (e->off - AD_DATA_PAGE), 4)) { puts_("data site "); ad_putx(e->off); puts_(": already holds target\n"); }
+        else return ad_refuse("data", e->off, "holds neither set of bytes");
+    }
+    return 1;
+}
+static u32 ad_w32(const u8 *b) { return (u32)b[0] | (u32)b[1] << 8 | (u32)b[2] << 16 | (u32)b[3] << 24; }
+static int ad_is(const volatile u8 *mem, u64 page, int fd, const struct ad_site *e, const u8 *bytes)
+{
+    u8 kv[4];
+    return ad_eq(bytes, mem + (e->off - page), 4) && ad_kview(fd, (u64)AVCAM_PHYS + e->off, kv, 4) && ad_eq(bytes, kv, 4);
+}
+static int ad_write_slice(const char *tag, const struct ad_site *t, u32 st, u32 cnt, u8 *todo, volatile u8 *mem, u64 page, int fd)
+{
+    for (u32 i = 0; i < cnt; i++) {
+        const struct ad_site *e = &t[st + i];
+        if (todo[st + i] != 1) continue;
+        todo[st + i] = 2;
+        *(volatile u32 *)(mem + (e->off - page)) = ad_w32(AD_TO(e));
+        if (!ad_is(mem, page, fd, e, AD_TO(e))) { puts_("!! "); puts_(tag); puts_(" write verify failed "); ad_putx(e->off); puts_("\n"); return 0; }
+        puts_(tag); puts_(" site "); ad_putx(e->off); puts_(": written and read back\n");
+    }
+    return 1;
+}
+static int ad_undo_slice(const char *tag, const struct ad_site *t, u32 st, u32 cnt, const u8 *todo, volatile u8 *mem, u64 page, int fd)
+{
+    int ok = 1;
+    for (u32 i = 0; i < cnt; i++) {
+        const struct ad_site *e = &t[st + i];
+        if (todo[st + i] != 2) continue;
+        *(volatile u32 *)(mem + (e->off - page)) = ad_w32(AD_FROM(e));
+        if (ad_is(mem, page, fd, e, AD_FROM(e))) { puts_("undo "); puts_(tag); puts_(" site "); ad_putx(e->off); puts_(": put back\n"); }
+        else { puts_("!! undo "); puts_(tag); puts_(" site "); ad_putx(e->off); puts_(": NOT put back\n"); ok = 0; }
+    }
+    return ok;
+}
+static void level29(void)
+{
+    puts_("== level " RC_STR(LEVEL) ": " AD_VERB " av-cam.bin multi-page sites of " AD_DESIGN "\n");
+    u64 ctr = ad_ctr();
+    u32 l1ip = (u32)(ctr >> 14) & 3;
+    puts_("CTR_EL0 "); ad_putx(ctr); puts_(l1ip == 3 ? ": PIPT\n" : l1ip == 2 ? ": VIPT\n" : ": unsupported\n");
+    if (l1ip < 2) { puts_("!! unsupported icache; nothing is written\n"); return; }
+    i64 fd = sys_open(TEST_ROOT "/dev/mem", F_RDWR, 0);
+    if (fd < 0) { puts_("!! /dev/mem open failed; nothing is written\n"); return; }
+    i64 res[AD_NPAGES], cmap[AD_NPAGES];
+    for (u32 p = 0; p < AD_NPAGES; p++) { res[p] = -1; cmap[p] = -1; }
+    i64 d = -1;
+    int mapped = 1;
+    for (u32 p = 0; p < AD_NPAGES; p++) {
+        res[p] = sc(NR_mmap, 0, (i64)(AD_ALIGN + AD_PAGE), 0, 0x22, -1, 0);
+        if (res[p] < 0 && res[p] > -4096) { res[p] = -1; mapped = 0; break; }
+        u64 want = (AD_KVA + ad_cpages[p].page) & (AD_ALIGN - 1);
+        u64 va = (u64)res[p] + ((want - (u64)res[p]) & (AD_ALIGN - 1));
+        cmap[p] = ad_map_code((int)fd, va, ad_cpages[p].page);
+        if (cmap[p] == -1 || (u64)cmap[p] != va || (((u64)cmap[p] ^ (AD_KVA + ad_cpages[p].page)) & (AD_ALIGN - 1))) { mapped = 0; break; }
+    }
+    if (mapped) d = sys_mmap_rw((int)fd, AD_PAGE, (u64)AVCAM_PHYS + AD_DATA_PAGE);
+    if (!mapped || d == -1) { puts_("!! mapping failed; nothing is written\n"); goto cleanup; }
+    u32 n_todo = 0;
+    for (u32 p = 0; p < AD_NPAGES; p++) if (!ad_pass1_code(p, (const volatile u8 *)cmap[p], (int)fd, &n_todo)) goto cleanup;
+    if (!ad_pass1_data((const volatile u8 *)d, (int)fd, &n_todo)) goto cleanup;
+    puts_("checks passed: all "); putnum((i64)AD_NPAGES); puts_(" code pages + data guards match target\n");
+    for (u32 p = 0; p < AD_NPAGES; p++) ad_sync_page((const volatile u8 *)cmap[p], p);
+    puts_("cache maintenance probe passed on all "); putnum((i64)AD_NPAGES); puts_(" code pages\n");
+    if (!n_todo) { puts_("NOTHING TO DO: every site already holds the target bytes (" AD_VERB ")\n"); goto cleanup; }
+    if (out_fd < 0 || out_total >= TOTAL_CAP) { puts_("!! output cap reached before write stage; nothing is written\n"); goto cleanup; }
+    int ok = 1;
+#if LEVEL == 29
+    for (u32 p = 0; p < AD_NPAGES && ok; p++) {
+        ok = ad_write_slice("code", ad_code, ad_cpages[p].start, ad_cpages[p].count, ad_do_c, (volatile u8 *)cmap[p], ad_cpages[p].page, (int)fd);
+        ad_sync_page((const volatile u8 *)cmap[p], p);
+    }
+    if (ok) ok = ad_write_slice("data", ad_data, 0, (u32)AD_ND, ad_do_d, (volatile u8 *)d, AD_DATA_PAGE, (int)fd);
+#else
+    ok = ad_write_slice("data", ad_data, 0, (u32)AD_ND, ad_do_d, (volatile u8 *)d, AD_DATA_PAGE, (int)fd);
+    for (u32 p = 0; p < AD_NPAGES && ok; p++) {
+        ok = ad_write_slice("code", ad_code, ad_cpages[p].start, ad_cpages[p].count, ad_do_c, (volatile u8 *)cmap[p], ad_cpages[p].page, (int)fd);
+        ad_sync_page((const volatile u8 *)cmap[p], p);
+    }
+#endif
+    if (ok) { puts_("DONE: every site holds the target bytes (" AD_VERB ")\n"); goto cleanup; }
+    int uok = ad_undo_slice("data", ad_data, 0, (u32)AD_ND, ad_do_d, (volatile u8 *)d, AD_DATA_PAGE, (int)fd);
+    for (u32 p = 0; p < AD_NPAGES; p++) {
+        uok = ad_undo_slice("code", ad_code, ad_cpages[p].start, ad_cpages[p].count, ad_do_c, (volatile u8 *)cmap[p], ad_cpages[p].page, (int)fd) && uok;
+        ad_sync_page((const volatile u8 *)cmap[p], p);
+    }
+    puts_(!uok ? "UNDO INCOMPLETE: cold boot the camera\n" : "NOT DONE: a write failed; every touched site was put back\n");
+cleanup:
+    if (d != -1) sys_munmap((void *)d, AD_PAGE);
+    for (u32 p = 0; p < AD_NPAGES; p++) if (res[p] != -1) sys_munmap((void *)res[p], AD_ALIGN + AD_PAGE);
+    sys_close((int)fd);
+}
+#else
 #if LEVEL == 29
 #define AD_FROM(e) ((e)->stock)
 #define AD_TO(e) ((e)->changed)
@@ -2838,6 +3022,7 @@ static void level29(void)
     sys_munmap((void *)res, AD_ALIGN + AD_PAGE);           /* the code page's mapping goes with the reservation */
     sys_close((int)fd);
 }
+#endif
 #endif
 
 /* ------------------------------------------------------------------ levels 23 to 25: sites in copies of the codec firmware, main processor */
