@@ -8,17 +8,21 @@
   "id_files": {
     "/libmpr.so": "e68436d1c7b5387c96cec4c126e482f52a4da8626b211dc4e9317a988a89674a",
     "/libsencore.so": "c076ce3a410991dc8fd02f672cc722ae07a055cd0c3e5af72e0fed53b032fbb7",
-    "/libJiritsu.so": "f83670ac04d8b8b0836f2cd1c7df349d54ed1d1d8c3a0d1757b29fe634b89115"
+    "/libJiritsu.so": "f83670ac04d8b8b0836f2cd1c7df349d54ed1d1d8c3a0d1757b29fe634b89115",
+    "/viewUnified2.so": "bdf0690fbeef898bba1114c5804e88fdb437b5e31598eac32df05925504f6e1a"
   },
   "id_pages": {},
   "cp_sites": [],
-  "av_sites": 45,
-  "lm_sites": 40,
+  "av_sites": 51,
+  "lm_sites": 72,
   "av_guards": [
     "lm_hdr",
     "lm_comb0",
+    "vu_hdr",
     "av_hdr",
     "av_code0",
+    "av_lcd32_0",
+    "av_lcd32_1",
     "av_outsz0",
     "av_sensor0",
     "av_desc0"
@@ -122,6 +126,17 @@
       "av_guards": 22,
       "lm_sites": 40,
       "lm_guards": 41
+    },
+    "screen_3x2": {
+      "design": "lcd32_zve10_v1",
+      "av_first": "0x0",
+      "av_bytes": "0x164000",
+      "av_sites": 6,
+      "av_guards": 5,
+      "lm_sites": 0,
+      "lm_guards": 1,
+      "vu_sites": 32,
+      "vu_guards": 22
     }
   }
 }

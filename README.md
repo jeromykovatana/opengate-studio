@@ -67,7 +67,7 @@ Sony's 12.1MP full-frame sensor (`IMX510` + `CXD90057` BIONZ XR) physically read
 
 ## Supported Cameras, Firmware Pins & Evidence Matrix
 
-All 328 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducibly with `ziglang 0.13.0` (`clang 18.1.6`), pinned by SHA-256, and verified in Unicorn AArch64 / ARM32 emulation (`0` clean-room violations). **Recommended profile for field use: `Safe Daily 3:2` (`core_open_gate` + `mp4_3x2` + `screen_3x2`).**
+All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducibly with `ziglang 0.13.0` (`clang 18.1.6`), pinned by SHA-256, and verified in Unicorn AArch64 / ARM32 emulation (`0` clean-room violations). **Recommended profile for field use: `Safe Daily 3:2` (`core_open_gate` + `mp4_3x2` + `screen_3x2`).**
 
 <!-- BEGIN GENERATED SUPPORT MATRIX -->
 ### Supported Bodies & Pinned Firmware (`v0.3.3-alpha (9-Body Express & Cinema Release)`)
@@ -82,7 +82,7 @@ All 328 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | **Sony a6700** | `ILCE-6700` | **`2.00`** | `a6700_200` | `32001_06.2025052401` | 19 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜ |
 | **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 25 `.so` | Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` awaiting HW test ⬜ |
 | **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 18 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
-| **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 8 `.so` | Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜ |
+| **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 10 `.so` | Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `screen_3x2` (`S16`/`S17` 3:2 LCD) awaiting HW test; `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜ |
 
 ### Granular Evidence Summary (Generated from [`docs/support_matrix.json`](docs/support_matrix.json))
 
@@ -131,6 +131,7 @@ All 328 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | `a7c_203` | `23.98p` | `core_open_gate` | `recommended` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7c_203` | `23.98p` | `raster_2560` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `zve10_203` | `23.98p` | `core_open_gate` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `zve10_203` | `23.98p` | `screen_3x2` | `recommended` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |
 | `zve10_203` | `23.98p` | `raster_2560` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7iv_602` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7iv_602` | `23.98p / 25p / 29.97p` | `nr_off` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |

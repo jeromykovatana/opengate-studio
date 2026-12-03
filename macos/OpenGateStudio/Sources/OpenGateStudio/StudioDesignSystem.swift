@@ -401,6 +401,9 @@ public struct ModularPackDescriptor: Identifiable {
             case "a7c_203":
                 screenTitle = "3:2 LCD & EVF Live View"
                 screenSubtitle = "Renders 3:2 Movie live view on Rear LCD (640x428) & OLED EVF (1024x682) via av-cam.bin VdfInputCmdSetYuvLayoutOption 0x169134 (LCD slot[1] & EVF slot[13] isCrop=2 + SMP cache sync) plus matching 3x3 grid & Movie AF corner brackets (viewUnified2.so), leaving libObj.so, HDMI, Stills, Magnifier & Playback untouched."
+            case "zve10_203":
+                screenTitle = "3:2 LCD Live View"
+                screenSubtitle = "Renders 3:2 Movie live view on Rear LCD (640x428) via av-cam.bin VdfInputCmdSetYuvLayoutOption 0x163FCC (r7->vt[+0x8dc](r7) LCD slot[1] & EVF slot[13] isCrop=2 + SMP cache sync) plus matching 3x3 grid & Movie AF brackets (viewUnified2.so), leaving HDMI, S&Q, Stills, Magnifier & Playback untouched."
             default:
                 screenTitle = "3:2 LCD Framing & C2 Cycle"
                 screenSubtitle = "Uncropped 3:2 viewfinder framing with live aspect cycle or native de-squeeze."

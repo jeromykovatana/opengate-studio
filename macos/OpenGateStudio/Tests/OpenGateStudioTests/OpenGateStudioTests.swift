@@ -128,6 +128,36 @@ struct OpenGateStudioTests {
             #expect(putbackRaster.ok == true)
             #expect(putbackRaster.stepsRun.map(\.step) == ["L20", "L17", "L6"])
             #expect(putbackRaster.state == "stock")
+
+            if bodyId == "zve10_203" {
+                let (stock3, _) = try await bridge.preflight(
+                    bodyId: bodyId,
+                    mockCamera: true,
+                    mockState: .stock,
+                    sessionDir: sessionDir
+                )
+                #expect(stock3.ready == true)
+
+                let (appliedScreen, _) = try await bridge.apply(
+                    bodyId: bodyId,
+                    packs: ["screen_3x2"],
+                    mockCamera: true,
+                    sessionDir: sessionDir
+                )
+                #expect(appliedScreen.ok == true)
+                #expect(appliedScreen.stepsRun.map(\.step) == ["L5", "S16"])
+                #expect(appliedScreen.activePacks.contains("screen_3x2"))
+
+                let (putbackScreen, _) = try await bridge.putback(
+                    bodyId: bodyId,
+                    packs: ["screen_3x2"],
+                    mockCamera: true,
+                    sessionDir: sessionDir
+                )
+                #expect(putbackScreen.ok == true)
+                #expect(putbackScreen.stepsRun.map(\.step) == ["S17", "L6"])
+                #expect(putbackScreen.state == "stock")
+            }
         }
     }
 
