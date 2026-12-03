@@ -104,7 +104,7 @@ static const char *preflight_verdict(const struct preflight_counts *c)
         c->sc0_stock == 1 && c->sc0_target == 0 &&
         c->scf_stock == 4 && c->scf_target == 0 &&
         c->mp_base_stock == 105 && c->mp_base_target == 0 &&
-        c->mp_hdr_stock == 8 && c->mp_hdr_target == 0)
+        c->mp_hdr_stock == 20 && c->mp_hdr_target == 0)
         return "\nVERDICT READY (stock preflight)\n";
     if (c->cp_og_target == 22 && c->cp_og_stock == 0 &&
         c->sr_stock == 0 && (c->sr_target + c->sr_runtime == 1) &&
@@ -114,9 +114,9 @@ static const char *preflight_verdict(const struct preflight_counts *c)
          (c->sc0_target == 1 && c->sc0_stock == 0 && c->scf_target == 4 && c->scf_stock == 0) ||
          (c->sc0_stock == 1 && c->sc0_target == 0 && c->scf_target == 4 && c->scf_stock == 0)) &&
         c->mp_base_target == 105 && c->mp_base_stock == 0 &&
-        ((c->mp_hdr_target == 0 && c->mp_hdr_stock == 8) ||
-         (c->mp_hdr_target == 2 && c->mp_hdr_stock == 6) ||
-         (c->mp_hdr_target == 8 && c->mp_hdr_stock == 0)))
+        ((c->mp_hdr_target == 0 && c->mp_hdr_stock == 20) ||
+         (c->mp_hdr_target == 14 && c->mp_hdr_stock == 6) ||
+         (c->mp_hdr_target == 20 && c->mp_hdr_stock == 0)))
         return "\nVERDICT READY (open gate applied)\n";
     return "\nVERDICT NOT READY\n";
 }

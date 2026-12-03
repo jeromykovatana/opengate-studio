@@ -33,7 +33,7 @@ Inspection of the four legacy prototype APKs in the sibling repositories (`zve1-
 
 The Android companion MUST enforce every rule in [`docs/SAFETY_AND_CLEANROOM.md`](SAFETY_AND_CLEANROOM.md):
 
-1. **Volatile RAM Only (`persistent_writes: false`):** Every helper loaded onto the camera runs strictly under `/tmp/jiritsu/` and modifies volatile RAM only. Zero writes to `nflasha*`, `boot0`/`boot1`, or `BK4`/`BACKUP.BIN`.
+1. **Volatile RAM Only (`persistent_writes: false`):** Every helper executes from volatile camera RAM. No persistent writes to `nflasha*`, `boot0`/`boot1`, or `BK4`/`BACKUP.BIN`; the only flash write is the transient helper file at `/tmp/jiritsu/libJit.so` on `nflasha6`, deleted and read-back verified.
 2. **Zero Sony Binaries or Forbidden Artifacts:** Only clean-room GPL-3.0-or-later Python/Kotlin code, vendored MIT `transport/third_party/sony-pmca-re` (verified against `PINNED.json`), `src/*/*_expected.json`, and the reproducible `clang version 18.1.6` `.so` helpers and `DeviceInfo.xml` inside `kits/` are packaged.
 3. **Never Bypass Live Preflight:** Mock simulation (`--mock-camera`) is strictly isolated from live USB authorization; mock `READY` must never unlock live `apply`.
 4. **Fail Closed on Ambiguity:** Any missing/corrupt SHA-256, `DeviceInfo.xml` mismatch, USB identity mismatch, result-hash chain break, or failed/skipped closing dump aborts and marks the session unverified.

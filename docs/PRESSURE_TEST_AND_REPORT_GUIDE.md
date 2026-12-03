@@ -4,7 +4,7 @@ This guide is designed to produce **verifiable, pressure-tested reliability evid
 
 > [!CAUTION]
 > **Hard Safety Rules (Read First):**
-> 1. **100% Volatile RAM Only (`persistent_writes: false`):** Every patch lives strictly in volatile camera RAM (`/tmp/jiritsu/`). Zero bytes touch `nflasha*` eMMC flash, `boot0`/`boot1`, or `BK4` settings. **Pulling the battery for >= 10 seconds restores 100% stock state.**
+> 1. **Volatile RAM Only (`persistent_writes: false`):** Every patch lives strictly in volatile camera RAM. No persistent writes to `nflasha*`, `boot0`/`boot1`, or `BK4` settings; the only flash write is the transient helper file at `/tmp/jiritsu/libJit.so` on `nflasha6`, deleted and read-back verified. **Pulling the battery for >= 10 seconds restores 100% stock state.**
 > 2. **Read-Only Gate First:** Never click **Apply** until **Preflight** returns `VERDICT READY (stock preflight)` on your exact firmware (`ZV-E1 2.02`, `a7S III 5.01`, or `FX3 7.02` — **NOT `ILME-FX3A`**).
 > 3. **Safe Frame Rates Only (`23.98p / 25p / 30p`):** Never switch to `50p`, `60p`, or `120p` while Open Gate is applied (`IMX510` 36 MHz readout ceiling causes distortion/crash).
 > 4. **FX3 Playback Freeze Warning:** On stock FX3 `7.02`, pressing Playback on an open-gate clip displays `"Unable to display"`, and retrying freezes the camera until a battery pull. Do **not** press Playback on FX3 unless explicitly running the single-shot `fx3_playback` (`P29`) test.
@@ -15,7 +15,7 @@ This guide is designed to produce **verifiable, pressure-tested reliability evid
 ## 1. Camera Prep Checklist (Before Phase 0)
 
 - **Slot 1 Card:** Formatted V60/V90 SD or CFexpress Type A card (recommended for `300M` and `XAVC S-I`). Leave **zero** hack files on the card.
-- **USB & Power:** `USB Connection = Mass Storage`, `USB Power Supply = Off`, `Smartphone Connection / Cnct. while Power OFF = Off`.
+- **USB, Power & Menu Prep:** `USB Connection = Mass Storage`, `USB Power Supply = Off`, `Smartphone Connection / Cnct. while Power OFF = Off`, `Power Save Start Time = Off`, `Power Save by Monitor = Off`, `Proxy Recording = Off`.
 - **Thermal Setting:** `Auto Power OFF Temp. = High`. On FX3, set `Cooling Fan = Auto` (or `Minimum` / `Off while Rec` — record which you used).
 - **Audio & Stabilization:** Leave **audio ON** (for sync claps). Turn **SteadyShot = Off** for tripod framing & Gyroflow baseline takes (so Gyroflow gets clean `rtmd` telemetry), then test Active SteadyShot separately if desired.
 - **Suggested Test Folder on Mac:** Create one clean folder (e.g., `~/Desktop/og_pressure_test_<body_id>/`) and copy untouched card `Cxxxx.MP4` + `CxxxxM01.XML` pairs, rear-LCD phone photos, and NLE/Gyroflow screenshots into it using the suggested filenames below.

@@ -3,8 +3,8 @@
 ## 1. Hard Safety Guardrails
 
 1. **Volatile RAM Only (`persistent_writes: false`):**
-   Every helper library in `kits/` runs strictly inside `/tmp/jiritsu/` during an active USB service session and modifies **volatile RAM only** (`/proc/self/mem` in `libmpr.so` / `appFw.so` `PT_LOAD[0]`, `/dev/mem` for `av-cam.bin`, or coprocessor RAM for `cpapp-b.bin` / `DmmCfg.bin`).
-   - **Zero flash writes:** Nothing in this repository writes to `nflasha*` eMMC partitions, `boot0`/`boot1`, or `BK4` / `BACKUP.BIN` persistent settings containers.
+   Every helper library in `kits/` is uploaded to `/tmp/jiritsu/` and executes from camera RAM during an active USB service session; it modifies **volatile RAM only** (`/proc/self/mem` in `libmpr.so` / `appFw.so` `PT_LOAD[0]`, `/dev/mem` for `av-cam.bin`, or coprocessor RAM for `cpapp-b.bin` / `DmmCfg.bin`).
+   - **No persistent writes:** No settings, boot area (`boot0`/`boot1`), `BK4`/`BACKUP.BIN` container, or firmware image is written. The one flash write is the transient helper at `/tmp/jiritsu/libJit.so` on `nflasha6`, which is deleted and read-back verified; a failed delete is reported (`left_behind`) and cleared by the next run or by `--remove-only`.
    - **Battery pull restores stock:** Switching off and pulling the battery for >= 10 seconds clears all volatile RAM patches and restores 100% factory firmware state.
 
 2. **5-Gate Safety Protocol (Mandatory Read-Only Preflight):**

@@ -34,7 +34,7 @@ def main() -> None:
         ("H17", 17, "Put back 3:2 pillarboxed HDMI & anamorphic de-squeeze hdmi32_zv_202"),
         ("B19", 19, "Apply 200M/300M high-bitrate Long-GOP overlay og_highbitrate_zv_202 (108 av-cam sites)"),
         ("B20", 20, "Put back 200M/300M high-bitrate Long-GOP overlay og_highbitrate_zv_202"),
-        ("I19", 19, "Apply orthogonal XAVC S-I 3840x2560 (23.98p/25p/29.97p) delta og_xavcsi_addon_zv_202 (30 av-cam + 2 libmpr, incl. +0x56 dual-core split)"),
+        ("I19", 19, "Apply orthogonal XAVC S-I 3840x2560 (23.98p/25p/29.97p) delta og_xavcsi_addon_zv_202 (36 av-cam + 2 libmpr, incl. +0x56 & +0xa7 Level 51->60)"),
         ("I20", 20, "Put back orthogonal XAVC S-I 3840x2560 (23.98p/25p/29.97p) delta og_xavcsi_addon_zv_202"),
         ("Q19", 19, "Fused Safe Daily single-pass apply (L13 + L5/L6 + L16/S16 + V19 + C19)"),
         ("Q20", 20, "Fused Safe Daily single-pass put back (C20 + V20 + S17/L17 + L6 + L14)"),
@@ -141,7 +141,7 @@ def main() -> None:
                 "putback_steps": ["V20"],
                 "fallback_apply_steps": ["L19"],
                 "fallback_putback_steps": ["L20"],
-                "summary": "Patches 23.98p/25p/29.97p encoder tables + 8 libmpr.so sites for native 3:2 MP4/NRT/playback (falls back to L19/L20)",
+                "summary": "Patches 23.98p/25p/29.97p encoder tables + 20 libmpr.so sites for native 3:2 MP4/NRT/playback (falls back to L19/L20)",
             },
             "screen_3x2": {
                 "label": "3:2 Rear LCD Fill & C2 Aspect Cycling",

@@ -1483,7 +1483,7 @@ def emit_fx3a_expected(cp: bytes, av: bytes, lm: bytes, d_og: dict, d_oz: dict, 
         off, old, new = int(p["file_off"], 16), bytes.fromhex(p["old"]), bytes.fromhex(p["new"])
         lm_entries.append((off, old, new))
     lmr = [f"    {{{o:#x}UL, {len(ol)}, {blob(ol)}, {blob(nw)}}}," for o, ol, nw in sorted(lm_entries, key=lambda x: x[0])]
-    assert len(lmr) == 12 and len(avr) == 101
+    assert len(lmr) == 24 and len(avr) == 101
     out.append("static const struct mp_site lm_sites[] = {\n" + "\n".join(lmr) + "\n};")
     out.append("static const struct mp_site av_sites[] = {\n" + "\n".join(avr) + "\n};")
 

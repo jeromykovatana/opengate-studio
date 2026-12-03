@@ -4,7 +4,7 @@
 
 Generates in the current source directory:
   - expected_sites_ogsq_zv_v3.h             (L5/L6: 0x8c0 + 0x820 MULTI_REC NTSC/PAL, 40 cp_sites + 2 stored records)
-  - expected_mp_ogfile2560_hs_s_zv_v3.h     (V19/V20: 23.98p/25p/29.97p 149 av-cam + 12 libmpr incl. mp4_3x2 = 161 sites)
+  - expected_mp_ogfile2560_hs_s_zv_v3.h     (V19/V20: 23.98p/25p/29.97p 149 av-cam + 24 libmpr incl. mp4_3x2 = 173 sites)
   - expected_mp_ogfile2560_hs_s_zv_nometa.h (L19/L20: 23.98p/25p/29.97p fallback 149 av-cam + 4 libmpr = 153 sites)
   - expected_words_hdmi32_zv_202.h          (H16/H17: hdmi32_zv_202 Thumb-2 -> 4-byte ram_word)
   - expected_mp_og_highbitrate_zv_202.h     (B19/B20: og_highbitrate_zv_202)
@@ -222,7 +222,7 @@ def build_v19(av: bytes, lm: bytes, lm_filesz: int, include_mp4: bool = True) ->
             assert key not in seen
             seen.add(key)
             sites_lm.append((off, old, new))
-        assert len(sites_lm) == 12
+        assert len(sites_lm) == 24
     else:
         assert len(sites_lm) == 4
 
@@ -323,7 +323,7 @@ def build_i19(av: bytes, lm: bytes, lm_filesz: int, v19_keys: set[tuple[str, int
         else:
             sites_av.append((off, old, new))
 
-    assert len(sites_av) == 30 and len(sites_lm) == 2
+    assert len(sites_av) == 36 and len(sites_lm) == 2
 
     guards_av: list[tuple[int, bytes]] = []
     guards_lm: list[tuple[int, bytes]] = []
