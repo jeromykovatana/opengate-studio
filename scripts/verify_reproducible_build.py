@@ -166,7 +166,18 @@ def main(argv: list[str] | None = None) -> int:
         "--fw-root",
         type=Path,
         default=None,
-        help="Optional local offline firmware root containing {zve1,a7siii,fx3}/ghidra_targets",
+        help="Optional local offline firmware root containing <model>/ghidra_targets",
+    )
+    ap.add_argument(
+        "--kit",
+        action="append",
+        default=None,
+        help="Restrict verification to specific kit ID(s) (repeatable, e.g. --kit a7c_203 --kit zve10_203)",
+    )
+    ap.add_argument(
+        "--skip-missing-fw",
+        action="store_true",
+        help="In --fw-root mode, skip kits whose <fw-root>/<model>/ghidra_targets directory is missing",
     )
     ap.add_argument(
         "--python",
@@ -176,11 +187,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="Emit JSON report")
     args = ap.parse_args(argv)
 
+    known_kits = {k[0] for k in KITS}
+    if args.kit:
+        unknown = [k for k in args.kit if k not in known_kits]
+        if unknown:
+            ap.error(f"Unknown --kit value(s): {', '.join(unknown)}")
+        wanted = set(args.kit)
+        selected_kits = tuple(item for item in KITS if item[0] in wanted)
+    else:
+        selected_kits = KITS
+
     py_exe = os.path.abspath(args.python) if os.path.sep in args.python or args.python.startswith(".") else args.python
     check_ziglang_available(py_exe)
     expected = collect_expected_helpers(ROOT)
 
-    total_expected = sum(len(v) for v in expected.values())
+    evaluated_kits: list[str] = []
+    skipped_kits: list[str] = []
     mismatches: list[dict[str, object]] = []
     header_diffs: list[dict[str, object]] = []
     kit_reports: dict[str, object] = {}
@@ -189,16 +211,21 @@ def main(argv: list[str] | None = None) -> int:
         tmp = Path(tmp_str)
         work_root = ROOT
         if args.fw_root is not None:
-            fw_root = args.fw_root.resolve()
             work_root = tmp / "studio_work"
             shutil.copytree(ROOT / "src", work_root / "src")
             shutil.copytree(ROOT / "designs", work_root / "designs")
-        else:
-            stub_dir = tmp / "stub"
-            stub_dir.mkdir(parents=True, exist_ok=True)
-            stub_sen = build_stub_sencore(py_exe, stub_dir)
 
-        for kit_id, fw_sub, build_rel, gen_scripts in KITS:
+        stub_sen_cache: Path | None = None
+
+        def get_stub_sen() -> Path:
+            nonlocal stub_sen_cache
+            if stub_sen_cache is None:
+                stub_dir = tmp / "stub"
+                stub_dir.mkdir(parents=True, exist_ok=True)
+                stub_sen_cache = build_stub_sencore(py_exe, stub_dir)
+            return stub_sen_cache
+
+        for kit_id, fw_sub, build_rel, gen_scripts in selected_kits:
             kit_out = tmp / "kits" / kit_id
             kit_out.mkdir(parents=True, exist_ok=True)
 
@@ -209,9 +236,26 @@ def main(argv: list[str] | None = None) -> int:
             env["ZIG_PY"] = py_exe
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             env["STUDIO_DESIGNS_DIR"] = str(work_root / "designs")
+            env["STUDIO_WS_ROOT"] = str(ROOT.parent)
+            if (ROOT.parent / "tools").is_dir():
+                env["STUDIO_TOOLS_DIR"] = str(ROOT.parent / "tools")
 
             if args.fw_root is not None:
                 fw_dir = args.fw_root.resolve() / fw_sub / "ghidra_targets"
+                if not fw_dir.is_dir():
+                    if args.skip_missing_fw:
+                        skipped_kits.append(kit_id)
+                        kit_reports[kit_id] = {
+                            "skipped": True,
+                            "reason": "missing_fw_dir",
+                            "fw_dir": str(fw_dir),
+                            "expected": len(expected[kit_id]),
+                            "matched": 0,
+                            "clang_18_1_6": 0,
+                            "mode": "offline_firmware",
+                        }
+                        continue
+                    raise FileNotFoundError(f"Missing offline firmware directory at {fw_dir}")
                 sen_path = fw_dir / "libsencore.so"
                 env["SKIP_GEN"] = "0"
                 env["SONY_FW_DIR"] = str(fw_dir)
@@ -220,10 +264,12 @@ def main(argv: list[str] | None = None) -> int:
                 elif kit_id in ("zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602"):
                     raise FileNotFoundError(f"Missing offline libsencore.so at {sen_path}")
                 else:
-                    env["SEN_SO_PATH"] = str(stub_sen)
+                    env["SEN_SO_PATH"] = str(get_stub_sen())
             else:
                 env["SKIP_GEN"] = "1"
-                env["SEN_SO_PATH"] = str(stub_sen)
+                env["SEN_SO_PATH"] = str(get_stub_sen())
+
+            evaluated_kits.append(kit_id)
 
             build_script = work_root / build_rel
             proc = subprocess.run(
@@ -288,12 +334,22 @@ def main(argv: list[str] | None = None) -> int:
                 "mode": "offline_firmware" if args.fw_root is not None else "clean_room_stub",
             }
 
-    ok = not mismatches and not header_diffs and sum(r["matched"] for r in kit_reports.values()) == total_expected
+    total_expected = sum(len(expected[kit_id]) for kit_id in evaluated_kits)
+    total_matched = sum(
+        int(kit_reports[kit_id]["matched"]) for kit_id in evaluated_kits
+    )
+    ok = (
+        bool(evaluated_kits)
+        and not mismatches
+        and not header_diffs
+        and total_matched == total_expected
+    )
     payload = {
         "ok": ok,
         "mode": "offline_firmware" if args.fw_root is not None else "clean_room_stub",
         "total_expected": total_expected,
-        "total_matched": sum(r["matched"] for r in kit_reports.values()),
+        "total_matched": total_matched,
+        "skipped_kits": skipped_kits,
         "kits": kit_reports,
         "mismatches": mismatches,
         "header_diffs": header_diffs,
@@ -306,7 +362,10 @@ def main(argv: list[str] | None = None) -> int:
             f"{payload['total_matched']}/{payload['total_expected']} SHA-256 exact matches"
         )
         for kit_id, r in kit_reports.items():
-            print(f"  {kit_id}: {r['matched']}/{r['expected']} matched (clang 18.1.6: {r['clang_18_1_6']})")
+            if r.get("skipped"):
+                print(f"  {kit_id}: SKIPPED ({r['reason']}: {r['fw_dir']})")
+            else:
+                print(f"  {kit_id}: {r['matched']}/{r['expected']} matched (clang 18.1.6: {r['clang_18_1_6']})")
         if header_diffs:
             print(f"Header diffs: {header_diffs}")
         if mismatches:

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -20,8 +21,10 @@ from pathlib import Path
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
 
 STUDIO_SRC = Path(__file__).resolve().parent
-REPO_ROOT = STUDIO_SRC.parent.parent.parent
-sys.path.insert(0, str(REPO_ROOT / "tools"))
+STUDIO_ROOT = STUDIO_SRC.parent.parent
+REPO_ROOT = Path(os.environ.get("STUDIO_WS_ROOT") or str(STUDIO_ROOT.parent))
+TOOLS_DIR = Path(os.environ.get("STUDIO_TOOLS_DIR") or str(REPO_ROOT / "tools"))
+sys.path.insert(0, str(TOOLS_DIR))
 import re_zve1_cineei as re_zv  # noqa: E402
 
 CAVE_VA = re_zv.CAVE_START
@@ -420,13 +423,20 @@ def emit_header(
 
 
 def main() -> int:
-    digest = hashlib.sha256(re_zv.ZV_APPFW_PATH.read_bytes()).hexdigest()
+    appfw_path = (
+        (Path(os.environ["SONY_FW_DIR"]) / "appFw.so")
+        if os.environ.get("SONY_FW_DIR")
+        else re_zv.ZV_APPFW_PATH
+    )
+    digest = hashlib.sha256(appfw_path.read_bytes()).hexdigest()
     assert digest == re_zv.ZV_SHA256
-    zv = re_zv.AppElf(str(re_zv.ZV_APPFW_PATH))
+    zv = re_zv.AppElf(str(appfw_path))
 
     cave_meta = re_zv.check_rela_cave(zv)
     ui_patches = re_zv.collect_ui_col13_patches(zv)
     pred_patches, _ = re_zv.collect_haita_pred_patches(zv)
+    hardened_pids = {0x569, 0x620, 0x621, 0x622, 0x623, 0x624}
+    pred_patches = [p for p in pred_patches if int(p["pid"], 16) in hardened_pids]
     bk4_hooks = re_zv.verify_bk4_sites(zv)
     layer3 = re_zv.verify_layer3_sites(zv)
 
@@ -500,10 +510,16 @@ def main() -> int:
     }
 
     json_text = json.dumps(design, indent=2) + "\n"
-    for p in [
-        REPO_ROOT / "docs" / "designs" / "cineei_zv_202.json",
-        REPO_ROOT / "sony-opengate-studio" / "designs" / "cineei_zv_202.json",
-    ]:
+    design_dir = os.environ.get("STUDIO_DESIGNS_DIR")
+    out_paths = (
+        [Path(design_dir) / "cineei_zv_202.json"]
+        if design_dir
+        else [
+            REPO_ROOT / "docs" / "designs" / "cineei_zv_202.json",
+            STUDIO_ROOT / "designs" / "cineei_zv_202.json",
+        ]
+    )
+    for p in out_paths:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json_text)
 

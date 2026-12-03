@@ -8,11 +8,17 @@ import os
 import struct
 from typing import Dict, List, Tuple
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-ZV_APPFW = os.path.join(ROOT, "firmwares/zve1/ghidra_targets/appFw.so")
+STUDIO_SRC = os.path.dirname(os.path.abspath(__file__))
+STUDIO_ROOT = os.path.dirname(os.path.dirname(STUDIO_SRC))
+ROOT = os.environ.get("STUDIO_WS_ROOT") or os.path.dirname(STUDIO_ROOT)
+ZV_APPFW = (
+    os.path.join(os.environ["SONY_FW_DIR"], "appFw.so")
+    if os.environ.get("SONY_FW_DIR")
+    else os.path.join(ROOT, "firmwares/zve1/ghidra_targets/appFw.so")
+)
 OUT_JSON_DOCS = os.path.join(ROOT, "docs/designs/shutter_angle_zv_202.json")
-OUT_JSON_STUDIO = os.path.join(ROOT, "sony-opengate-studio/designs/shutter_angle_zv_202.json")
-OUT_HEADER = os.path.join(ROOT, "sony-opengate-studio/src/zve1_202/expected_ap_shutter_zv_v1.h")
+OUT_JSON_STUDIO = os.path.join(STUDIO_ROOT, "designs/shutter_angle_zv_202.json")
+OUT_HEADER = os.path.join(STUDIO_SRC, "expected_ap_shutter_zv_v1.h")
 
 ZV_SHA256 = "88146fa5f5844b45de9f20ab5f1750aa6e821e10658af37f88ce7d4d76a833f8"
 ZV_SIZE = 99_762_272
@@ -1396,7 +1402,13 @@ def main() -> int:
         "patches": patches,
     }
 
-    for out_p in (OUT_JSON_DOCS, OUT_JSON_STUDIO):
+    design_dir = os.environ.get("STUDIO_DESIGNS_DIR")
+    out_paths = (
+        (os.path.join(design_dir, "shutter_angle_zv_202.json"),)
+        if design_dir
+        else (OUT_JSON_DOCS, OUT_JSON_STUDIO)
+    )
+    for out_p in out_paths:
         os.makedirs(os.path.dirname(out_p), exist_ok=True)
         with open(out_p, "w") as f:
             json.dump(design, f, indent=2)
