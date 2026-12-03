@@ -1163,7 +1163,6 @@ struct OpenGateStudioTests {
         #expect(fx3.bodyId == "fx3_702")
         #expect(fx3.isFx3aBlocked == false)
         #expect(UsbRegistryMonitor.mapSonyUsbProduct("FX3").bodyId == "fx3_702")
-        #expect(UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX30").bodyId == nil)
         let fx30 = UsbRegistryMonitor.mapSonyUsbProduct("ILME-FX30")
         #expect(fx30.bodyId == "fx30_601")
         #expect(fx30.isFx3aBlocked == false)

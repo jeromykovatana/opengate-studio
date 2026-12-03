@@ -720,6 +720,54 @@ class TestFx30601(unittest.TestCase):
         self.assertEqual(mu_h.reg_read(c32.UC_ARM_REG_SP), sp_h)
         self.assertEqual(struct.unpack("<HHHH", bytes(mu_h.mem_read(out_r, 8))), (150, 0, 1620, 1080))
 
+        # 1b. H16 hdmi_desqueeze_ratio (0x1e33a8) Thumb-2 epilogue & strict PC == stop / balanced SP
+        def call_hdsq(img: bytes, dsq: int, asp1: int, asp2: int, w: int, h: int, stride: int = 0) -> tuple[int, int, int, int]:
+            mu_d = _new_cp_thumb_uc(img)
+            mu_d.mem_map(0x20000000, 0x100000)
+            stub_d, vt_d, obj_d, dsq_val, stop_d = 0x20004000, 0x20005000, 0x20005800, 0x20005C00, 0x20090000
+            mu_d.mem_write(stop_d, b"\x00\xbf\x00\xbf")
+            mu_d.mem_write(dsq_val, bytes([dsq, 0, 0, 0]))
+            mu_d.mem_write(obj_d, struct.pack("<I", vt_d))
+            for vt_off, stub_off in ((0x758, 0x00), (0x468, 0x10), (0x428, 0x20), (0x698, 0x30)):
+                mu_d.mem_write(vt_d + vt_off, struct.pack("<I", (stub_d + stub_off) | 1))
+                mu_d.mem_write(stub_d + stub_off, b"\x70\x47")
+
+            def hook_d(uc_i, addr, _sz, _ud):
+                if addr == stub_d + 0x00:
+                    uc_i.reg_write(c32.UC_ARM_REG_R0, dsq_val)
+                elif addr == stub_d + 0x10:
+                    uc_i.reg_write(c32.UC_ARM_REG_R0, asp1)
+                elif addr == stub_d + 0x20:
+                    uc_i.reg_write(c32.UC_ARM_REG_R0, asp2)
+                elif addr == stub_d + 0x30:
+                    uc_i.reg_write(c32.UC_ARM_REG_R0, stride)
+
+            mu_d.hook_add(uc.UC_HOOK_CODE, hook_d, begin=stub_d, end=stub_d + 0x40)
+            sp_d, out_d = 0x20080000, 0x20081000
+            mu_d.mem_write(out_d, struct.pack("<4H", 0, 0, w, h))
+            mu_d.mem_write(sp_d, struct.pack("<I", obj_d))
+            mu_d.reg_write(c32.UC_ARM_REG_SP, sp_d)
+            mu_d.reg_write(c32.UC_ARM_REG_R0, 0)
+            mu_d.reg_write(c32.UC_ARM_REG_R1, 0)
+            mu_d.reg_write(c32.UC_ARM_REG_R2, (h << 16) | w)
+            mu_d.reg_write(c32.UC_ARM_REG_R3, out_d)
+            mu_d.reg_write(c32.UC_ARM_REG_LR, stop_d | 1)
+            mu_d.emu_start(0x1E33A8 | 1, stop_d, count=500)
+            self.assertEqual(mu_d.reg_read(c32.UC_ARM_REG_PC), stop_d, f"hdmi_desqueeze_ratio hung for dsq={dsq}")
+            self.assertEqual(mu_d.reg_read(c32.UC_ARM_REG_SP), sp_d, f"hdmi_desqueeze_ratio SP unbalanced for dsq={dsq}")
+            return struct.unpack("<4H", bytes(mu_d.mem_read(out_d, 8)))
+
+        for dsq, exp_st, exp_nw in ((1, 832, 984), (2, 720, 852), (3, 656, 776), (4, 720, 640)):
+            self.assertEqual(call_hdsq(cp_stock, dsq, 10, 2, 1920, 1080)[3], exp_st)
+            r_nw = call_hdsq(bytes(cp_hd), dsq, 10, 2, 1920, 1080)
+            self.assertEqual(r_nw[3], exp_nw)
+            self.assertEqual(r_nw[1], (1080 - exp_nw) >> 1)
+        for dsq, exp_nw in ((1, 1968), (2, 1708), (3, 1552), (4, 1280)):
+            self.assertEqual(call_hdsq(bytes(cp_hd), dsq, 10, 2, 3840, 2160)[3], exp_nw)
+        self.assertEqual(call_hdsq(bytes(cp_hd), 2, 10, 2, 1920, 1080, stride=8)[3], 856)
+        self.assertEqual(call_hdsq(bytes(cp_hd), 0, 10, 2, 1920, 1080), (0, 0, 1920, 1080))
+        self.assertEqual(call_hdsq(bytes(cp_hd), 2, 10, 5, 1920, 1080), call_hdsq(cp_stock, 2, 10, 5, 1920, 1080))
+
         # 2. G16 fhd60_oversample Thumb-2 RecGetMode (0x46bd9c) & LiveGetMode (0xa7c2b8)
         d_os = json.loads((self.DESIGNS_DIR / "fhd60_oversample_fx30_601.json").read_text(encoding="utf8"))
         cp_os = bytearray(cp_stock)
