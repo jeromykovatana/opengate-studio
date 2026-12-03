@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v9 in OpenGate Studio."""
+"""Generate C headers and expected JSON for Sony a7C Mark I (ILCE-7C v2.03) Kit v10 in OpenGate Studio."""
 from __future__ import annotations
 
 import hashlib
@@ -443,8 +443,8 @@ def build_mp4_3x2_a7c(lm: bytes):
     return lm_sites, lm_guards
 
 
-def build_lcd32_a7c_v6(av: bytes, lo: bytes, vu: bytes):
-    """Build lcd32_a7c_v6 (S16/S17): av-cam.bin 0x169134 VdfInputCmdSetYuvLayoutOption LCD+EVF slot hook + CmnViewAfDraw/Grid/AF (viewUnified2.so)."""
+def build_lcd32_a7c_v7(av: bytes, lo: bytes, vu: bytes):
+    """Build lcd32_a7c_v7 (S16/S17): av-cam.bin 0x169134 VdfInputCmdSetYuvLayoutOption LCD+EVF slot hook + CmnViewAfDraw/Grid/ACT_IconAfWindow_C Movie AF brackets (viewUnified2.so)."""
     av_spec_sites = [
         (0x154184, "30b589b004462bf085ff0022144994f9", "10b598474ef6f831c6f2264140f20110"),
         (0x154194, "00300092019201329bb2054602a8ddf1", "c0f2001040f28023c0f2e0130a688242"),
@@ -480,6 +480,10 @@ def build_lcd32_a7c_v6(av: bytes, lo: bytes, vu: bytes):
         (0x9ADCA0, "0000000000807640", "0000000000c07a40"),
         (0x9E1428, "000000003c0000008002000068010000", "000000001a00000080020000ac010000"),
         (0x9E288C, "000000003c0000008002000068010000", "000000001a00000080020000ac010000"),
+        (0x9E318C, "440000003f000000f801000062010000", "440000001d000000f8010000a6010000"),
+        (0x9E321C, "440000003f000000f801000062010000", "440000001d000000f8010000a6010000"),
+        (0x9E333C, "440000003f000000f801000062010000", "440000001d000000f8010000a6010000"),
+        (0x9E33CC, "440000003f000000f801000062010000", "440000001d000000f8010000a6010000"),
         (0x9E7608, "0000000000004e40", "0000000000003a40"),
         (0x9E7618, "0000000000807640", "0000000000c07a40"),
         (0x9E7728, "0000000000004e40", "0000000000003a40"),
@@ -503,6 +507,10 @@ def build_lcd32_a7c_v6(av: bytes, lo: bytes, vu: bytes):
         (0x9ADC80, "0000000000007e400000000000000000"),
         (0x9E13F8, "000000001a00000080020000ac010000"),
         (0x9E285C, "000000001a00000080020000ac010000"),
+        (0x9E317C, "440000003f000000f801000062010000"),
+        (0x9E320C, "4400000025000000f801000062010000"),
+        (0x9E332C, "440000003f000000f801000062010000"),
+        (0x9E33BC, "440000003f000000f801000062010000"),
         (0x9E75E0, "00000000008041400000000000003a40"),
         (0x9E7700, "00000000008041400000000000000000"),
         (0x9E7940, "00000000000000000000000000000000"),
@@ -656,7 +664,7 @@ def main() -> None:
     oz_sites, oz_guards = build_outsz_a7c(av)
     fl_av_sites, fl_av_guards, fl_lm_sites, fl_lm_guards = build_ogfile_a7c(av, lm)
     v19_lm_sites, v19_lm_guards = build_mp4_3x2_a7c(lm)
-    lcd_av_sites, lcd_av_guards, lo_sites, lo_guards, vu_sites, vu_guards = build_lcd32_a7c_v6(av, lo, vu)
+    lcd_av_sites, lcd_av_guards, lo_sites, lo_guards, vu_sites, vu_guards = build_lcd32_a7c_v7(av, lo, vu)
 
     meta_dg = emit_mp_header(
         HERE / "expected_mp_dfediag_a7c_v1.h",
@@ -710,8 +718,8 @@ def main() -> None:
         len(av), len(lm),
     )
     meta_lcd = emit_mp_header(
-        HERE / "expected_mp_lcd32_a7c_v6.h",
-        "lcd32_a7c_v6", av_sha, lm_sha,
+        HERE / "expected_mp_lcd32_a7c_v7.h",
+        "lcd32_a7c_v7", av_sha, lm_sha,
         lcd_av_sites + [(a, 0, 0, g, b"") for a, g in lcd_av_guards],
         [(0, 0, 0, lm[:16], b"")],
         len(av), len(lm),
@@ -936,7 +944,7 @@ def main() -> None:
     }
     (HERE / "a7c_expected.json").write_text(json.dumps(exp_json, indent=2) + "\n", encoding="utf8", newline="\n")
     print(
-        f"a7C Kit v9 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={total_lm_sites} "
+        f"a7C Kit v10 generated: av_sites_per_tv={ntsc_or_pal_site_count}, lm_sites={total_lm_sites} "
         f"(libmpr={len(all_lm_sites)}, libObj={len(all_lo_sites)}, viewUnified2={len(all_vu_sites)}), "
         f"ogdfe={meta_og['av_sites']}, mp4_3x2={meta_v19['lm_sites']}, lcd32_av={meta_lcd['av_sites']}, "
         f"lcd32_lo={meta_lcd['lo_sites']}, lcd32_vu={meta_lcd['vu_sites']}, dfediag={meta_dg['av_sites']}, nrmov={meta_nr['av_sites']}, scine_bulk={meta_sc['av_bulks']}"

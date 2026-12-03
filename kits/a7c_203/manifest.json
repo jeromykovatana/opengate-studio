@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a7c_check.so",
-      "sha256": "e1c499544fceddb5f2a64214ed1f23dd27f773d0e9053422b69684272b3583e3",
-      "size": 63192,
+      "sha256": "74ac555ae90ce1fdf6bbdf28c90cc7491eb0438bf6f68af66776d1d14827a04a",
+      "size": 63432,
       "level": 101,
       "summary": "Coherent read-only preflight check (a7cread_v2: DFE/sensor + MP4 3:2 + LCD/EVF 3:2 + NR + S-Cinetone + 2560)"
     },
     "dump": {
       "file": "libJit_a7c_dump.so",
-      "sha256": "64de446fa779291e2e6f713fdf85c32c25a108d0ec70a5a3fc57663e31dc1768",
-      "size": 45152,
+      "sha256": "1ed27015d1f3841950ba593dafa329a8a94ed91e1d7a3a6fc83f1e92e42dc48c",
+      "size": 45392,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + DDR/camlog/VDF pages (a7cread_v2)"
     }
@@ -145,17 +145,17 @@
     },
     "S16": {
       "file": "libJit_a7c_S16.so",
-      "sha256": "900f2641b15327e9cc2079c21bb54d00263b3bc46bb620d5ec2c568d90d527b5",
-      "size": 25640,
+      "sha256": "b5c510a33b70fbea34a5ab02f3d6dbc5f4e30935db0391abd5cb8bc023894c8c",
+      "size": 25960,
       "level": 316,
-      "summary": "Apply 3:2 Movie live view (av-cam.bin 0x169134 LCD slot[1] + EVF slot[13] isCrop=2 hook + SMP cache sync) + CmnViewAfDraw/Grid/AF (lcd32_a7c_v6: 6 av + 28 vu sites)"
+      "summary": "Apply 3:2 Movie live view (av-cam.bin 0x169134 LCD slot[1] + EVF slot[13] isCrop=2 hook + SMP cache sync) + CmnViewAfDraw/Grid/Movie AF brackets (lcd32_a7c_v7: 6 av + 32 vu sites)"
     },
     "S17": {
       "file": "libJit_a7c_S17.so",
-      "sha256": "4a72f4127e37e977357629324070173c85bb1f31f6cd6a96f8c85d81528083a6",
-      "size": 25660,
+      "sha256": "b26cd94393d27b51c3d6d080cf5b2f735a4397a4f30445e7e7e194c2a583dcd9",
+      "size": 25980,
       "level": 317,
-      "summary": "Put back 16:9 Movie live view (av-cam.bin 0x169134 LCD/EVF hook + SMP cache sync) & grid/AF boxes (lcd32_a7c_v6)"
+      "summary": "Put back 16:9 Movie live view (av-cam.bin 0x169134 LCD/EVF hook + SMP cache sync) & grid/AF brackets (lcd32_a7c_v7)"
     },
     "S1": {
       "file": "libJit_a7c_S1.so",

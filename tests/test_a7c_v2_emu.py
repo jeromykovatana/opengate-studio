@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v9."""
+"""Offline ELF32/Capstone gate, strict No-VFP Cortex-A5 Unicorn emulation, and Jiritsu MOUNT tests for a7c_203 Kit v10."""
 from __future__ import annotations
 
 import contextlib
@@ -754,7 +754,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v6: 6 av-cam.bin sites + 28 viewUnified2.so writes, 0 libObj.so / libmpr.so writes, SMP cache sync)
+        # Individual S16/S17 (screen_3x2 / lcd32_a7c_v7: 6 av-cam.bin sites + 32 viewUnified2.so writes, 0 libObj.so / libmpr.so writes, SMP cache sync)
         cf_s16: list[tuple[int, int]] = []
         out_s16 = self._run_helper_strict_no_vfp(
             "libJit_a7c_S16.so", avcam, libmpr, libobj=libobj, viewunified=viewunified, cacheflush_calls=cf_s16
@@ -763,8 +763,8 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertIn("cache sync: done", out_s16)
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
-        # Verify __ARM_NR_cacheflush (0x0f0002): 28 per-site vu flushes + 4 CPUs * (2 av pages + 1 vu span) = 40
-        self.assertEqual(len(cf_s16), 40, f"Expected 40 cacheflush syscalls on S16, got {len(cf_s16)}")
+        # Verify __ARM_NR_cacheflush (0x0f0002): 32 per-site vu flushes + 4 CPUs * (2 av pages + 1 vu span) = 44
+        self.assertEqual(len(cf_s16), 44, f"Expected 44 cacheflush syscalls on S16, got {len(cf_s16)}")
         self.assertIn((VU_BASE + 0x76B5F2, VU_BASE + 0x76B600), cf_s16)
         av_pg_spans = {lo for lo, hi in cf_s16 if hi - lo == 0x1000}
         self.assertEqual(len(av_pg_spans), 2, f"Expected 2 unique av 4 KiB page flushes, got {av_pg_spans}")
@@ -776,6 +776,19 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(viewunified[0x98CA18:0x98CA20], bytes.fromhex("0000000000003a40"))
         self.assertEqual(viewunified[0x9AD810:0x9AD818], bytes.fromhex("0000000000003a40"))
         self.assertEqual(viewunified[0x9E1428:0x9E1438], bytes.fromhex("000000001a00000080020000ac010000"))
+        self.assertEqual(viewunified[0x9E288C:0x9E289C], bytes.fromhex("000000001a00000080020000ac010000"))
+        # Movie-only idx=6 ACT_IconAfWindow_C corner brackets (68, 63, 504, 354) -> (68, 29, 504, 422); idx=5 Stills rows untouched
+        af_bracket_sites = (0x9E318C, 0x9E321C, 0x9E333C, 0x9E33CC)
+        af_bracket_guards = (
+            (0x9E317C, "440000003f000000f801000062010000"),
+            (0x9E320C, "4400000025000000f801000062010000"),
+            (0x9E332C, "440000003f000000f801000062010000"),
+            (0x9E33BC, "440000003f000000f801000062010000"),
+        )
+        for off in af_bracket_sites:
+            self.assertEqual(viewunified[off : off + 16], bytes.fromhex("440000001d000000f8010000a6010000"))
+        for off, g_hx in af_bracket_guards:
+            self.assertEqual(viewunified[off : off + 16], bytes.fromhex(g_hx))
         self.assertEqual(viewunified[0x9EE878:0x9EE888], bytes.fromhex("000000001a00000080020000ac010000"))
         # 0x9EE8E8 is Stills 16:9 (g=1, r=4) and must remain stock on S16 apply
         self.assertEqual(viewunified[0x9EE8E8:0x9EE8F8], bytes.fromhex("000000003c0000008002000068010000"))
@@ -785,7 +798,9 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("DONE: every site holds the target bytes", out_s17)
         self.assertIn("cache sync: done", out_s17)
-        self.assertEqual(len(cf_s17), 40)
+        self.assertEqual(len(cf_s17), 44)
+        for off in af_bracket_sites:
+            self.assertEqual(viewunified[off : off + 16], bytes.fromhex("440000003f000000f801000062010000"))
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
         self.assertEqual(bytes(libobj), self.stock_libobj)
@@ -840,12 +855,14 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(viewunified), self.stock_viewunified)
 
-        # Kit v9 default apply/putback round-trip: stock check -> L5 + V19 + S16 -> check -> S17 -> check -> V20 + L6
+        # Kit v10 default apply/putback round-trip: stock check -> L5 + V19 + S16 -> check -> S17 -> check -> V20 + L6
         chk_init = self._run_helper_strict_no_vfp("libJit_a7c_check.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
         self.assertIn("VERDICT READY (stock preflight)", chk_init, chk_init[-600:])
         parsed_init = ssr.parse_readonly_result("a7c_203", "check", chk_init.encode("utf8"))
         self.assertEqual((parsed_init["s3"]["avcam_stock"], parsed_init["s3"]["avcam_target"], parsed_init["s3"]["avcam_other"]), (236, 0, 0))
-        self.assertEqual(len(parsed_init["s3"]["libmpr_sites"]), 118)
+        self.assertEqual(len(parsed_init["s3"]["libmpr_sites"]), 122)
+        for af_off in ("9e318c", "9e321c", "9e333c", "9e33cc"):
+            self.assertTrue(any(af_off in ln and ln.endswith("  STOCK") for ln in parsed_init["s3"]["libmpr_sites"] if ln.startswith("lm vu_")), f"Missing stock AF bracket {af_off} in check")
 
         for step_so in ("libJit_a7c_L5.so", "libJit_a7c_V19.so", "libJit_a7c_S16.so"):
             out = self._run_helper_strict_no_vfp(step_so, avcam, libmpr, libobj=libobj, viewunified=viewunified)
@@ -857,8 +874,12 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertTrue(parsed_k8["s3"]["ready"], parsed_k8["s3"])
         self.assertEqual(parsed_k8["s3"]["state"], "applied")
         self.assertEqual((parsed_k8["s3"]["avcam_stock"], parsed_k8["s3"]["avcam_target"], parsed_k8["s3"]["avcam_other"]), (33, 203, 0))
-        self.assertEqual(len(parsed_k8["s3"]["libmpr_sites"]), 118)
-        self.assertTrue(all(ln.endswith("  TARGET") for ln in parsed_k8["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
+        self.assertEqual(len(parsed_k8["s3"]["libmpr_sites"]), 122)
+        vu_lines_k8 = [ln for ln in parsed_k8["s3"]["libmpr_sites"] if ln.startswith("lm vu_")]
+        self.assertEqual(len(vu_lines_k8), 32)
+        self.assertTrue(all(ln.endswith("  TARGET") for ln in vu_lines_k8))
+        for af_off in ("9e318c", "9e321c", "9e333c", "9e33cc"):
+            self.assertTrue(any(af_off in ln and ln.endswith("  TARGET") for ln in vu_lines_k8), f"Missing target AF bracket {af_off} in check")
 
         out_s17_k8 = self._run_helper_strict_no_vfp("libJit_a7c_S17.so", avcam, libmpr, libobj=libobj, viewunified=viewunified)
         self.assertIn("DONE: every site holds the target bytes", out_s17_k8, out_s17_k8)
@@ -867,7 +888,11 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         parsed_k8_post_s17 = ssr.parse_readonly_result("a7c_203", "check", chk_k8_post_s17.encode("utf8"))
         self.assertTrue(parsed_k8_post_s17["s3"]["ready"], parsed_k8_post_s17["s3"])
         self.assertEqual((parsed_k8_post_s17["s3"]["avcam_stock"], parsed_k8_post_s17["s3"]["avcam_target"], parsed_k8_post_s17["s3"]["avcam_other"]), (39, 197, 0))
-        self.assertTrue(all(ln.endswith("  STOCK") for ln in parsed_k8_post_s17["s3"]["libmpr_sites"] if ln.startswith("lm vu_")))
+        vu_lines_post_s17 = [ln for ln in parsed_k8_post_s17["s3"]["libmpr_sites"] if ln.startswith("lm vu_")]
+        self.assertEqual(len(vu_lines_post_s17), 32)
+        self.assertTrue(all(ln.endswith("  STOCK") for ln in vu_lines_post_s17))
+        for af_off in ("9e318c", "9e321c", "9e333c", "9e33cc"):
+            self.assertTrue(any(af_off in ln and ln.endswith("  STOCK") for ln in vu_lines_post_s17), f"Missing stock AF bracket {af_off} in check post S17")
         self.assertEqual(bytes(libobj), self.stock_libobj)
         self.assertEqual(bytes(viewunified), self.stock_viewunified)
 
@@ -877,7 +902,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # Simultaneous recommended Kit v9 full stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
+        # Simultaneous recommended Kit v10 full stack: L5 + V19 + S16 + M1 + C1 + S1 -> check -> S2 + C2 + M2 + S17 + V20 + L6 -> check
         for idx, step_so in enumerate(
             (
                 "libJit_a7c_L5.so",
@@ -978,7 +1003,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         self.assertEqual(bytes(avcam), stock_avcam)
         self.assertEqual(bytes(libmpr), self.stock_libmpr)
 
-        # 2a. Fail pread64 verification on the 3rd av-cam.bin site write of S16 (lcd32_a7c_v6)
+        # 2a. Fail pread64 verification on the 3rd av-cam.bin site write of S16 (lcd32_a7c_v7)
         avcam_lo, stock_avcam_lo, libmpr_lo = self._new_state("ntsc")
         libobj_lo = bytearray(self.stock_libobj)
         viewunified_lo = bytearray(self.stock_viewunified)
@@ -992,7 +1017,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("write not seen in both views", out_s16_lo_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_lo_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v6", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v7", out_s16_lo_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_lo), stock_avcam_lo)
         self.assertEqual(bytes(libmpr_lo), self.stock_libmpr)
         self.assertEqual(bytes(libobj_lo), self.stock_libobj)
@@ -1012,7 +1037,7 @@ class TestA7cV2NoVfpUnicornEmu(unittest.TestCase):
         )
         self.assertIn("/proc/self/mem write failed", out_s16_vu_fail)
         self.assertIn("NOT DONE: a step failed; every site touched was put back", out_s16_vu_fail)
-        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v6", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
+        self.assertFalse(ssr.parse_write_result("S16", "lcd32_a7c_v7", out_s16_vu_fail.encode("utf8"))["s3"]["ok"])
         self.assertEqual(bytes(avcam_vu), stock_avcam_vu)
         self.assertEqual(bytes(libmpr_vu), self.stock_libmpr)
         self.assertEqual(bytes(libobj_vu), self.stock_libobj)
