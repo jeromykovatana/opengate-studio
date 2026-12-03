@@ -27,9 +27,9 @@
     "all_libmpr_patches_and_guards_in_pt_load0": true
   },
   "summary": {
-    "total_patches": 40,
-    "libmpr_patches": 8,
-    "av_cam_patches": 32,
+    "total_patches": 58,
+    "libmpr_patches": 20,
+    "av_cam_patches": 38,
     "intra_profile_keys": [
       105204,
       105205,
@@ -99,32 +99,158 @@
       "new_asm": "b.hs #0x2079d0"
     },
     {
-      "id": "L3-nrt-vline",
       "binary": "libmpr.so",
-      "kind": "L3-nrt-vline",
-      "file_off": "0x238108",
-      "va": "0x238108",
-      "length": 4,
-      "old": "80be4079",
-      "new": "00408152",
-      "code": true,
-      "note": "NrtMetaWrapper::Init <VideoLayout numOfVerticalLine>: override [x20,#0x5e] load with 2560 after SetVideoFrame succeeds",
-      "old_asm": "ldrh w0, [x20, #0x5e]",
-      "new_asm": "mov w0, #0xa00"
+      "kind": "L3-nrt-guarded-01",
+      "file_off": "0x2380f0",
+      "va": "0x2380f0",
+      "old": "a0ff08a9",
+      "new": "bf0308a9",
+      "old_asm": "stp x0, xzr, [x29, #0x88]",
+      "new_asm": "stp xzr, x0, [x29, #0x80]",
+      "note": "Zeroes b_pixelAspectValid ([x29,#0x80]) and stores empty std::string._M_p ([x29,#0x88]=x29+0x98)"
     },
     {
-      "id": "L3-nrt-noasp",
       "binary": "libmpr.so",
-      "kind": "L3-nrt-noasp",
+      "kind": "L3-nrt-guarded-02",
+      "file_off": "0x2380f4",
+      "va": "0x2380f4",
+      "old": "e20315aa",
+      "new": "bf7f09a9",
+      "old_asm": "mov x2, x21",
+      "new_asm": "stp xzr, xzr, [x29, #0x90]",
+      "note": "Zeroes std::string._M_string_length ([x29,#0x90]) and SSO buffer NUL ([x29,#0x98])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-03",
+      "file_off": "0x2380f8",
+      "va": "0x2380f8",
+      "old": "80ba4079",
+      "new": "84ba4079",
+      "old_asm": "ldrh w0, [x20, #0x5c]",
+      "new_asm": "ldrh w4, [x20, #0x5c]",
+      "note": "Loads pixel width into caller-saved w4 (mov w1, #-1 at -0x0c stays untouched)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-04",
+      "file_off": "0x238100",
+      "va": "0x238100",
+      "old": "bf630239",
+      "new": "e20315aa",
+      "old_asm": "strb wzr, [x29, #0x98]",
+      "new_asm": "mov x2, x21",
+      "note": "Sets arg2 (x2 = &VideoLayout = x29+0x70)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-05",
+      "file_off": "0x238104",
+      "va": "0x238104",
+      "old": "a07300b9",
+      "new": "80be4079",
+      "old_asm": "str w0, [x29, #0x70]",
+      "new_asm": "ldrh w0, [x20, #0x5e]",
+      "note": "Loads stock height (2160/1080/720/4320) after SetVideoFrame has already succeeded"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-06",
+      "file_off": "0x238108",
+      "va": "0x238108",
+      "old": "80be4079",
+      "new": "874a40b9",
+      "old_asm": "ldrh w0, [x20, #0x5e]",
+      "new_asm": "ldr w7, [x20, #0x48]",
+      "note": "Loads aspectRatio enum into caller-saved w7 (1=\"16:9\", 2=\"256:135\")"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-07",
+      "file_off": "0x23810c",
+      "va": "0x23810c",
+      "old": "bf030239",
+      "new": "1fc02171",
+      "old_asm": "strb wzr, [x29, #0x80]",
+      "new_asm": "cmp w0, #0x870",
+      "note": "Tests height == 2160 (0x870)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-08",
+      "file_off": "0x238110",
+      "va": "0x238110",
+      "old": "a07700b9",
+      "new": "e008417a",
+      "old_asm": "str w0, [x29, #0x74]",
+      "new_asm": "ccmp w7, #1, #0, eq",
+      "note": "Z=1 iff (height == 2160 && aspectRatio == 1); Z=0 for 1080p, 720p, DCI 4K (aspectRatio=2), 8K"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-09",
       "file_off": "0x238114",
       "va": "0x238114",
-      "length": 4,
       "old": "20008052",
-      "new": "00008052",
-      "code": true,
-      "note": "mov w0, #1 -> mov w0, #0 (suppress 16:9 NRT aspect tag gate)",
+      "new": "e5079f1a",
       "old_asm": "mov w0, #1",
-      "new_asm": "mov w0, #0"
+      "new_asm": "cset w5, ne",
+      "note": "b_aspectValid = 0 iff (height == 2160 && aspectRatio == 1), else 1 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-10",
+      "file_off": "0x238118",
+      "va": "0x238118",
+      "old": "bfa30239",
+      "new": "06408152",
+      "old_asm": "strb wzr, [x29, #0xa8]",
+      "new_asm": "mov w6, #0xa00",
+      "note": "Loads 2560 constant into caller-saved w6 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-11",
+      "file_off": "0x23811c",
+      "va": "0x23811c",
+      "old": "a0e30139",
+      "new": "c000801a",
+      "old_asm": "strb w0, [x29, #0x78]",
+      "new_asm": "csel w0, w6, w0, eq",
+      "note": "numOfVerticalLine = 2560 iff (height == 2160 && aspectRatio == 1), else original height"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-12",
+      "file_off": "0x238120",
+      "va": "0x238120",
+      "old": "804a40b9",
+      "new": "a4030e29",
+      "old_asm": "ldr w0, [x20, #0x48]",
+      "new_asm": "stp w4, w0, [x29, #0x70]",
+      "note": "Stores VideoLayout.pixel ([x29,#0x70]) and VideoLayout.numOfVerticalLine ([x29,#0x74])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-13",
+      "file_off": "0x238124",
+      "va": "0x238124",
+      "old": "bfaf00b9",
+      "new": "a51f0f29",
+      "old_asm": "str wzr, [x29, #0xac]",
+      "new_asm": "stp w5, w7, [x29, #0x78]",
+      "note": "Stores VideoLayout.b_aspectValid ([x29,#0x78]) and VideoLayout.aspectRatio ([x29,#0x7c])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L3-nrt-guarded-14",
+      "file_off": "0x238128",
+      "va": "0x238128",
+      "old": "a07f00b9",
+      "new": "bf5700f9",
+      "old_asm": "str w0, [x29, #0x7c]",
+      "new_asm": "str xzr, [x29, #0xa8]",
+      "note": "Zeroes trailing VideoLayout optional flag+value ([x29,#0xa8..#0xaf]) before SetVideoLayout"
     },
     {
       "id": "L4-play-w",
@@ -239,6 +365,18 @@
       "note": "profile key=105205: +0x90 AVC raster height 2160 -> 2560"
     },
     {
+      "id": "A2-prof-105205-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac147",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105205: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac147"
+    },
+    {
       "id": "A1-desc-105206",
       "binary": "av-cam.bin",
       "kind": "A1-desc",
@@ -297,6 +435,18 @@
       "new": "000a",
       "code": false,
       "note": "profile key=105206: +0x90 AVC raster height 2160 -> 2560"
+    },
+    {
+      "id": "A2-prof-105206-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac247",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105206: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac247"
     },
     {
       "id": "A1-desc-105208",
@@ -359,6 +509,18 @@
       "note": "profile key=105208: +0x90 AVC raster height 2160 -> 2560"
     },
     {
+      "id": "A2-prof-105208-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac447",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105208: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac447"
+    },
+    {
       "id": "A1-desc-105209",
       "binary": "av-cam.bin",
       "kind": "A1-desc",
@@ -417,6 +579,18 @@
       "new": "000a",
       "code": false,
       "note": "profile key=105209: +0x90 AVC raster height 2160 -> 2560"
+    },
+    {
+      "id": "A2-prof-105209-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac547",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105209: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac547"
     },
     {
       "id": "A1-desc-105204",
@@ -479,6 +653,18 @@
       "note": "profile key=105204: +0x90 AVC raster height 2160 -> 2560"
     },
     {
+      "id": "A2-prof-105204-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac047",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105204: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac047"
+    },
+    {
       "id": "A1-desc-105207",
       "binary": "av-cam.bin",
       "kind": "A1-desc",
@@ -537,6 +723,18 @@
       "new": "000a",
       "code": false,
       "note": "profile key=105207: +0x90 AVC raster height 2160 -> 2560"
+    },
+    {
+      "id": "A2-prof-105207-lvl",
+      "binary": "av-cam.bin",
+      "kind": "A2-level",
+      "file_off": "0x3ac347",
+      "length": 1,
+      "old": "33",
+      "new": "3c",
+      "code": false,
+      "note": "profile key=105207: +0xa7 AVC level 5.1 (0x33) -> 6.0 (0x3c) for 3840x2560 (38,400 MBs > Level 5.1/5.2 MaxFS 36,864)",
+      "va": "0xffffffc0013ac347"
     }
   ],
   "optional_sites": [
@@ -764,11 +962,31 @@
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x2380f8",
-      "va": "0x2380f8",
-      "length": 16,
-      "bytes": "80ba407901008012bf630239a07300b9",
-      "note": "pre-site 16B untouched stock guard before L3-nrt-vline (0x238108)"
+      "file_off": "0x2380e8",
+      "va": "0x2380e8",
+      "bytes": "a0a20091e3031aaa",
+      "note": "pre-site 8B guard before guarded NrtMetaWrapper::Init block"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x2380fc",
+      "va": "0x2380fc",
+      "bytes": "01008012",
+      "note": "untouched mov w1, #-1 inside guarded NrtMetaWrapper::Init span"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x23812c",
+      "va": "0x23812c",
+      "bytes": "c00640f9",
+      "note": "post-site 4B ldr x0, [x22, #8] guard after guarded NrtMetaWrapper::Init block"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x238134",
+      "va": "0x238134",
+      "bytes": "f303002aa06f40b91f000071",
+      "note": "post-call 12B guard after SetVideoLayout call"
     },
     {
       "binary": "libmpr.so",

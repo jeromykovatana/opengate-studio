@@ -14,15 +14,15 @@
   "readonly": {
     "check": {
       "file": "libJit_a6700_check.so",
-      "sha256": "209ed6b2c4ce9651a2fcfed8e3c04b95f1d0e88ddc08ea05407e3d5ab23657bd",
-      "size": 40024,
+      "sha256": "289cc44fd81e5c5423bb370a4b144c28c90665ba1c9761e2c63edec0b6f0e105",
+      "size": 40248,
       "level": 101,
       "summary": "Coherent read-only preflight check (a6700read_v1: 54 ogsq + 4 dmm + 1 outsz + 5 screen + 390 mp sites)"
     },
     "dump": {
       "file": "libJit_a6700_dump.so",
-      "sha256": "8cb6f57534894a387809e4491b9511a53c0a71dba0d0059ea85fea2029d52428",
-      "size": 41440,
+      "sha256": "68a5cf81815d1df111cb108ced3964a7d96e6830d7e9bbb10074530670db8198",
+      "size": 41680,
       "level": 102,
       "summary": "Coherent read-only diagnostic dump + coprocessor pages (a6700read_v1)"
     },
@@ -93,15 +93,15 @@
     },
     "V19": {
       "file": "libJit_a6700_V19.so",
-      "sha256": "3633482919da33290178b99f9f8232cce5fe382d10701764a33a58623c1cac41",
-      "size": 39824,
+      "sha256": "45d8649e7abe27373cf4e630e14a2c31054b476d43cdecdc065d599a4995ec84",
+      "size": 40384,
       "level": 19,
       "summary": "Apply 3840x2560 encoder tables (incl PAL 50p UseCore=2 + S-I) & MP4/NRT/playback (ogfile2560_a6700_200)"
     },
     "V20": {
       "file": "libJit_a6700_V20.so",
-      "sha256": "6762a86f289baf33658a68c660546dff5a30d6179b0f06b8e3cae3368d30982e",
-      "size": 39824,
+      "sha256": "104dbea3e59c95d22fd7bad8426dda0a2e1c3f0e25b1dba188813b39c5704ad6",
+      "size": 40384,
       "level": 20,
       "summary": "Put back stock 3840x2160 encoder tables & MP4/NRT/playback (ogfile2560_a6700_200)"
     },
@@ -135,17 +135,31 @@
     },
     "Q19": {
       "file": "libJit_a6700_Q19.so",
-      "sha256": "39b454dd4c76307c9654936a565a40868cc5a1b48786e4f0a63d99d33917d05f",
-      "size": 47992,
+      "sha256": "9ef7e0b95de9f49149d6a40cdc301e428009763ae8ebca97140b1880f0681eb4",
+      "size": 48248,
       "level": 19,
       "summary": "Fused Safe Daily single-pass apply (L13 + L5/L6 + L16 + S16 + V19)"
     },
     "Q20": {
       "file": "libJit_a6700_Q20.so",
-      "sha256": "e10c6609c261fc4053199546109e92a4f4dc1f8193aea8e113c35162ed2649b7",
-      "size": 47944,
+      "sha256": "961bb7a014f74ca286e49a38c62b8f7b8528119baab7ff485ce3dbcd25badf36",
+      "size": 48200,
       "level": 20,
       "summary": "Fused Safe Daily single-pass put back (V20 + S17 + L17 + L6 + L14)"
+    },
+    "L41": {
+      "file": "libJit_a6700_L41.so",
+      "sha256": "8e6d92e79b63ae0c46dff4c918eef30db4189c61900854f6eed3f3877bd94427",
+      "size": 11440,
+      "level": 41,
+      "summary": "Standalone: apply 1080p 50p/60p 6K oversampling 0x0B20->0x0820 (credit: gudelgado1, GPL-3.0; refuses Open Gate)"
+    },
+    "L42": {
+      "file": "libJit_a6700_L42.so",
+      "sha256": "da0393480a483a16faa8159e6ecb265ee090e1223ebe4d2c4cb1c988dd0ef246",
+      "size": 10368,
+      "level": 42,
+      "summary": "Standalone: put back stock 1080p 50p/60p 0x0820->0x0B20 (fhd60_oversample_a6700_200)"
     }
   },
   "packs": {
@@ -173,7 +187,7 @@
       "putback_steps": [
         "V20"
       ],
-      "summary": "Patches av-cam.bin (23.98p/25p/29.97p/50p UseCore=2 + S-I) and libmpr.so (COMB + 9 MP4/NRT/playback/level/CompareResolution sites)"
+      "summary": "Patches av-cam.bin (23.98p/25p/29.97p/50p UseCore=2 + S-I) and libmpr.so (COMB + 21 MP4/guarded-NRT/playback/level/CompareResolution sites)"
     },
     "screen_3x2": {
       "label": "3:2 Rear LCD Fill & Focus Frames",
@@ -209,6 +223,27 @@
         "N17"
       ],
       "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
+    },
+    "fhd60_oversample": {
+      "label": "1080p 50p/60p 6K Oversampling (Standalone, gudelgado1)",
+      "required": false,
+      "default_enabled": false,
+      "standalone": true,
+      "conflicts_with": [
+        "core_open_gate",
+        "mp4_3x2",
+        "screen_3x2",
+        "v60_cardspeed",
+        "nr_off"
+      ],
+      "credit": "gudelgado1 (GPL-3.0, fx30-open-gate-test PR #34)",
+      "apply_steps": [
+        "L41"
+      ],
+      "putback_steps": [
+        "L42"
+      ],
+      "summary": "Standalone: redirects 1080p 59.94p/50p drive mode 0x0B20 (1984x1116 3x3 skip) -> 0x0820 (5952x3348 6K 1:1 readout) on stock sensor window; mutually exclusive with core_open_gate"
     }
   },
   "fused_presets": {

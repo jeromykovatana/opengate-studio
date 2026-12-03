@@ -92,7 +92,7 @@ def main() -> None:
             "putback_steps": ["V20"],
             "fallback_apply_steps": ["L19"],
             "fallback_putback_steps": ["L20"],
-            "summary": "Patches 23.98p/25p/29.97p encoder tables + 8 libmpr.so sites for native 3:2 MP4/NRT/playback",
+            "summary": "Patches 23.98p/25p/29.97p encoder tables + 20 libmpr.so sites for native 3:2 MP4/NRT/playback",
         },
         "screen_3x2": {
             "label": "3:2 Rear LCD Ratio & De-Squeeze Display (1024x768 XGA)",

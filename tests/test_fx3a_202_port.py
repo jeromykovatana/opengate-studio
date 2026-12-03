@@ -820,10 +820,26 @@ class TestFx3a202Port(unittest.TestCase):
         m_play = _run_libmpr_cave_emu(lm_v, 0x222330, {0: (2560 << 16) | 3840}, {}, 0x222314)
         self.assertEqual(m_play.reg_read(_xreg(0)), 1)
         self.assertEqual(m_play.reg_read(_xreg(1)), (2560 << 16) | 3840)
-        m_l3 = _run_libmpr_cave_emu(lm_v, 0x25027C, {20: 0x10000000, 29: 0x10001000},
-                                    {0x10000000: b"\x00" * 0x80, 0x10001000: b"\x00" * 0x100}, 0x250294)
-        self.assertEqual(struct.unpack("<I", bytes(m_l3.mem_read(0x10001074, 4)))[0], 2560)
-        self.assertEqual(m_l3.mem_read(0x10001078, 1)[0], 0)
+        for w, h, asp, exp_h, exp_bvalid in (
+            (3840, 2160, 1, 2560, 0),
+            (4096, 2160, 2, 2160, 1),
+            (1920, 1080, 1, 1080, 1),
+            (1280, 720, 1, 720, 1),
+        ):
+            param_mem = bytearray(0x80)
+            struct.pack_into("<I", param_mem, 0x48, asp)
+            struct.pack_into("<HH", param_mem, 0x5C, w, h)
+            m_l3 = _run_libmpr_cave_emu(
+                lm_v,
+                0x250264,
+                {20: 0x10000000, 21: 0x10001070, 26: 0, 29: 0x10001000},
+                {0x10000000: bytes(param_mem), 0x10001000: b"\x00" * 0xC0},
+                0x2502A0,
+            )
+            self.assertEqual(struct.unpack("<I", bytes(m_l3.mem_read(0x10001070, 4)))[0], w)
+            self.assertEqual(struct.unpack("<I", bytes(m_l3.mem_read(0x10001074, 4)))[0], exp_h)
+            self.assertEqual(m_l3.mem_read(0x10001078, 1)[0], exp_bvalid)
+            self.assertEqual(struct.unpack("<I", bytes(m_l3.mem_read(0x1000107C, 4)))[0], asp)
 
 
 if __name__ == "__main__":

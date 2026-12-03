@@ -33,7 +33,7 @@ public struct LegalNoticeSheetView: View {
                         icon: "memorychip",
                         color: .green,
                         title: "2. Volatile RAM Only · Zero Firmware Redistribution",
-                        body: "Patches execute strictly in volatile camera RAM (/tmp/jiritsu/) with zero writes to eMMC flash (nflasha*), bootloaders, or persistent settings. Pulling the camera battery for >= 10 seconds restores factory RAM state. Zero Sony firmware files or decryption keys are distributed, and zero paid Sony licenses/DRM are touched."
+                        body: "Patches execute from volatile camera RAM (/tmp/jiritsu/). No settings, bootloader, or firmware file is written; the only flash write is one transient helper file that is deleted and verified gone. Pulling the camera battery for >= 10 seconds restores factory RAM state. Zero Sony firmware files or decryption keys are distributed, and zero paid Sony licenses/DRM are touched."
                     )
 
                     noticeCard(

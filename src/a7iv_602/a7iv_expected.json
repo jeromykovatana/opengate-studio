@@ -1,46 +1,46 @@
 {
-  "schema_version": 1,
-  "body_id": "a7iv_602",
-  "camera": "ILCE-7M4 (A7 IV)",
-  "firmware": "6.02",
-  "version_txt": "30181_18.2026041801",
-  "artifact_sha256": {
-    "appFw.so": "1e1b9202eaa69198f20df03dbfdab2f103b206cc4ebcd2e7bd817e6a710018a2",
-    "libmpr.so": "1a7a8007828810f948eb4fb95b9a269176355553a69977f6d8f2ae59516f5532",
-    "libsencore.so": "f58b97548062b8c5ab819f109e7cd64b57b1724e7885ca066358a0dc4849f742",
-    "libJiritsu.so": "3b19665f84bcd1b837a3b9377b40a91893010ff9732be71a430f3d0265c72c69",
-    "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
-    "av-cam.bin": "d70ea2d700bc5fb7aa1bcfdb46eb5adb45e7d8ed703f2167fb7526f89d177d3f",
-    "DmmCfg.bin": "7e7c09a3bb6922d5a1e5cfbddd29600b2fbc709264ac40bbde35b3f5ea2c54fd"
+ "schema_version": 1,
+ "body_id": "a7iv_602",
+ "camera": "ILCE-7M4 (A7 IV)",
+ "firmware": "6.02",
+ "version_txt": "30181_18.2026041801",
+ "artifact_sha256": {
+  "appFw.so": "1e1b9202eaa69198f20df03dbfdab2f103b206cc4ebcd2e7bd817e6a710018a2",
+  "libmpr.so": "1a7a8007828810f948eb4fb95b9a269176355553a69977f6d8f2ae59516f5532",
+  "libsencore.so": "f58b97548062b8c5ab819f109e7cd64b57b1724e7885ca066358a0dc4849f742",
+  "libJiritsu.so": "3b19665f84bcd1b837a3b9377b40a91893010ff9732be71a430f3d0265c72c69",
+  "cpapp-b.bin": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
+  "av-cam.bin": "d70ea2d700bc5fb7aa1bcfdb46eb5adb45e7d8ed703f2167fb7526f89d177d3f",
+  "DmmCfg.bin": "7e7c09a3bb6922d5a1e5cfbddd29600b2fbc709264ac40bbde35b3f5ea2c54fd"
+ },
+ "counts": {
+  "id_files": 4,
+  "id_pages": 4,
+  "ogsq_fixed": 26,
+  "dmm_sites": 4,
+  "outsize": 1,
+  "outsize_guards": 2,
+  "screen": 7,
+  "lm_comb": 4,
+  "lm_hdr": 21,
+  "av_sites": 101
+ },
+ "id_pages": [
+  {
+   "address": "0x128000",
+   "sha256": "c1032bdd7bd902bc54fbd44755be1d1711f83a7f92cb33d5ec5cd6fa03cfab35"
   },
-  "counts": {
-    "id_files": 4,
-    "id_pages": 4,
-    "ogsq_fixed": 26,
-    "dmm_sites": 4,
-    "outsize": 1,
-    "outsize_guards": 2,
-    "screen": 7,
-    "lm_comb": 4,
-    "lm_hdr": 9,
-    "av_sites": 101
+  {
+   "address": "0x4ab000",
+   "sha256": "0f1ad44338d45fc961100dffb97af87fb66194cc128deaaa7c0ee94ded05cadd"
   },
-  "id_pages": [
-    {
-      "address": "0x128000",
-      "sha256": "c1032bdd7bd902bc54fbd44755be1d1711f83a7f92cb33d5ec5cd6fa03cfab35"
-    },
-    {
-      "address": "0x4ab000",
-      "sha256": "0f1ad44338d45fc961100dffb97af87fb66194cc128deaaa7c0ee94ded05cadd"
-    },
-    {
-      "address": "0x793000",
-      "sha256": "d40cd847363c071d78aa822d393f1b97508ff2b18e0bfaf42f6de53368c7cfb0"
-    },
-    {
-      "address": "0x970000",
-      "sha256": "45d5a2ddfb46062db95dafa2f5986e112c39e86ac32e3e3840c44cdf638900e3"
-    }
-  ]
+  {
+   "address": "0x793000",
+   "sha256": "d40cd847363c071d78aa822d393f1b97508ff2b18e0bfaf42f6de53368c7cfb0"
+  },
+  {
+   "address": "0x970000",
+   "sha256": "45d5a2ddfb46062db95dafa2f5986e112c39e86ac32e3e3840c44cdf638900e3"
+  }
+ ]
 }

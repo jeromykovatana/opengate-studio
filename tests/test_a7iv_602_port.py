@@ -767,12 +767,29 @@ class TestA7iv602(unittest.TestCase):
         m_pb = _run_libmpr_emu(lm_v, 0x224F98, {0: (2560 << 16) | 3840}, {}, 0x224F78)
         self.assertEqual(m_pb.reg_read(c64.UC_ARM64_REG_PC), 0x224F78)
 
-        # NrtMetaWrapper::Init sets numOfVerticalLine=2560 and b_aspectValid=0 (preserves rtmd gyro)
-        mem_nrt = {0x10000000: b"\x00" * 0x80, 0x10001000: b"\x00" * 0xC0}
-        m_nrt = _run_libmpr_emu(lm_v, 0x252FD0, {0: 4, 20: 0x10000000, 29: 0x10001000}, mem_nrt, 0x252FF4)
-        out_obj = bytes(m_nrt.mem_read(0x10001000, 0x90))
-        self.assertEqual(struct.unpack_from("<I", out_obj, 0x74)[0], 2560)
-        self.assertEqual(out_obj[0x78], 0)
+        # NrtMetaWrapper::Init guarded block: 3840x2160 asp=1 -> (2560, 0), else preserve height & aspect
+        for w, h, asp, exp_h, exp_bvalid in (
+            (3840, 2160, 1, 2560, 0),
+            (4096, 2160, 2, 2160, 1),
+            (1920, 1080, 1, 1080, 1),
+            (1280, 720, 1, 720, 1),
+        ):
+            param_mem = bytearray(0x80)
+            struct.pack_into("<I", param_mem, 0x48, asp)
+            struct.pack_into("<HH", param_mem, 0x5C, w, h)
+            mem_nrt = {0x10000000: bytes(param_mem), 0x10001000: b"\x00" * 0xC0}
+            m_nrt = _run_libmpr_emu(
+                lm_v,
+                0x252FC4,
+                {0: 4, 20: 0x10000000, 21: 0x10001070, 26: 0, 29: 0x10001000},
+                mem_nrt,
+                0x253000,
+            )
+            out_obj = bytes(m_nrt.mem_read(0x10001000, 0xB0))
+            self.assertEqual(struct.unpack_from("<I", out_obj, 0x70)[0], w)
+            self.assertEqual(struct.unpack_from("<I", out_obj, 0x74)[0], exp_h)
+            self.assertEqual(out_obj[0x78], exp_bvalid)
+            self.assertEqual(struct.unpack_from("<I", out_obj, 0x7C)[0], asp)
 
         # 5. K19 (5.7K) libmpr.so paths (stsd 5760, MP4 5760x3840, HEVC elst=0)
         d_k19 = json.loads((STUDIO_ROOT / "designs" / "ogfile57r300m1_a7iv_602.json").read_text(encoding="utf8"))

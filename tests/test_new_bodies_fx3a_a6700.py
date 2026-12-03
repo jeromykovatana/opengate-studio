@@ -811,7 +811,7 @@ class TestA6700_200(unittest.TestCase):
         self.assertEqual(dev_sha, _sha256((STUDIO_ROOT / "kits" / "zve1_202" / "DeviceInfo.xml").read_bytes()))
 
         all_entries = list(man["readonly"].values()) + list(man["steps"].values())
-        self.assertEqual(len(all_entries), 19)
+        self.assertEqual(len(all_entries), 21)
         for e in all_entries:
             p = self.KIT_DIR / e["file"]
             raw = p.read_bytes()

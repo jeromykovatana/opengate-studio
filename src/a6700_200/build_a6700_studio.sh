@@ -67,6 +67,11 @@ for L in 19 20; do
     "$FUSED_C" "$SEN" -o "$KIT_DIR/libJit_a6700_Q${L}.so"
 done
 
+# L41/L42: Standalone 1080p 50p/60p 6K oversampling (credit: gudelgado1, GPL-3.0)
+for L in 41 42; do
+  "${CC[@]}" -O2 -I "$SRC_DIR" -DLEVEL=$L "$SRC_DIR/a6700_1080pos.c" "$SEN" -o "$KIT_DIR/libJit_a6700_L${L}.so"
+done
+
 # Coherent read-only helpers (check / dump / cineprobe)
 "${CC[@]}" -Os -I "$SRC_DIR" -DDUMP=0 "$SRC_DIR/a6700read.c" "$SEN" -o "$KIT_DIR/libJit_a6700_check.so"
 "${CC[@]}" -Os -I "$SRC_DIR" -DDUMP=1 "$SRC_DIR/a6700read.c" "$SEN" -o "$KIT_DIR/libJit_a6700_dump.so"
