@@ -22,7 +22,7 @@ from capstone import CS_ARCH_ARM, CS_ARCH_ARM64, CS_MODE_ARM, CS_MODE_THUMB, Cs
 
 HERE = Path(__file__).resolve().parent
 STUDIO_ROOT = HERE.parents[1]
-WORKSPACE_ROOT = STUDIO_ROOT.parent
+WORKSPACE_ROOT = Path(os.environ.get("STUDIO_WS_ROOT") or str(STUDIO_ROOT.parent))
 
 FW_DIR = Path(os.environ.get("SONY_FW_DIR", str(WORKSPACE_ROOT / "firmwares/fx3a/ghidra_targets")))
 FX3_FW_DIR = WORKSPACE_ROOT / "firmwares/fx3/ghidra_targets"
@@ -293,7 +293,8 @@ def build_design_outsz(cp: bytes) -> dict:
 
 
 def build_design_lcd32(cp: bytes) -> dict:
-    src = json.loads(UPSTREAM_FX3A_LCD.read_text(encoding="utf8"))
+    lcd_src_path = UPSTREAM_FX3A_LCD if UPSTREAM_FX3A_LCD.is_file() else (DESIGNS_DIR / "lcd32dsq_fx3a_200.json")
+    src = json.loads(lcd_src_path.read_text(encoding="utf8"))
     assert src["artifact_sha256"] == hashlib.sha256(cp).hexdigest()
     for s in src["sites"]:
         a = int(s["ram_address"], 16)
