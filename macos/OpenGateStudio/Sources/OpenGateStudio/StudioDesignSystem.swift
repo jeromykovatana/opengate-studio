@@ -521,6 +521,18 @@ public struct ModularPackDescriptor: Identifiable {
                 icon: "sparkles.rectangle.stack",
                 tier: .experimental
             )
+        case "ddxbase":
+            let isHwProven = bodyId == "zve1_202" || bodyId == "fx30_601"
+            let hwLabel = bodyId == "fx30_601" ? "FX30 6.01" : "ZV-E1 2.02"
+            return ModularPackDescriptor(
+                id: packId,
+                title: "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+                subtitle: isHwProven
+                    ? "Redirects open-gate defect lookup to Sony's full-sensor 0x8000 BASE list (HW A/B proven on \(hwLabel); credit: Maximapple)."
+                    : "Redirects open-gate defect lookup to Sony's full-sensor 0x8000 BASE list (byte + emulator verified; credit: Maximapple).",
+                icon: "wand.and.stars.inverse",
+                tier: isHwProven ? .recommended : .experimental
+            )
         case "desqueeze_osd":
             return ModularPackDescriptor(
                 id: packId,

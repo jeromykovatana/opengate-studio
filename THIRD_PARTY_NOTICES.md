@@ -69,3 +69,7 @@ SOFTWARE.
 `src/pilot/` contains derived source from [`Himpq/Pilot`](https://github.com/Himpq/Pilot), upstream revision `f12b37742c3efa5a908d95ca34b64f5e5dcebe15`, licensed under **GNU GPL v3**. The upstream license is preserved at `src/pilot/modules/pilot_canvas/LICENSE`.
 
 The Studio prototype keeps only the runtime canvas/module code and adds ZV-E1-specific relocation mappings, fail-closed DISP guards, and read-only OPD discovery. Pilot's persistent AP/CP installers, firmware flashing commands, bootstrap image patches, and `nflasha5`/WBI write paths are **not included or used**. All prototype camera changes remain volatile-RAM-only.
+
+### D. Maximapple — `ddxbase` Open-Gate Dead/Hot-Pixel Fix (GNU GPL v3)
+
+The `ddxbase` modular pack (`designs/ddxbase_*.json`, `src/ddxbase/`, and `libJit_*_{U16,U17,W16,W17}.so`) integrates the root-cause analysis, atomic 2-step Thumb-2 BASE (`0x8000`) defect-table redirect design (including the FX30 sub-quad `-(x_off & 3)` shifter and IMX510 `4224x2816` `+8`-row `rect.y_off` fix), and hardware A/B proofs on ZV-E1 `2.02` (`zve1#34`, `zve1#49`) and FX30 `6.01` (`fx30#35`, `fx30#46`) contributed by **Maximapple** (`jeromykovatana/opengate-studio#10`; upstream PRs `zve1#34`/`#49`, `fx3#24`, `a7siii#14`, `a7iv#20`, `fx30#35`) under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. All changes execute strictly in volatile coprocessor RAM.

@@ -1478,6 +1478,8 @@ def _run_write_flow_impl(
             say("Cine EI / Cine EI Quick (E19) active: Base ISO 800/12800 unlocked in RAM with BK4 <= 1 persistence clamp.")
         if "shutter_angle" in active_packs:
             say("Shutter Angle (A19) active: 180 deg default in Movie/S&Q Manual-Tv (C1 toggles ON/OFF; Still and Auto-Tv pass through).")
+        if "ddxbase" in active_packs:
+            say("Open-Gate Dead/Hot-Pixel Fix (ddxbase U16->W16, credit Maximapple) active: open-gate defect lookup redirected to full-sensor 0x8000 BASE table.")
         if body_id == "fx3_702":
             if "fx3_playback" in active_packs:
                 say("FX3 playback fix (P29) is applied (untested on hardware): test 1 normal 16:9 clip first, then 1 open-gate clip; if it errors, NEVER retry (retrying freezes until battery pull).")

@@ -151,14 +151,14 @@ def render_readme_block(data: dict[str, Any]) -> str:
         "|---|---|---|---|---|---:|---|",
     ]
     hw_notes = {
-        "zve1_202": "Bytes + Emu ✅ · `23.98p` + SteadyShot HW ✅ · `25p`/`29.97p`/Experimental ⬜",
-        "a7s3_501": "Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜",
-        "fx3_702": "Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜",
+        "zve1_202": "Bytes + Emu ✅ · `23.98p` + SteadyShot + `ddxbase` (#34/#49: `3840×2560` HW ✅, `4224×2816` `+8` fix Emu ✅) · `25p`/`29.97p`/Experimental ⬜",
+        "a7s3_501": "Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/`ddxbase`/Experimental ⬜",
+        "fx3_702": "Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/`ddxbase`/Experimental ⬜",
         "fx3a_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜",
         "fx3a_202": "Bytes + Emu ✅ · `23.98p` HW + MP4/XML/`rtmd` ✅ (#8) · `25p`/`29.97p`/NLE/Soak ⬜",
-        "fx30_601": "Bytes + Emu ✅ · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard)",
+        "fx30_601": "Bytes + Emu ✅ · `ddxbase` HW + 61-min soak ✅ (#46) · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard)",
         "a6700_200": "Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜",
-        "a7iv_602": "Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜",
+        "a7iv_602": "Bytes + Emu ✅ (`ddxbase` Emu ✅) · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜",
         "a7c_203": "Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜",
         "zve10_203": "Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `screen_3x2` (`S16`/`S17` 3:2 LCD) awaiting HW test; `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜",
     }

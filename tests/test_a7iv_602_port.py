@@ -442,7 +442,7 @@ class TestA7iv602(unittest.TestCase):
             self.assertEqual(dev_sha, _sha256(ext_dev.read_bytes()))
 
         all_entries = list(man["readonly"].values()) + list(man["steps"].values())
-        self.assertEqual(len(all_entries), 25)
+        self.assertEqual(len(all_entries), 29)
         for e in all_entries:
             p = self.KIT_DIR / e["file"]
             raw = p.read_bytes()

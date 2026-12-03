@@ -53,6 +53,7 @@ OPTIONAL_PACK_ORDER = (
     "pal25_hevc",
     "pal25_hevc_422",
     "nr_off",
+    "ddxbase",
     "burst_zv",
     "shutter_angle",
     "cine_ei",

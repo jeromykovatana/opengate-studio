@@ -1436,6 +1436,17 @@ def emit_s3_manifest() -> None:
             "putback_steps": [],
             "summary": "Experimental Stage-1->Stage-2 unlinked RAM loader adding Operation Customize wildcard slot (cold boot restores)",
         },
+        "ddxbase": {
+            "label": "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+            "required": False,
+            "default_enabled": False,
+            "credit": "Maximapple (GPL-3.0-or-later)",
+            "hw_verified": False,
+            "conflicts_with": ["fhd60_3x2"],
+            "apply_steps": ["U16", "W16"],
+            "putback_steps": ["W17", "U17"],
+            "summary": "Atomic 2-step BASE (0x8000) defect-map redirect for open-gate modes (offline byte + Unicorn verified; same IMX510 fix HW-proven on ZV-E1 2.02; credit Maximapple)",
+        },
     }
     for pname, pval in extra_packs.items():
         man["packs"][pname] = pval
@@ -1474,6 +1485,10 @@ def emit_s3_manifest() -> None:
         ("X17", 17, "Put back 1.7x/1.8x anamorphic de-squeeze (anamorphic_17_18x_s3_501)"),
         ("P16", 16, "Apply HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_s3_501)"),
         ("P17", 17, "Put back HDMI Cinema OSD 3:2 + VDF HDMI Info Display (hdmi32_pro_s3_501)"),
+        ("U16", 16, "Apply ddxbase step 1: 44-word Thumb-2 BASE redirect cave at 0xae3f40 (ddxbase_s3_501_cave)"),
+        ("U17", 17, "Put back ddxbase step 2: zero 44-word cave at 0xae3f40 (ddxbase_s3_501_cave)"),
+        ("W16", 16, "Apply ddxbase step 2: single atomic commit word at 0x7abe34 (ddxbase_s3_501_commit)"),
+        ("W17", 17, "Put back ddxbase step 1: revert single atomic commit word at 0x7abe34 (ddxbase_s3_501_commit)"),
     ]
     for obsolete in ("E19", "E20"):
         man["steps"].pop(obsolete, None)

@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "design": "ddxbase_fx3_702",
+  "build": "fx3_702",
+  "version_txt": "39180_21.2025122503",
+  "camera": "ILME-FX3 (FX3), firmware 7.02",
+  "sensor": "IMX510_12MP",
+  "title": "Open-gate dead/hot-pixel BASE defect-table redirect (volatile RAM)",
+  "credit": "Maximapple (GPL-3.0-or-later)",
+  "upstream_pr": "ArcaneLantern/fx3-open-gate-test#24",
+  "hw_verified": false,
+  "status": "offline byte + AArch64 + ARM32 Thumb-2 Unicorn verified (incl. 4224x2816 +8-row fix @ d9b3363); awaiting physical FX3 capture (identical IMX510 mechanism HW A/B proven on ZV-E1 2.02)",
+  "cave_note": "Dead-zero .text tail 0xacaf40..0xacaff0 (44 words + 16 B zero guard < 0xacb000; matches upstream fx3#24 + d9b3363).",
+  "persistent_writes": false,
+  "cpapp_base": "0x108000",
+  "cpapp_sha256": "c90d00d807874a5309dc1b65b203287e83608ceee513cc57b53409333fb6bcba",
+  "trigger": {
+    "drive_modes_masked_0x2000": [
+      "0x08c0",
+      "0x0820"
+    ],
+    "drive_modes_all": [
+      "0x08c0",
+      "0x28c0",
+      "0x0820",
+      "0x2820"
+    ],
+    "stock_rect_h_threshold": 2408,
+    "open_gate_rect_h": [
+      2848,
+      2832
+    ],
+    "base_lookup_mode": "0x8000",
+    "base_lookup_hwid2_rule": "(img5[4] & 0x60) | 0x10"
+  },
+  "ddx_symbols": {
+    "caller_sig": "0x796502",
+    "start_entry": "0x79652e",
+    "live_commit": "0x79655c",
+    "resume": "0x796560",
+    "cave": "0xacaf40",
+    "fn_lookup_desc": "0x796690",
+    "fn_load_ddx": "0x795b4c",
+    "fn_rect": "0x796568",
+    "fn_get_ctx": "0x795864",
+    "tbl_factory": "0x1237940",
+    "tbl_user": "0x1239a30",
+    "enable_flag": "0x1237624",
+    "disable_byte": "0x146d029",
+    "gen_byte": "0x141a8ae",
+    "sens_cfg_byte": "0x19c12b0",
+    "cave_bytes": 176,
+    "cave_words": 44
+  },
+  "steps": {
+    "cave_apply": "U16",
+    "commit_apply": "W16",
+    "commit_putback": "W17",
+    "cave_putback": "U17"
+  },
+  "step1_cave": {
+    "design": "ddxbase_fx3_702_cave",
+    "description": "Write 44-word Thumb-2 cave into dead-zero .text tail 0xacaf40..0xacaff0 (unreachable until W16)",
+    "guards": [
+      {
+        "ram_address": "0xacaf30",
+        "len": 16,
+        "bytes": "00000000000000000000000000000000"
+      },
+      {
+        "ram_address": "0xacaff0",
+        "len": 16,
+        "bytes": "00000000000000000000000000000000"
+      }
+    ],
+    "sites": [
+      {
+        "ram_address": "0xacaf40",
+        "old": "00000000",
+        "new": "d6f800c0",
+        "note": "cave word 0"
+      },
+      {
+        "ram_address": "0xacaf44",
+        "old": "00000000",
+        "new": "2cf4005c",
+        "note": "cave word 1"
+      },
+      {
+        "ram_address": "0xacaf48",
+        "old": "00000000",
+        "new": "bcf50c6f",
+        "note": "cave word 2"
+      },
+      {
+        "ram_address": "0xacaf4c",
+        "old": "00000000",
+        "new": "02d0bcf5",
+        "note": "cave word 3"
+      },
+      {
+        "ram_address": "0xacaf50",
+        "old": "00000000",
+        "new": "026f49d1",
+        "note": "cave word 4"
+      },
+      {
+        "ram_address": "0xacaf54",
+        "old": "00000000",
+        "new": "d2f800c0",
+        "note": "cave word 5"
+      },
+      {
+        "ram_address": "0xacaf58",
+        "old": "00000000",
+        "new": "4ff6ff7e",
+        "note": "cave word 6"
+      },
+      {
+        "ram_address": "0xacaf5c",
+        "old": "00000000",
+        "new": "f44543d0",
+        "note": "cave word 7"
+      },
+      {
+        "ram_address": "0xacaf60",
+        "old": "00000000",
+        "new": "92f814c0",
+        "note": "cave word 8"
+      },
+      {
+        "ram_address": "0xacaf64",
+        "old": "00000000",
+        "new": "1cf0020f",
+        "note": "cave word 9"
+      },
+      {
+        "ram_address": "0xacaf68",
+        "old": "00000000",
+        "new": "3ed1b3f8",
+        "note": "cave word 10"
+      },
+      {
+        "ram_address": "0xacaf6c",
+        "old": "00000000",
+        "new": "00c040f6",
+        "note": "cave word 11"
+      },
+      {
+        "ram_address": "0xacaf70",
+        "old": "00000000",
+        "new": "681ef445",
+        "note": "cave word 12"
+      },
+      {
+        "ram_address": "0xacaf74",
+        "old": "00000000",
+        "new": "38d9b2f8",
+        "note": "cave word 13"
+      },
+      {
+        "ram_address": "0xacaf78",
+        "old": "00000000",
+        "new": "1ce0f445",
+        "note": "cave word 14"
+      },
+      {
+        "ram_address": "0xacaf7c",
+        "old": "00000000",
+        "new": "34d00fb4",
+        "note": "cave word 15"
+      },
+      {
+        "ram_address": "0xacaf80",
+        "old": "00000000",
+        "new": "8ab00020",
+        "note": "cave word 16"
+      },
+      {
+        "ram_address": "0xacaf84",
+        "old": "00000000",
+        "new": "0021cde9",
+        "note": "cave word 17"
+      },
+      {
+        "ram_address": "0xacaf88",
+        "old": "00000000",
+        "new": "0001cde9",
+        "note": "cave word 18"
+      },
+      {
+        "ram_address": "0xacaf8c",
+        "old": "00000000",
+        "new": "0201cde9",
+        "note": "cave word 19"
+      },
+      {
+        "ram_address": "0xacaf90",
+        "old": "00000000",
+        "new": "0401cde9",
+        "note": "cave word 20"
+      },
+      {
+        "ram_address": "0xacaf94",
+        "old": "00000000",
+        "new": "06014ff4",
+        "note": "cave word 21"
+      },
+      {
+        "ram_address": "0xacaf98",
+        "old": "00000000",
+        "new": "00400890",
+        "note": "cave word 22"
+      },
+      {
+        "ram_address": "0xacaf9c",
+        "old": "00000000",
+        "new": "307900f0",
+        "note": "cave word 23"
+      },
+      {
+        "ram_address": "0xacafa0",
+        "old": "00000000",
+        "new": "600040f0",
+        "note": "cave word 24"
+      },
+      {
+        "ram_address": "0xacafa4",
+        "old": "00000000",
+        "new": "10008df8",
+        "note": "cave word 25"
+      },
+      {
+        "ram_address": "0xacafa8",
+        "old": "00000000",
+        "new": "24006846",
+        "note": "cave word 26"
+      },
+      {
+        "ram_address": "0xacafac",
+        "old": "00000000",
+        "new": "08a94a46",
+        "note": "cave word 27"
+      },
+      {
+        "ram_address": "0xacafb0",
+        "old": "00000000",
+        "new": "cbf46efb",
+        "note": "cave word 28"
+      },
+      {
+        "ram_address": "0xacafb4",
+        "old": "00000000",
+        "new": "9df814c0",
+        "note": "cave word 29"
+      },
+      {
+        "ram_address": "0xacafb8",
+        "old": "00000000",
+        "new": "1cf0020f",
+        "note": "cave word 30"
+      },
+      {
+        "ram_address": "0xacafbc",
+        "old": "00000000",
+        "new": "09d02888",
+        "note": "cave word 31"
+      },
+      {
+        "ram_address": "0xacafc0",
+        "old": "00000000",
+        "new": "40f62031",
+        "note": "cave word 32"
+      },
+      {
+        "ram_address": "0xacafc4",
+        "old": "00000000",
+        "new": "091a03dd",
+        "note": "cave word 33"
+      },
+      {
+        "ram_address": "0xacafc8",
+        "old": "00000000",
+        "new": "686800eb",
+        "note": "cave word 34"
+      },
+      {
+        "ram_address": "0xacafcc",
+        "old": "00000000",
+        "new": "51006860",
+        "note": "cave word 35"
+      },
+      {
+        "ram_address": "0xacafd0",
+        "old": "00000000",
+        "new": "01200df1",
+        "note": "cave word 36"
+      },
+      {
+        "ram_address": "0xacafd4",
+        "old": "00000000",
+        "new": "280e9ee8",
+        "note": "cave word 37"
+      },
+      {
+        "ram_address": "0xacafd8",
+        "old": "00000000",
+        "new": "0f0018bf",
+        "note": "cave word 38"
+      },
+      {
+        "ram_address": "0xacafdc",
+        "old": "00000000",
+        "new": "6a46caf4",
+        "note": "cave word 39"
+      },
+      {
+        "ram_address": "0xacafe0",
+        "old": "00000000",
+        "new": "b5fd0eb0",
+        "note": "cave word 40"
+      },
+      {
+        "ram_address": "0xacafe4",
+        "old": "00000000",
+        "new": "cbf4bcba",
+        "note": "cave word 41"
+      },
+      {
+        "ram_address": "0xacafe8",
+        "old": "00000000",
+        "new": "caf4b0fd",
+        "note": "cave word 42"
+      },
+      {
+        "ram_address": "0xacafec",
+        "old": "00000000",
+        "new": "cbf4b8ba",
+        "note": "cave word 43"
+      }
+    ]
+  },
+  "step2_commit": {
+    "design": "ddxbase_fx3_702_commit",
+    "description": "Single atomic 4-byte-aligned commit word at 0x79655c -> b.w 0xacaf40",
+    "guards": [
+      {
+        "ram_address": "0x79654c",
+        "len": 16,
+        "bytes": "404620f79ffdfff787f941465a462b46"
+      },
+      {
+        "ram_address": "0x796560",
+        "len": 16,
+        "bytes": "0fb0bde8000ff0bdf0b503af4df8048d"
+      }
+    ],
+    "sites": [
+      {
+        "ram_address": "0x79655c",
+        "old": "fff7f6fa",
+        "new": "34f3f0bc",
+        "note": "COMMIT: b.w 0xacaf40"
+      }
+    ]
+  },
+  "guards": [
+    {
+      "ram_address": "0xacaf30",
+      "len": 16,
+      "bytes": "00000000000000000000000000000000",
+      "note": "16-byte dead-zero guard bracketing cave"
+    },
+    {
+      "ram_address": "0xacaff0",
+      "len": 16,
+      "bytes": "00000000000000000000000000000000",
+      "note": "16-byte dead-zero guard bracketing cave"
+    },
+    {
+      "ram_address": "0x79654c",
+      "len": 16,
+      "bytes": "404620f79ffdfff787f941465a462b46",
+      "note": "16-byte stock code guard bracketing commit site"
+    },
+    {
+      "ram_address": "0x796560",
+      "len": 16,
+      "bytes": "0fb0bde8000ff0bdf0b503af4df8048d",
+      "note": "16-byte stock code guard bracketing commit site"
+    }
+  ]
+}

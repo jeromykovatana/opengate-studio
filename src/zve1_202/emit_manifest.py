@@ -76,6 +76,10 @@ def main() -> None:
         ("A20", 20, "Put back ZV-E1 synthetic Shutter Angle volatile-RAM engine (shutter_angle_zv_202, 100% stock)"),
         ("E19", 19, "Apply ZV-E1 Cine EI / Quick / Base ISO 800/12800 + BK4 clamp (cineei_zv_202)"),
         ("E20", 20, "Put back ZV-E1 Cine EI / Quick / Base ISO 800/12800 + BK4 clamp (cineei_zv_202, 100% stock)"),
+        ("U16", 16, "Apply ddxbase step 1: 44-word Thumb-2 BASE redirect cave at 0xc44500 (ddxbase_zv_202_cave)"),
+        ("U17", 17, "Put back ddxbase step 2: zero 44-word cave at 0xc44500 (ddxbase_zv_202_cave)"),
+        ("W16", 16, "Apply ddxbase step 2: single atomic commit word at 0x8c1bb8 (ddxbase_zv_202_commit)"),
+        ("W17", 17, "Put back ddxbase step 1: revert single atomic commit word at 0x8c1bb8 (ddxbase_zv_202_commit)"),
     ]
 
     steps = {}
@@ -307,6 +311,17 @@ def main() -> None:
                 "putback_steps": ["E20"],
                 "conflicts_with": ["fhd60_3x2"],
                 "summary": "Enables Cine EI / Cine EI Quick + Base ISO 800/12800 in RAM with BK4 <= 1 persistence clamp",
+            },
+            "ddxbase": {
+                "label": "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+                "required": False,
+                "default_enabled": False,
+                "credit": "Maximapple (GPL-3.0-or-later)",
+                "hw_verified": True,
+                "apply_steps": ["U16", "W16"],
+                "putback_steps": ["W17", "U17"],
+                "conflicts_with": ["fhd60_3x2"],
+                "summary": "Atomic 2-step BASE (0x8000) defect-map redirect for open-gate modes (HW A/B proven on ZV-E1 2.02: 92->0 very bright hot pixels; credit Maximapple)",
             },
         },
         "fused_presets": {

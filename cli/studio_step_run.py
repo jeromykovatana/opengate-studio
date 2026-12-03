@@ -201,6 +201,8 @@ STEP_LEVEL_BASE: dict[str, int] = {
     "A": 2200,
     "E": 2300,
     "J": 2400,
+    "U": 2500,
+    "W": 2600,
 }
 
 MultiStepGuard = R.MultiStepGuard

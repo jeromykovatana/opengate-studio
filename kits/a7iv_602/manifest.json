@@ -133,6 +133,34 @@
       "level": 17,
       "summary": "Put back Spatial + Temporal NR Off (nr_off_a7iv_602)"
     },
+    "U16": {
+      "file": "libJit_a7iv_U16.so",
+      "sha256": "de74b6eda3125020e79ad052070c1271b3efcc352c3a48132a22aaa45a78b1bd",
+      "size": 17048,
+      "level": 16,
+      "summary": "Apply ddxbase step 1: 39-word Thumb-2 BASE redirect cave at 0xb10f40 (ddxbase_a7iv_602_cave)"
+    },
+    "U17": {
+      "file": "libJit_a7iv_U17.so",
+      "sha256": "b1d150b38fae465b8b5dcbc5a421a25cd084e4d914a79061b37b9d11c353f564",
+      "size": 17048,
+      "level": 17,
+      "summary": "Put back ddxbase step 2: zero 39-word cave at 0xb10f40 (ddxbase_a7iv_602_cave)"
+    },
+    "W16": {
+      "file": "libJit_a7iv_W16.so",
+      "sha256": "1ce2b152845ff017ac4477ad308aafda9541fdea9f092f70a5d1e6531d7c3ae1",
+      "size": 16392,
+      "level": 16,
+      "summary": "Apply ddxbase step 2: single atomic commit word at 0x7d9ea4 (ddxbase_a7iv_602_commit)"
+    },
+    "W17": {
+      "file": "libJit_a7iv_W17.so",
+      "sha256": "dd4b0cc335815addf6a3041a61c6d2a29e82295a1ae8c31de9f6bc4d6017e47e",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back ddxbase step 1: revert single atomic commit word at 0x7d9ea4 (ddxbase_a7iv_602_commit)"
+    },
     "K5": {
       "file": "libJit_a7iv_K5.so",
       "sha256": "70616addcf5936403fc813a5af3bed4298b6a252bf3d763768be30ccb98e3dbc",
@@ -246,6 +274,25 @@
       ],
       "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
     },
+    "ddxbase": {
+      "label": "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+      "required": false,
+      "default_enabled": false,
+      "credit": "Maximapple (GPL-3.0-or-later)",
+      "hw_verified": false,
+      "conflicts_with": [
+        "og_57k"
+      ],
+      "apply_steps": [
+        "U16",
+        "W16"
+      ],
+      "putback_steps": [
+        "W17",
+        "U17"
+      ],
+      "summary": "Atomic 2-step BASE (0x8000) defect-map redirect for 4K open-gate modes (offline byte + AArch64 Unicorn verified, matches a7iv#20; credit Maximapple)"
+    },
     "og_57k": {
       "label": "5.7K (5760x3840) 3:2 Native Open Gate (Experimental)",
       "required": false,
@@ -267,7 +314,7 @@
         "K6",
         "L14"
       ],
-      "summary": "Standalone 5760x3840 1:1 sensor readout + split-rule/0x43f buffer + XAVC S/HS 300M M=1 (mutually exclusive with 4K core_open_gate & mp4_3x2). WARNING: K16 0x143c9b8 writes inside CamShadow NVRAM BKID 0x00030072 — always run K17 putback before a normal power-off."
+      "summary": "Standalone 5760x3840 1:1 sensor readout + split-rule/0x43f buffer + XAVC S/HS 300M M=1 (mutually exclusive with 4K core_open_gate & mp4_3x2)"
     }
   },
   "fused_presets": {

@@ -79,6 +79,15 @@ for pair in \
   done
 done
 
+# U16/U17 & W16/W17: ddxbase open-gate BASE defect-table redirect (2-step atomic: U16 cave -> W16 commit; W17 revert -> U17 zero)
+DDX_INC="$STUDIO_ROOT/src/ddxbase"
+for L in 16 17; do
+  "${CC[@]}" -I "$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_fx30_601_cave.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx30_U${L}.so"
+  "${CC[@]}" -I "$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_fx30_601_commit.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_fx30_W${L}.so"
+done
+
 # L19/L20, V19/V20, I19/I20, M19/M20
 for pair in \
   "L expected_mp_ogfile2560_nometa_fx30_601.h" \

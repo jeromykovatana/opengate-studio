@@ -26,21 +26,21 @@
       "model_id": "ZV-E1",
       "firmware": "2.02",
       "version_txt": "32000_08.2025101101",
-      "helper_count": 66
+      "helper_count": 70
     },
     "a7s3_501": {
       "camera": "Sony a7S III",
       "model_id": "ILCE-7SM3",
       "firmware": "5.01",
       "version_txt": "39183_16.2026041504",
-      "helper_count": 55
+      "helper_count": 59
     },
     "fx3_702": {
       "camera": "Sony FX3",
       "model_id": "ILME-FX3 (not FX3A)",
       "firmware": "7.02",
       "version_txt": "39180_21.2025122503",
-      "helper_count": 55
+      "helper_count": 59
     },
     "fx3a_200": {
       "camera": "Sony FX3A",
@@ -61,7 +61,7 @@
       "model_id": "ILME-FX30",
       "firmware": "6.01",
       "version_txt": "31182_15.2025122501",
-      "helper_count": 27
+      "helper_count": 31
     },
     "a6700_200": {
       "camera": "Sony a6700",
@@ -75,7 +75,7 @@
       "model_id": "ILCE-7M4",
       "firmware": "6.02",
       "version_txt": "30181_18.2026041801",
-      "helper_count": 25
+      "helper_count": 29
     },
     "a7c_203": {
       "camera": "Sony a7C",
@@ -119,6 +119,7 @@
         "desqueeze_osd",
         "anamorphic_17_18x",
         "nr_off",
+        "ddxbase",
         "high_bitrate",
         "high_bitrate_30p",
         "xavc_si",
@@ -1274,6 +1275,111 @@
         "field_ready": "no"
       },
       "notes": "a7 IV 6.02 standalone 5.7K (5760x3840 1:1 sensor readout L13+K5+K16+K19, XAVC S/HS 300M M=1, mutually exclusive with 4K core_open_gate & mp4_3x2); Unicorn AArch64 verified, awaiting HW test. SAFETY WARNING: K16 unit-count (0x143c9b8) writes inside CamShadow NVRAM backup BKID 0x00030072 — always run K17 putback before a normal power-off."
+    },
+    {
+      "body_id": "zve1_202",
+      "firmware": "2.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC HS / S / S-I 4K (DDX)",
+      "pack": "ddxbase",
+      "tier": "recommended",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "yes",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Open-gate dead/hot-pixel BASE (0x8000) redirect (U16->W16, 44-word cave 0xc44500, commit 0x8c1bb8; credit Maximapple GPL-3.0). HW A/B proven on 3840x2560 PAL ZV-E1 2.02 (zve1#34, ISO 12800 dark-frame: very bright 92->0, bright 301->1, medium 729->7, faint 1,352->32, peak 64,824->22,953) + ARM64 & Thumb-2 Unicorn verified (4224x2816 h=2832 +8-row rect.y_off fix per zve1#49@b8ad165 is offline-emulated)."
+    },
+    {
+      "body_id": "fx3_702",
+      "firmware": "7.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC HS / S / S-I 4K (DDX)",
+      "pack": "ddxbase",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Open-gate dead/hot-pixel BASE (0x8000) redirect (U16->W16, 44-word cave 0xacaf40, commit 0x79655c; credit Maximapple GPL-3.0). Byte + ARM64 ELF + ARM32 Thumb-2 Unicorn verified (fx3#24 + 4224x2816 +8-row fix @ d9b3363); awaiting physical FX3 capture."
+    },
+    {
+      "body_id": "a7s3_501",
+      "firmware": "5.01",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC HS / S / S-I 4K (DDX)",
+      "pack": "ddxbase",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Open-gate dead/hot-pixel BASE (0x8000) redirect (U16->W16, 44-word cave 0xae3f40, commit 0x7abe34; credit Maximapple GPL-3.0). Byte + ARM64 ELF + ARM32 Thumb-2 Unicorn verified (a7siii#14 + 4224x2816 +8-row fix @ 59d887f); awaiting physical a7S III capture."
+    },
+    {
+      "body_id": "a7iv_602",
+      "firmware": "6.02",
+      "fps": "23.98p / 25p / 29.97p",
+      "codec": "XAVC HS / S / S-I 4K (DDX)",
+      "pack": "ddxbase",
+      "tier": "experimental",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "no",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Open-gate dead/hot-pixel BASE (0x8000) redirect (U16->W16, cave 0xb10f40, commit 0x7d9ea4; credit Maximapple GPL-3.0). Byte + ARM64 ELF Unicorn verified (a7iv#20); awaiting physical a7 IV capture."
+    },
+    {
+      "body_id": "fx30_601",
+      "firmware": "6.01",
+      "fps": "23.98p / 25p / 29.97p / 50p",
+      "codec": "XAVC HS / S / S-I 4K (DDX)",
+      "pack": "ddxbase",
+      "tier": "recommended",
+      "evidence": {
+        "byte_verified": "yes",
+        "emulator_verified": "yes",
+        "hardware_recorded": "yes",
+        "clip_xml_validated": "no",
+        "gyroflow_verified": "no",
+        "catalyst_verified": "no",
+        "nle_verified": "no",
+        "playback_verified": "no",
+        "long_take_verified": "no",
+        "field_ready": "no"
+      },
+      "notes": "Open-gate dead/hot-pixel BASE (0x8000) redirect + sub-quad X shifter (U16->W16, 133-word dual cave 0xb79dc0, commits 0x723c8c + 0x825bb4; credit Maximapple GPL-3.0). HW A/B + 61-min endurance proven on NTSC FX30 6.01 for 4K (y_off=96) and 5.7K (y_off=94) per fx30#46 (PR #35) + ARM64 & Thumb-2 Unicorn verified."
     },
     {
       "body_id": "zve10m2_102",
