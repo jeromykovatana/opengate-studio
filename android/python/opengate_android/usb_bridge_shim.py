@@ -8,6 +8,7 @@ enumeration timeouts.
 """
 from __future__ import annotations
 
+import json
 import sys
 import types
 from dataclasses import dataclass
@@ -71,6 +72,76 @@ def _map_get(mapping: Any, key: str, default: Any = None) -> Any:
             return default
 
 
+def _iter_sequence(seq: Any) -> list[Any]:
+    """Convert Python sequences, Java arrays, or Chaquopy ``java.util.List`` proxies to ``list``."""
+    if seq is None:
+        return []
+    if isinstance(seq, (list, tuple)):
+        return list(seq)
+    to_array = getattr(seq, "toArray", None)
+    if callable(to_array):
+        arr = to_array()
+        return [arr[i] for i in range(len(arr))]
+    size_fn = getattr(seq, "size", None)
+    get_fn = getattr(seq, "get", None)
+    if callable(size_fn) and callable(get_fn):
+        return [get_fn(i) for i in range(_to_int(size_fn()))]
+    return list(seq)
+
+
+def _to_int(val: Any, default: int = 0) -> int:
+    """Convert Python ``int`` or Chaquopy ``java.lang.Number`` / ``Integer`` to ``int``."""
+    if val is None:
+        return default
+    if isinstance(val, (bool, int)):
+        return int(val)
+    int_val = getattr(val, "intValue", None)
+    if callable(int_val):
+        return int(int_val())
+    return int(val)
+
+
+def _read_raw_devices(bridge: Any, id_vendor: int | None) -> list[Any]:
+    """Read raw device descriptors via ``findDevicesJson`` (preferred) or ``findDevices``."""
+    find_json = getattr(bridge, "findDevicesJson", None)
+    if callable(find_json):
+        raw_json = find_json(id_vendor)
+        parsed = json.loads(str(raw_json or "[]"))
+        return parsed if isinstance(parsed, list) else []
+    return _iter_sequence(bridge.findDevices(id_vendor))
+
+
+def describe_bridge_devices(bridge: Any, id_vendor: int | None = 0x054C) -> list[dict[str, Any]]:
+    """Return privacy-safe Sony USB descriptors (no serials) from ``UsbBridge``."""
+    out: list[dict[str, Any]] = []
+    for desc in _read_raw_devices(bridge, id_vendor):
+        vid = _to_int(_map_get(desc, "idVendor"))
+        pid = _to_int(_map_get(desc, "idProduct"))
+        if id_vendor is not None and vid != _to_int(id_vendor):
+            continue
+        ifaces_out: list[dict[str, Any]] = []
+        for iface_d in _iter_sequence(_map_get(desc, "interfaces", [])):
+            eps = _iter_sequence(_map_get(iface_d, "endpoints", []))
+            ifaces_out.append({
+                "number": _to_int(_map_get(iface_d, "number", 0)),
+                "interfaceClass": _to_int(_map_get(iface_d, "interfaceClass")),
+                "interfaceSubclass": _to_int(_map_get(iface_d, "interfaceSubclass", 0)),
+                "interfaceProtocol": _to_int(_map_get(iface_d, "interfaceProtocol", 0)),
+                "endpointCount": len(eps),
+            })
+        has_perm_raw = _map_get(desc, "hasPermission", None)
+        raw_id = _map_get(desc, "deviceId")
+        out.append({
+            "deviceId": raw_id if isinstance(raw_id, str) else _to_int(raw_id),
+            "idVendor": vid,
+            "idProduct": pid,
+            "productName": str(_map_get(desc, "productName", "") or ""),
+            "hasPermission": None if has_perm_raw is None else bool(has_perm_raw),
+            "interfaces": ifaces_out,
+        })
+    return out
+
+
 @dataclass(frozen=True)
 class AndroidUsbEndpoint:
     bEndpointAddress: int
@@ -87,9 +158,11 @@ class AndroidUsbInterface:
         bInterfaceClass: int,
         bInterfaceProtocol: int,
         endpoints: list[AndroidUsbEndpoint],
+        bInterfaceSubclass: int = 0,
     ) -> None:
         self.bInterfaceNumber = interface_number
         self.bInterfaceClass = bInterfaceClass
+        self.bInterfaceSubclass = bInterfaceSubclass
         self.bInterfaceProtocol = bInterfaceProtocol
         self._endpoints = list(endpoints)
 
@@ -152,12 +225,21 @@ class AndroidUsbDevice:
         if self._cancel_check is not None and self._cancel_check():
             raise AndroidUsbError("Cancelled before opening USB device")
         if self._handle is None:
+            dev_id = self.device_id if isinstance(self.device_id, str) else _to_int(self.device_id)
             try:
-                self._handle = self._bridge.openAndClaim(self.device_id, self.default_timeout)
+                self._handle = self._bridge.openAndClaim(dev_id, self.default_timeout)
             except Exception as exc:
                 raise AndroidUsbError(f"openAndClaim failed: {exc}") from exc
             if self._handle is None:
-                raise AndroidUsbError("USB permission denied or device disconnected")
+                detail = ""
+                get_err = getattr(self._bridge, "getLastErrorMessage", None)
+                if callable(get_err):
+                    try:
+                        detail = str(get_err() or "").strip()
+                    except Exception:
+                        detail = ""
+                msg = detail or "USB permission denied or device disconnected"
+                raise AndroidUsbError(msg)
         return self._handle
 
     def is_kernel_driver_active(self, interface: int = 0) -> bool:
@@ -285,39 +367,42 @@ class AndroidUsbBackend:
         if self.cancel_check is not None and self.cancel_check():
             return [] if find_all else None
 
-        raw_devices = self.bridge.findDevices(idVendor)
+        raw_devices = _read_raw_devices(self.bridge, idVendor)
         devices: list[AndroidUsbDevice] = []
-        for desc in raw_devices or []:
-            vid = int(_map_get(desc, "idVendor"))
-            pid = int(_map_get(desc, "idProduct"))
-            if idVendor is not None and vid != int(idVendor):
+        for desc in raw_devices:
+            vid = _to_int(_map_get(desc, "idVendor"))
+            pid = _to_int(_map_get(desc, "idProduct"))
+            if idVendor is not None and vid != _to_int(idVendor):
                 continue
-            if idProduct is not None and pid != int(idProduct):
+            if idProduct is not None and pid != _to_int(idProduct):
                 continue
 
             ifaces: list[AndroidUsbInterface] = []
-            for iface_d in _map_get(desc, "interfaces", []) or []:
+            for iface_d in _iter_sequence(_map_get(desc, "interfaces", [])):
                 eps = [
                     AndroidUsbEndpoint(
-                        bEndpointAddress=int(_map_get(ep_d, "address")),
-                        bmAttributes=int(_map_get(ep_d, "attributes", ENDPOINT_TYPE_BULK)),
-                        wMaxPacketSize=int(_map_get(ep_d, "maxPacketSize", 512)),
+                        bEndpointAddress=_to_int(_map_get(ep_d, "address")),
+                        bmAttributes=_to_int(_map_get(ep_d, "attributes", ENDPOINT_TYPE_BULK), ENDPOINT_TYPE_BULK),
+                        wMaxPacketSize=_to_int(_map_get(ep_d, "maxPacketSize", 512), 512),
                     )
-                    for ep_d in (_map_get(iface_d, "endpoints", []) or [])
+                    for ep_d in _iter_sequence(_map_get(iface_d, "endpoints", []))
                 ]
                 ifaces.append(
                     AndroidUsbInterface(
-                        interface_number=int(_map_get(iface_d, "number", 0)),
-                        bInterfaceClass=int(_map_get(iface_d, "interfaceClass")),
-                        bInterfaceProtocol=int(_map_get(iface_d, "interfaceProtocol", 0)),
+                        interface_number=_to_int(_map_get(iface_d, "number", 0)),
+                        bInterfaceClass=_to_int(_map_get(iface_d, "interfaceClass")),
+                        bInterfaceProtocol=_to_int(_map_get(iface_d, "interfaceProtocol", 0)),
                         endpoints=eps,
+                        bInterfaceSubclass=_to_int(_map_get(iface_d, "interfaceSubclass", 0)),
                     )
                 )
 
+            raw_dev_id = _map_get(desc, "deviceId")
+            dev_id = raw_dev_id if isinstance(raw_dev_id, str) else _to_int(raw_dev_id)
             devices.append(
                 AndroidUsbDevice(
                     self.bridge,
-                    _map_get(desc, "deviceId"),
+                    dev_id,
                     vid,
                     pid,
                     ifaces,
@@ -335,6 +420,14 @@ class AndroidUsbBackend:
 _SAVED_USB_MODULES: dict[str, types.ModuleType] | None = None
 
 
+def _clear_pmca_libusb_cache() -> None:
+    """Drop cached ``pmca.usb.driver.generic.libusb`` module & parent attribute."""
+    sys.modules.pop("pmca.usb.driver.generic.libusb", None)
+    generic_pkg = sys.modules.get("pmca.usb.driver.generic")
+    if generic_pkg is not None and hasattr(generic_pkg, "libusb"):
+        delattr(generic_pkg, "libusb")
+
+
 def install_usb_shim(
     bridge: Any,
     *,
@@ -349,6 +442,7 @@ def install_usb_shim(
         }
     for name in [k for k in sys.modules if k == "usb" or k.startswith("usb.")]:
         sys.modules.pop(name, None)
+    _clear_pmca_libusb_cache()
 
     backend = AndroidUsbBackend(
         bridge,
@@ -424,6 +518,7 @@ def uninstall_usb_shim() -> None:
     global _SAVED_USB_MODULES
     for name in [k for k in sys.modules if k == "usb" or k.startswith("usb.")]:
         sys.modules.pop(name, None)
+    _clear_pmca_libusb_cache()
     if _SAVED_USB_MODULES is not None:
         sys.modules.update(_SAVED_USB_MODULES)
         _SAVED_USB_MODULES = None

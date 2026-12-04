@@ -792,11 +792,11 @@ def known_answer(session, camera):
     else:
         raise c.StopTest("reading %s: status %s" % (KNOWN_PATH.decode(), text(status)))
     if not there:
-        raise c.StopTest("DeviceInfo.xml does not match the 6.02 file (the camera returned no file); nothing else is sent")
+        raise c.StopTest("DeviceInfo.xml does not match the %s file (the camera returned no file); nothing else is sent" % c.EXPECTED_FIRMWARE)
     if data != want:
-        raise c.StopTest("DeviceInfo.xml does not match the 6.02 file (the camera returned %d bytes, SHA-256 %s; the 6.02 file has %d); nothing else is sent"
-                         % (len(data), c.sha256(data)[:16], len(want)))
-    session.say("Known-answer read: DeviceInfo.xml equals the 6.02 file")
+        raise c.StopTest("DeviceInfo.xml does not match the %s file (the camera returned %d bytes, SHA-256 %s; the %s file has %d); nothing else is sent"
+                         % (c.EXPECTED_FIRMWARE, len(data), c.sha256(data)[:16], c.EXPECTED_FIRMWARE, len(want)))
+    session.say("Known-answer read: DeviceInfo.xml equals the %s file" % c.EXPECTED_FIRMWARE)
 
 
 def remove(session, camera, out):
