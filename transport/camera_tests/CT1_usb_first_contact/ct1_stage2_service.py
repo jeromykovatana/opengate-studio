@@ -117,8 +117,8 @@ def reads(session, camera, probes, pred):
         if index == 0:
             want = pred["files"][shown]
             if (len(payload), result["sha256"]) != (want["bytes"], want["sha256"]):
-                raise c.StopTest("DeviceInfo.xml does not match the 6.02 file; stopping before the second read")
-            session.say("  matches the file in the 6.02 update")
+                raise c.StopTest("DeviceInfo.xml does not match the %s file; stopping before the second read" % c.EXPECTED_FIRMWARE)
+            session.say("  matches the file in the %s update" % c.EXPECTED_FIRMWARE)
 
 
 # ------------------------------------------------------------ real USB devices

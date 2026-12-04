@@ -203,7 +203,20 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
             val ids = devs.joinToString(", ") { d ->
                 val pid = (d["idProduct"] as? Int) ?: 0
                 val name = (d["productName"] as? String)?.trim().orEmpty()
-                if (name.isNotEmpty()) "054c:%04x (%s)".format(pid, name) else "054c:%04x".format(pid)
+                val ifaces = (d["interfaces"] as? List<*>)?.mapNotNull { it as? Map<*, *> }.orEmpty()
+                val ifaceDesc = ifaces.joinToString("+") { iface ->
+                    val num = (iface["number"] as? Int) ?: 0
+                    val cls = (iface["interfaceClass"] as? Int) ?: -1
+                    val proto = (iface["interfaceProtocol"] as? Int) ?: 0
+                    "if$num=cls$cls/proto%02x".format(proto)
+                }.ifEmpty { "no-ifaces" }
+                val perm = if ((d["hasPermission"] as? Boolean) == true) "yes" else "no"
+                val detail = listOfNotNull(
+                    name.ifEmpty { null },
+                    ifaceDesc,
+                    "perm=$perm"
+                ).joinToString(", ")
+                "054c:%04x (%s)".format(pid, detail)
             }
             "${devs.size} Sony USB device(s) detected: $ids"
         }
@@ -288,6 +301,15 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                     ) { ev: JSONObject ->
                         scope.launch(Dispatchers.Main) {
                             when (val kind = ev.optString("type")) {
+                                "companion_start" -> {
+                                    // Diagnostic header event persisted to JSONL; no UI noise needed.
+                                }
+                                "usb_diagnostic" -> {
+                                    val msg = ev.optString("message")
+                                    if (msg.isNotEmpty()) {
+                                        eventLog.add("USB DIAG: $msg")
+                                    }
+                                }
                                 "plan" -> {
                                     val stepsArr = ev.optJSONArray("steps")
                                     totalStepsCount = stepsArr?.length() ?: 1
@@ -305,6 +327,10 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                                         OpenGateForegroundService.updateStatus(context, statusHeadline)
                                     }
                                     eventLog.add("PROMPT: $statusHeadline")
+                                    val diag = ev.optString("diagnostic")
+                                    if (diag.isNotEmpty()) {
+                                        eventLog.add("USB DIAG: $diag")
+                                    }
                                 }
                                 "wait_movie_replug" -> {
                                     promptTitle = ev.optString("title", "Switch camera to Movie mode")
@@ -963,7 +989,9 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                             onClick = {
                                 scope.launch {
                                     val exp = withContext(Dispatchers.IO) { bridge.exportBundle() }
-                                    if (exp.ok) {
+                                    if (exp.ok && exp.exportedCount == 0) {
+                                        exportNotice = "No session or diagnostic files recorded yet — run a check or apply first."
+                                    } else if (exp.ok) {
                                         val file = File(exp.zipPath)
                                         val uri = FileProvider.getUriForFile(
                                             context,
