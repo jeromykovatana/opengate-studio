@@ -5,7 +5,7 @@ Generates:
   - expected_sites_ogsq_s3_v6.h            (L5/L6: 0x8c0 + 0x820 MULTI_REC NTSC/PAL, 40 cp_sites + 2 stored records)
   - expected_mp_ogfile2560_hs_s_s3_v3.h    (V19/V20: 23.98p/25p/29.97p 149 av-cam + 12 libmpr incl. mp4_3x2 = 161 sites)
   - expected_mp_ogfile2560_hs_s_s3_nometa.h (L19/L20: 23.98p/25p/29.97p fallback 149 av-cam + 4 libmpr = 153 sites)
-  - expected_words_hdmi32_s3_501.h         (H16/H17: 28 aligned 4-byte ram_word entries + 15 guards)
+  - expected_words_hdmi32_s3_501.h         (H16/H17: 30 aligned 4-byte ram_word entries + 15 guards)
   - expected_mp_og_highbitrate_s3_501.h    (B19/B20: 108 av-cam sites + 54 av guards + 1 libmpr ELF magic guard)
   - expected_mp_og_xavcsi_addon_s3_501.h   (I19/I20: 62 orthogonal XAVC S-I 23.98p/25p/29.97p delta sites)
   - s3_expected.h, s3_expected.json        (s3read_v9: 25 cp_sites, 12 lm_sites, 101 av_sites)
@@ -482,7 +482,7 @@ def emit_hdmi32_words(cp: bytes) -> tuple[str, int, int]:
             patched[ram - BASE + idx] = new[idx]
 
     word_addrs = sorted({a & ~3 for a in touched})
-    assert len(word_addrs) == 28, f"Expected 28 aligned words on s3_501, got {len(word_addrs)}"
+    assert len(word_addrs) == 30, f"Expected 30 aligned words on s3_501, got {len(word_addrs)}"
     words: list[tuple[int, bytes, bytes]] = []
     for w in word_addrs:
         st = cp[w - BASE:w - BASE + 4]
