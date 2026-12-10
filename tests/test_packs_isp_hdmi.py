@@ -828,6 +828,8 @@ class TestPacksIspHdmi(unittest.TestCase):
                 mu.reg_write(c32.UC_ARM_REG_R3, out_r)
                 mu.reg_write(c32.UC_ARM_REG_LR, stop)
                 mu.emu_start(sc["hdmi_fn"] | 1, stop, count=500)
+                self.assertEqual(mu.reg_read(c32.UC_ARM_REG_PC), stop, f"{body_id} hdmi_desqueeze_ratio did not return")
+                self.assertEqual(mu.reg_read(c32.UC_ARM_REG_SP), sp, f"{body_id} hdmi_desqueeze_ratio SP unbalanced")
                 return struct.unpack("<4H", mu.mem_read(out_r, 8))
 
             # 1. Open-gate 3:2 (drv=0x8c0 / 0x820): 1.8x -> 10/27 (800->296 LCD, 1920->712 HDMI); 1.7x -> 20/51 (800->312 LCD, 1920->752 HDMI)
@@ -838,9 +840,8 @@ class TestPacksIspHdmi(unittest.TestCase):
                 self.assertEqual(call_hdmi(bytes(cp), sc["c17"], 10, 2, drv)[3], 752)
                 self.assertEqual(call_hdmi(bytes(cp_with_p16), sc["c18"], 10, 2, drv)[3], 712)
                 self.assertEqual(call_hdmi(bytes(cp_with_p16), sc["c17"], 10, 2, drv)[3], 752)
-                if body_id == "zve1_202":
-                    self.assertEqual(call_hdmi(bytes(cp_with_h16), sc["c18"], 10, 2, drv)[3], 712)
-                    self.assertEqual(call_hdmi(bytes(cp_with_h16), sc["c17"], 10, 2, drv)[3], 752)
+                self.assertEqual(call_hdmi(bytes(cp_with_h16), sc["c18"], 10, 2, drv)[3], 712)
+                self.assertEqual(call_hdmi(bytes(cp_with_h16), sc["c17"], 10, 2, drv)[3], 752)
 
             # 2. Stock 16:9 / HFR (drv=0xae0 / 0x800): 1.8x -> 5/16 (800->252 LCD, 1920->600 HDMI); 1.7x -> 45/136 (800->264 LCD, 1920->636 HDMI)
             for drv in (0xAE0, 0x800, 0xAA0):

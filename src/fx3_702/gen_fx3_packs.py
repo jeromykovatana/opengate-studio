@@ -5,7 +5,7 @@ Generates:
   - expected_sites_ogsq_fx3_v2.h            (L5/L6: 0x8c0 + 0x820 MULTI_REC NTSC/PAL, 40 cp_sites + 2 stored records)
   - expected_mp_ogfile2560_hs_s_fx3_v3.h    (V19/V20: 23.98p/25p/29.97p 149 av-cam + 12 libmpr incl. mp4_3x2 = 161 sites)
   - expected_mp_ogfile2560_hs_s_fx3_nometa.h (L19/L20: 23.98p/25p/29.97p fallback 149 av-cam + 4 libmpr = 153 sites)
-  - expected_words_hdmi32_fx3_702.h         (H16/H17: 18 aligned 4-byte ram_word entries + 7 guards)
+  - expected_words_hdmi32_fx3_702.h         (H16/H17: 20 aligned 4-byte ram_word entries + 7 guards)
   - expected_mp_og_highbitrate_fx3_702.h    (B19/B20: 108 av-cam sites + 54 av guards + 1 libmpr ELF magic guard)
   - expected_mp_og_xavcsi_addon_fx3_702.h   (I19/I20: 62 orthogonal XAVC S-I 23.98p/25p/29.97p delta sites)
   - fx3_expected.h, fx3_expected.json        (fx3read_v2: 55 cp_sites, 12 lm_sites, 101 av_sites)
@@ -460,7 +460,7 @@ def emit_hdmi32_words(cp: bytes) -> tuple[str, int, int]:
             patched[ram - BASE + idx] = new[idx]
 
     word_addrs = sorted({a & ~3 for a in touched})
-    assert len(word_addrs) == 18, f"Expected 18 aligned words on fx3_702, got {len(word_addrs)}"
+    assert len(word_addrs) == 20, f"Expected 20 aligned words on fx3_702, got {len(word_addrs)}"
     words: list[tuple[int, bytes, bytes]] = []
     for w in word_addrs:
         st = cp[w - BASE:w - BASE + 4]

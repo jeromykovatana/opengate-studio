@@ -81,30 +81,43 @@
       "note": "hdmi_desqueeze_ratio 0x1dfb18: 2.0x default 3/8 -> 1/3 (3:1 uncropped whole 3:2 frame)"
     },
     {
+      "id": "HDMI-hdsq-ilace-b",
+      "binary": "cpapp-b.bin",
+      "file_off": "0xd7c2a",
+      "ram_address": "0x1dfc2a",
+      "length": 2,
+      "old": "0ae0",
+      "new": "09e0",
+      "code": true,
+      "old_asm": "b #0x1dfc42",
+      "new_asm": "b #0x1dfc40",
+      "note": "hdmi_desqueeze_ratio interlaced path joins compacted epilogue (2B earlier after bic compaction)"
+    },
+    {
       "id": "HDMI-hdsq-tail-1",
       "binary": "cpapp-b.bin",
-      "file_off": "0xd7c42",
-      "ram_address": "0x1dfc42",
-      "length": 14,
-      "old": "4ff6fc71a9f806000840c0eb1840",
-      "new": "a9f80600c0eb184000ebd0704008",
+      "file_off": "0xd7c3c",
+      "ram_address": "0x1dfc3c",
+      "length": 16,
+      "old": "4ff6fc7108404ff6fc71a9f806000840",
+      "new": "20f00300a9f80600c0eb184000ebd070",
       "code": true,
-      "old_asm": "movw r1, #0xfffc; strh.w r0, [sb, #6]; ands r0, r1; rsb r0, r0, r8, lsr #16",
-      "new_asm": "strh.w r0, [sb, #6]; rsb r0, r0, r8, lsr #16; add.w r0, r0, r0, lsr #31; lsrs r0, r0, #1",
-      "note": "hdmi_desqueeze_ratio epilogue compaction (drop redundant movw/ands 0xfffc since both paths already cleared bits [1:0])"
+      "old_asm": "movw r1, #0xfffc; ands r0, r1; movw r1, #0xfffc; strh.w r0, [sb, #6]; ands r0, r1",
+      "new_asm": "bic r0, r0, #3; strh.w r0, [sb, #6]; rsb r0, r0, r8, lsr #16; add.w r0, r0, r0, lsr #31",
+      "note": "hdmi_desqueeze_ratio epilogue compaction: replace 6B movw+ands with 4B bic r0,r0,#3 (r0 < 34000 for all uint16 widths) and drop redundant 6B movw+ands"
     },
     {
       "id": "HDMI-hdsq-tail-2",
       "binary": "cpapp-b.bin",
-      "file_off": "0xd7c50",
-      "ram_address": "0x1dfc50",
-      "length": 10,
-      "old": "00ebd0704008a9f80200",
-      "new": "a9f8020004250924cfe7",
+      "file_off": "0xd7c4c",
+      "ram_address": "0x1dfc4c",
+      "length": 14,
+      "old": "c0eb184000ebd0704008a9f80200",
+      "new": "4008a9f8020002e004250924cfe7",
       "code": true,
-      "old_asm": "add.w r0, r0, r0, lsr #31; lsrs r0, r0, #1; strh.w r0, [sb, #2]",
-      "new_asm": "strh.w r0, [sb, #2]; movs r5, #4; movs r4, #9; b #0x1dfbfa",
-      "note": "hdmi_desqueeze_ratio 1.5x 16:9 trampoline at 0x1dfc54: 4/9 (2.25:1) -> b 0x1dfbfa"
+      "old_asm": "rsb r0, r0, r8, lsr #16; add.w r0, r0, r0, lsr #31; lsrs r0, r0, #1; strh.w r0, [sb, #2]",
+      "new_asm": "lsrs r0, r0, #1; strh.w r0, [sb, #2]; b #0x1dfc5a; movs r5, #4; movs r4, #9; b #0x1dfbfa",
+      "note": "hdmi_desqueeze_ratio epilogue branch over 1.5x trampoline (-> pop) + 1.5x 16:9 trampoline (4/9 = 2.25:1)"
     },
     {
       "id": "HDMI-hdsq-13x",
@@ -184,11 +197,11 @@
     },
     {
       "binary": "cpapp-b.bin",
-      "file_off": "0xd7c20",
-      "ram_address": "0x1dfc20",
+      "file_off": "0xd7c10",
+      "ram_address": "0x1dfc10",
       "length": 16,
-      "bytes": "f871c0f2010101ea40000ae0a8b24843",
-      "note": "hdmi_desqueeze_ratio height/centering math"
+      "bytes": "4843610010fa81f0a1b2b0fbf1f04ff6",
+      "note": "hdmi_desqueeze_ratio interlaced division arithmetic (outside interlaced branch patch)"
     }
   ]
 }
