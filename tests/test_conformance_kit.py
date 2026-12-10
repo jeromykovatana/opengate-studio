@@ -459,6 +459,7 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertTrue(cli_res["selftest"])
         self.assertEqual(sconf.normalize_body_id("ILME-FX3A"), "fx3a_200")
         self.assertEqual(sconf.normalize_body_id("fx3a_202"), "fx3a_202")
+        self.assertEqual(sconf.normalize_body_id("ILME-FX30"), "fx30_601")
         self.assertEqual(sconf.normalize_body_id("ILCE-6700"), "a6700_200")
         self.assertEqual(sconf.normalize_body_id("ILCE-7M4"), "a7iv_602")
 
@@ -708,6 +709,7 @@ class ConformanceKitTests(unittest.TestCase):
         self.assertTrue(cli_res["selftest"])
         self.assertEqual(sconf.normalize_body_id("ILME-FX3A"), "fx3a_200")
         self.assertEqual(sconf.normalize_body_id("fx3a_202"), "fx3a_202")
+        self.assertEqual(sconf.normalize_body_id("ILME-FX30"), "fx30_601")
         self.assertEqual(sconf.normalize_body_id("ILCE-6700"), "a6700_200")
         self.assertEqual(sconf.normalize_body_id("ILCE-7M4"), "a7iv_602")
 

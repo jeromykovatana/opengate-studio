@@ -48,6 +48,13 @@ PROBE_BODY_META: dict[str, dict[str, str]] = {
         "expected_json": "fx3a_expected.json",
         "appfw_sha256": "1c69fa20282097c11a5d6cb133f1b706cbbf046e5719b377b0d29f259dfd2725",
     },
+    "fx30_601": {
+        "reader": "fx30read",
+        "header_model": "ILME-FX30",
+        "firmware": "6.01",
+        "expected_json": "fx30_expected.json",
+        "appfw_sha256": "72d9136ff0ace1a10220f3da354fb61b1b8aa61236b62f5a42d5cbe4afb24883",
+    },
     "a6700_200": {
         "reader": "a6700read",
         "header_model": "ILCE-6700",

@@ -1,0 +1,127 @@
+{
+ "schema_version": 1,
+ "design": "avdec32_fx30_601",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "title": "FX30 6.01 in-camera 3:2 playback decoder (14 av-cam.bin code words across 7 pages + table 0xbf6570)",
+ "persistent_writes": false,
+ "artifact_sha256": {
+  "av-cam.bin": "35a17d2db0131a1c2a83f29a11722b69924ea70eae801ff69d343cecddded8a3"
+ },
+ "ad_kva": "0xffffffc001000000",
+ "ad_align": "0x200000",
+ "ad_data_page": "0xbf6000",
+ "code_sites": [
+  {
+   "file_off": "0x1c4cc8",
+   "old": "49515911",
+   "new": "49015e11",
+   "note": "avc/play guard dim -> 2560"
+  },
+  {
+   "file_off": "0x21717c",
+   "old": "a28f8052",
+   "new": "828f8052",
+   "note": "dec alloc width"
+  },
+  {
+   "file_off": "0x217188",
+   "old": "b48f8052",
+   "new": "948f8052",
+   "note": "dec alloc stride/buf"
+  },
+  {
+   "file_off": "0x2171f8",
+   "old": "e28f8052",
+   "new": "c28f8052",
+   "note": "dec alloc secondary width"
+  },
+  {
+   "file_off": "0x217204",
+   "old": "f58f8052",
+   "new": "d58f8052",
+   "note": "dec alloc secondary buf"
+  },
+  {
+   "file_off": "0x218990",
+   "old": "e80b1f32",
+   "new": "a8018052",
+   "note": "dec capability aspect/size bit"
+  },
+  {
+   "file_off": "0x236694",
+   "old": "e9525911",
+   "new": "e9025e11",
+   "note": "dec check A -> 2560"
+  },
+  {
+   "file_off": "0x236758",
+   "old": "e9525911",
+   "new": "e9025e11",
+   "note": "dec check B -> 2560"
+  },
+  {
+   "file_off": "0x236ae0",
+   "old": "4a515911",
+   "new": "4a015e11",
+   "note": "dec check C -> 2560"
+  },
+  {
+   "file_off": "0x239fc4",
+   "old": "09535911",
+   "new": "09035e11",
+   "note": "dec check D -> 2560"
+  },
+  {
+   "file_off": "0x23bd6c",
+   "old": "e00317aa",
+   "new": "17000014",
+   "note": "dec aspect accept branch"
+  },
+  {
+   "file_off": "0x23e0f0",
+   "old": "081c8252",
+   "new": "08408152",
+   "note": "get_aspect_ratio 3840x2560 case"
+  },
+  {
+   "file_off": "0x23e100",
+   "old": "e90f1732",
+   "new": "09e08152",
+   "note": "get_aspect_ratio h -> 2560"
+  },
+  {
+   "file_off": "0x23e10c",
+   "old": "e9031f32",
+   "new": "29008052",
+   "note": "get_aspect_ratio return 1 (3:2)"
+  }
+ ],
+ "data_sites": [
+  {
+   "file_off": "0xbf6570",
+   "old": "00107008",
+   "new": "0a1ee010",
+   "note": "play alloc cap table entry"
+  }
+ ],
+ "data_guards": [
+  {
+   "file_off": "0xbf6574",
+   "bytes": "010200000200000003000708"
+  },
+  {
+   "file_off": "0xbf6580",
+   "bytes": "01000000001070080102000002000000"
+  },
+  {
+   "file_off": "0xbf6590",
+   "bytes": "03000703010000008007400401020000"
+  },
+  {
+   "file_off": "0xbf65a0",
+   "bytes": "020000000300070301000000"
+  }
+ ]
+}

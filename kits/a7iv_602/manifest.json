@@ -267,7 +267,7 @@
         "K6",
         "L14"
       ],
-      "summary": "Standalone 5760x3840 1:1 sensor readout + split-rule/0x43f buffer + XAVC S/HS 300M M=1 (mutually exclusive with 4K core_open_gate & mp4_3x2)"
+      "summary": "Standalone 5760x3840 1:1 sensor readout + split-rule/0x43f buffer + XAVC S/HS 300M M=1 (mutually exclusive with 4K core_open_gate & mp4_3x2). WARNING: K16 0x143c9b8 writes inside CamShadow NVRAM BKID 0x00030072 — always run K17 putback before a normal power-off."
     }
   },
   "fused_presets": {

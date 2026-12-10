@@ -41,6 +41,9 @@ _BODY_ALIASES: dict[str, str] = {
     "fx3a_200": "fx3a_200",
     "fx3a_202": "fx3a_202",
     "ilme-fx3a": "fx3a_200",
+    "fx30": "fx30_601",
+    "fx30_601": "fx30_601",
+    "ilme-fx30": "fx30_601",
     "a6700": "a6700_200",
     "a6700_200": "a6700_200",
     "ilce-6700": "a6700_200",
@@ -358,7 +361,7 @@ def diagnose_clip_gyro(
     else:
         body_id = "auto"
 
-    known_bodies = {"zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "a6700_200", "a7iv_602", "a7c_203", "zve10_203"}
+    known_bodies = {"zve1_202", "a7s3_501", "fx3_702", "fx3a_200", "fx3a_202", "fx30_601", "a6700_200", "a7iv_602", "a7c_203", "zve10_203"}
     unknown_explicit_body = explicit_body is not None and explicit_body not in known_bodies
 
     # Evaluate condition groups

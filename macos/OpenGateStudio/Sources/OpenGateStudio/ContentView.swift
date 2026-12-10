@@ -104,6 +104,7 @@ public struct ContentView: View {
                 Text("FX3 7.02").tag("fx3_702")
                 Text("FX3A 2.00").tag("fx3a_200")
                 Text("FX3A 2.02").tag("fx3a_202")
+                Text("FX30 6.01").tag("fx30_601")
                 Text("a6700 2.00").tag("a6700_200")
                 Text("a7 IV 6.02").tag("a7iv_602")
                 Text("a7C 2.03").tag("a7c_203")

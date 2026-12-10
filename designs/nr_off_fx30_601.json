@@ -1,0 +1,65 @@
+{
+ "schema_version": 1,
+ "design": "nr_off_fx30_601",
+ "build": "fx30_601",
+ "version_txt": "31182_15.2025122501",
+ "camera": "ILME-FX30 (FX30), firmware 6.01",
+ "title": "Spatial + Temporal Movie Noise Reduction Off (volatile cp RAM)",
+ "persistent_writes": false,
+ "cp_bounds": {
+  "load_base": "0x108000",
+  "ram_end": "0x11744a8",
+  "cp_lo": "0xc0000",
+  "cp_hi": "0x2700000"
+ },
+ "artifact_sha256": {
+  "cp_image": "2877ba56332e9157bfea7610b2ac8561e6edfbea9c26ff8bafa0531f8fe3a247"
+ },
+ "patches": [
+  {
+   "id": "NR-OFF-temporal",
+   "binary": "runtime_bss",
+   "ram_address": "0x155d6cc",
+   "byte_address": "0x155d6cd",
+   "length": 4,
+   "old": "00000000",
+   "new": "00010000",
+   "runtime_bss_word": true,
+   "note": "CamNrv movie sequence setup [0x0155d620 + 0xad = 0x0155d6cd] = 1"
+  },
+  {
+   "id": "NR-OFF-spatial",
+   "binary": "runtime_bss",
+   "ram_address": "0x1b3df98",
+   "byte_address": "0x1b3df99",
+   "length": 4,
+   "old": "00000000",
+   "new": "00010000",
+   "runtime_bss_word": true,
+   "note": "CAMNRS::job_YC_CalcParam [0x01b3de20 + 0x179 = 0x01b3df99] = 1"
+  }
+ ],
+ "guards": [
+  {
+   "binary": "cp_image",
+   "file_off": "0x36474e",
+   "ram_address": "0x46c74e",
+   "length": 16,
+   "bytes": "92f8ad20032a1fd0022a21d0012a7ff4"
+  },
+  {
+   "binary": "cp_image",
+   "file_off": "0x23bfde",
+   "ram_address": "0x343fde",
+   "length": 16,
+   "bytes": "99f87911f1b102291cd00129f2d00ff6"
+  },
+  {
+   "binary": "cp_image",
+   "file_off": "0x787fea",
+   "ram_address": "0x88ffea",
+   "length": 16,
+   "bytes": "4df62066c0f2b316008ab080a0f5e060"
+  }
+ ]
+}
