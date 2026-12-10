@@ -381,8 +381,11 @@ def connect(session):
 
 def take_over_from_macos(session, inner):
     """macOS keeps its own mass-storage driver on the camera. libusb can talk to it only once that driver lets go,
-    which macOS allows only as root. The card is unmounted first; then PMCA-RE's UsbBackend.reset() detaches the
-    driver from interface 0. Nothing is sent to the camera here."""
+    which macOS allows only as root (and, on macOS 27.2, only when started from Terminal with Removable Volumes
+    access). The card is unmounted first; then PMCA-RE's UsbBackend.reset() detaches the driver from interface 0,
+    we verify interface 0 no longer reports a kernel driver attached, and we probe claim_interface(0) +
+    release_interface(0) because Darwin's is_kernel_driver_active(0) can return False when IOUSBMassStorageDriver
+    still holds exclusive ownership. Nothing is sent to the camera here."""
     import os
     import time
     import usb.core
@@ -464,16 +467,23 @@ def take_over_from_macos(session, inner):
                         pass
                 time.sleep(0.3)
         if last_exc is not None:
-            msg = "macOS did not let go of the camera interface (%s)" % last_exc
-            if "other error" in str(last_exc).lower() or getattr(last_exc, "backend_error_code", None) == -99:
-                msg += (
-                    ". On macOS (especially macOS 27+), USB Mass Storage capture requires Removable Volumes "
-                    "permission and Terminal attribution — non-Terminal hosts (IDE terminals, app wrappers, or "
-                    "launchd jobs) can fail even as root (click Allow if prompted, check System Settings > "
-                    "Privacy & Security > Files & Folders > Removable Volumes, or run directly in Terminal.app / "
-                    "click 'Use Terminal Instead')."
+            session.log("macos_claim_failed", interface=0, error="%s: %s" % (type(last_exc).__name__, last_exc))
+            raise c.StopTest(
+                "macOS did not let go of the camera's mass-storage driver "
+                "(claiming interface 0 failed: %s). On macOS (especially macOS 27+), USB Mass Storage capture "
+                "requires Removable Volumes permission and Terminal attribution — non-Terminal hosts (IDE "
+                "terminals, app wrappers, or launchd jobs) can fail even as root (click Allow if prompted, "
+                "check System Settings > Privacy & Security > Files & Folders > Removable Volumes, or run "
+                "directly in Terminal.app / click 'Use Terminal Instead'). Nothing was sent." % last_exc
+            )
+        if hasattr(usb.util, "release_interface"):
+            try:
+                usb.util.release_interface(dev, 0)
+            except usb.core.USBError as exc:
+                session.log(
+                    "note",
+                    text="macOS interface 0 probe release returned %s: %s" % (type(exc).__name__, exc),
                 )
-            raise c.StopTest(msg)
 
     session.log("note", text="macOS mass-storage driver detached through PMCA-RE UsbBackend.reset")
     session.say("macOS let go of the camera")
