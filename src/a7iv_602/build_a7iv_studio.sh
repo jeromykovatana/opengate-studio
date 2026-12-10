@@ -49,6 +49,15 @@ for L in 16 17; do
     "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_a7iv_N${L}.so"
 done
 
+# U16/U17 & W16/W17: ddxbase open-gate BASE defect-table redirect (2-step atomic: U16 cave -> W16 commit; W17 revert -> U17 zero)
+DDX_INC="$STUDIO_ROOT/src/ddxbase"
+for L in 16 17; do
+  "${CC[@]}" -I "$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_a7iv_602_cave.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_a7iv_U${L}.so"
+  "${CC[@]}" -I "$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_a7iv_602_commit.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT_DIR/libJit_a7iv_W${L}.so"
+done
+
 # L19/L20 (base COMB+av-cam fallback) & V19/V20 (native 3:2 MP4/NRT/playback)
 for L in 19 20; do
   "${CC[@]}" -I "$SRC_DIR" -DLEVEL=$L '-DMP_H="expected_mp_ogfile2560_nometa_a7iv_602.h"' -DAVCAM_PHYS=0x401000000UL \

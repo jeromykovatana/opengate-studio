@@ -291,6 +291,25 @@
       ],
       "putback_steps": [],
       "summary": "Experimental Stage-1->Stage-2 unlinked RAM loader adding Operation Customize wildcard slot (cold boot restores)"
+    },
+    "ddxbase": {
+      "label": "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+      "required": false,
+      "default_enabled": false,
+      "credit": "Maximapple (GPL-3.0-or-later)",
+      "hw_verified": false,
+      "conflicts_with": [
+        "fhd60_3x2"
+      ],
+      "apply_steps": [
+        "U16",
+        "W16"
+      ],
+      "putback_steps": [
+        "W17",
+        "U17"
+      ],
+      "summary": "Atomic 2-step BASE (0x8000) defect-map redirect for open-gate modes (offline byte + Unicorn verified; same IMX510 fix HW-proven on ZV-E1 2.02; credit Maximapple)"
     }
   },
   "steps": {
@@ -650,6 +669,34 @@
       "size": 7760,
       "level": 20,
       "summary": "Experimental volatile RAM Operation Customize Wildcard slot 18 Stage-1/Stage-2 loader (cold boot >= 10s restores)"
+    },
+    "U16": {
+      "file": "libJit_s3_U16.so",
+      "sha256": "ede39c19850dabdb7609a8ddb532d33f8ae048d950d29867a43b87b4e896b33d",
+      "size": 17112,
+      "level": 16,
+      "summary": "Apply ddxbase step 1: 44-word Thumb-2 BASE redirect cave at 0xae3f40 (ddxbase_s3_501_cave)"
+    },
+    "U17": {
+      "file": "libJit_s3_U17.so",
+      "sha256": "9abe89a33859a987c6245c39d8830cb7b8be66287952ded7588142af17ce5fc4",
+      "size": 17112,
+      "level": 17,
+      "summary": "Put back ddxbase step 2: zero 44-word cave at 0xae3f40 (ddxbase_s3_501_cave)"
+    },
+    "W16": {
+      "file": "libJit_s3_W16.so",
+      "sha256": "af904ab5953555bdd41fa542469bdea192682009e0d79293947be4c5ed5458b2",
+      "size": 16392,
+      "level": 16,
+      "summary": "Apply ddxbase step 2: single atomic commit word at 0x7abe34 (ddxbase_s3_501_commit)"
+    },
+    "W17": {
+      "file": "libJit_s3_W17.so",
+      "sha256": "b3080cce9147ea66dae37faeefba55aa839c8ca58e8c1967d1fa63ba06f5f41f",
+      "size": 16392,
+      "level": 17,
+      "summary": "Put back ddxbase step 1: revert single atomic commit word at 0x7abe34 (ddxbase_s3_501_commit)"
     }
   },
   "fused_presets": {

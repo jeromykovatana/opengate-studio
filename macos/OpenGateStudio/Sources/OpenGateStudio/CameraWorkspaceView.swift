@@ -731,6 +731,7 @@ public struct CameraWorkspaceView: View {
             "pal25_hevc",
             "pal25_hevc_422",
             "nr_off",
+            "ddxbase",
             "desqueeze_osd",
             "anamorphic_17_18x",
             "hdmi32_pro",

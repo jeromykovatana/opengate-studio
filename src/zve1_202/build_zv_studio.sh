@@ -170,6 +170,15 @@ for L in 16 17; do
     "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_${N}.so"
 done
 
+# U16/U17 & W16/W17: ddxbase open-gate BASE defect-table redirect (2-step atomic: U16 cave -> W16 commit; W17 revert -> U17 zero)
+DDX_INC="$STUDIO/src/ddxbase"
+for L in 16 17; do
+  "${CC[@]}" -I"$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_zv_202_cave.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_U${L}.so"
+  "${CC[@]}" -I"$DDX_INC" -DLEVEL=$L -DWORDS_ORDERED=1 '-DWORDS_H="expected_words_ddxbase_zv_202_commit.h"' \
+    "$READCHECK_C" "$SEN" -o "$KIT/libJit_zv_W${L}.so"
+done
+
 # Wildcard RAM verified helpers (Zprobe / Z19 / Z20)
 ZIG_PYTHON="$ZIG_PYTHON" PYTHONDONTWRITEBYTECODE=1 "$ZIG_PYTHON" -B "$STUDIO/src/wildcard_ram/build_wildcard_ram.py" \
   --body zve1_202 --out-dir "$KIT" --no-manifest >/dev/null

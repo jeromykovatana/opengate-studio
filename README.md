@@ -74,14 +74,14 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 
 | Camera Body | Model ID | Pinned Firmware | `body_id` | Build ID (`version.txt`) | Pinned Helpers | Evidence Summary |
 |---|---|---|---|---|---:|---|
-| **Sony ZV-E1** | `ZV-E1` | **`2.02`** | `zve1_202` | `32000_08.2025101101` | 66 `.so` | Bytes + Emu ✅ · `23.98p` + SteadyShot HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
-| **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 55 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/Experimental ⬜ |
-| **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 55 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/Experimental ⬜ |
+| **Sony ZV-E1** | `ZV-E1` | **`2.02`** | `zve1_202` | `32000_08.2025101101` | 70 `.so` | Bytes + Emu ✅ · `23.98p` + SteadyShot + `ddxbase` (#34/#49: `3840×2560` HW ✅, `4224×2816` `+8` fix Emu ✅) · `25p`/`29.97p`/Experimental ⬜ |
+| **Sony a7S III** | `ILCE-7SM3` | **`5.01`** | `a7s3_501` | `39183_16.2026041504` | 59 `.so` | Bytes + Emu ✅ · `23.98p` HW ✅ · `25p`/`29.97p`/`ddxbase`/Experimental ⬜ |
+| **Sony FX3** | `ILME-FX3 (not FX3A)` | **`7.02`** | `fx3_702` | `39180_21.2025122503` | 59 `.so` | Bytes + Emu ✅ · `23.98p` + PAL `25p` + 4:3 panel HW ✅ · `29.97p`/`ddxbase`/Experimental ⬜ |
 | **Sony FX3A** | `ILME-FX3A` | **`2.00`** | `fx3a_200` | `39181_03.2025080201` | 41 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p` awaiting HW test ⬜ |
 | **Sony FX3A** | `ILME-FX3A` | **`2.02`** | `fx3a_202` | `39181_05.2025122504` | 41 `.so` | Bytes + Emu ✅ · `23.98p` HW + MP4/XML/`rtmd` ✅ (#8) · `25p`/`29.97p`/NLE/Soak ⬜ |
-| **Sony FX30** | `ILME-FX30` | **`6.01`** | `fx30_601` | `31182_15.2025122501` | 27 `.so` | Bytes + Emu ✅ · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard) |
+| **Sony FX30** | `ILME-FX30` | **`6.01`** | `fx30_601` | `31182_15.2025122501` | 31 `.so` | Bytes + Emu ✅ · `ddxbase` HW + 61-min soak ✅ (#46) · `fx30_playback` HW 🟡 (#27) · `3840×2560` / `50p` / `fhd60_oversample` awaiting full Studio clip bundle ⬜ (`og_57k` omitted — `K16` NVRAM hazard) |
 | **Sony a6700** | `ILCE-6700` | **`2.00`** | `a6700_200` | `32001_06.2025052401` | 21 `.so` | Bytes + Emu ✅ · `23.98p`/`25p`/`29.97p`/`50p` awaiting HW test ⬜ |
-| **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 25 `.so` | Bytes + Emu ✅ · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜ |
+| **Sony a7 IV** | `ILCE-7M4` | **`6.02`** | `a7iv_602` | `30181_18.2026041801` | 29 `.so` | Bytes + Emu ✅ (`ddxbase` Emu ✅) · 4K `3840×2560` + `og_57k` `5760×3840` (⚠️ run `K17` putback before normal power-off) awaiting HW test ⬜ |
 | **Sony a7C** | `ILCE-7C` | **`2.03`** | `a7c_203` | `39119_08.2026013101` | 18 `.so` | Bytes + ARM32 Emu ✅ · `23.98p` squeezed 3:2 + `raster_2560` awaiting HW test ⬜ |
 | **Sony ZV-E10** | `ZV-E10` | **`2.03`** | `zve10_203` | `30110_06.2026060501` | 10 `.so` | Bytes + ARM32 Emu ✅ · USB preflight/apply/dump HW ✅ (#1); `screen_3x2` (`S16`/`S17` 3:2 LCD) awaiting HW test; `ogsq_zve10_v1` (`dfe_drv`-only) kept 16:9 `40.461 ms` — IMX284/FE/DFE/timing readout port pending ⬜ |
 
@@ -141,6 +141,11 @@ All 330 `.so` helper binaries across 9 bodies in `kits/` are compiled reproducib
 | `a7iv_602` | `23.98p / 25p / 29.97p` | `core_open_gate + mp4_3x2 + screen_3x2` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | `a7iv_602` | `23.98p / 25p / 29.97p` | `nr_off` | `experimental` | ✅ | ✅ | ⬜ | — | — | — | — | — | ⬜ | ⬜ |
 | `a7iv_602` | `23.98p / 25p / 29.97p` | `og_57k` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `zve1_202` | `23.98p / 25p / 29.97p` | `ddxbase` | `recommended` | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx3_702` | `23.98p / 25p / 29.97p` | `ddxbase` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `a7s3_501` | `23.98p / 25p / 29.97p` | `ddxbase` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `a7iv_602` | `23.98p / 25p / 29.97p` | `ddxbase` | `experimental` | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `fx30_601` | `23.98p / 25p / 29.97p / 50p` | `ddxbase` | `recommended` | ✅ | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 _Legend: ✅ Verified · 🟡 Partial (upstream/architectural evidence; full Studio conformance clip pending) · ⬜ Pending untouched camera original · ⛔ Hardware-blocked · — N/A. See the full matrix including blocked `50p/60p/120p` rows in [docs/SUPPORT_MATRIX.md](docs/SUPPORT_MATRIX.md)._
 <!-- END GENERATED SUPPORT MATRIX -->

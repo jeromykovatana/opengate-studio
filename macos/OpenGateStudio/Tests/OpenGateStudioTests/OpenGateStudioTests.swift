@@ -1435,6 +1435,39 @@ struct OpenGateStudioTests {
         #expect(put57.stepsRun.map(\.step) == ["K20", "K17", "K6", "L14"])
     }
 
+    @Test("ddxbase pack metadata and atomic 2-step apply/putback order across 5 bodies")
+    func testDdxbaseModularPackAcrossFiveBodies() async throws {
+        let ddxBodies = ["zve1_202", "fx3_702", "a7s3_501", "a7iv_602", "fx30_601"]
+        for bodyId in ddxBodies {
+            let sessionDir = try makeTempDir(prefix: "ogs-ddx-\(bodyId)")
+            defer { try? FileManager.default.removeItem(at: sessionDir) }
+            let bridge = try makeBridge(sessionDir: sessionDir)
+
+            let (bodiesRes, _) = try await bridge.listBodies()
+            let body = try #require(bodiesRes.bodies.first(where: { $0.bodyId == bodyId }))
+            let ddx = try #require(body.packs["ddxbase"])
+            #expect(ddx.applySteps == ["U16", "W16"])
+            #expect(ddx.putbackSteps == ["W17", "U17"])
+            #expect(ddx.defaultEnabled == false)
+
+            let (pre, _) = try await bridge.preflight(bodyId: bodyId, mockCamera: true, mockState: .stock, sessionDir: sessionDir)
+            #expect(pre.ok == true)
+            let (app, _) = try await bridge.apply(bodyId: bodyId, packs: ["mp4_3x2", "screen_3x2", "ddxbase"], mockCamera: true, sessionDir: sessionDir)
+            #expect(app.ok == true)
+            let appSteps = app.stepsRun.map(\.step)
+            let u16Idx = try #require(appSteps.firstIndex(of: "U16"))
+            let w16Idx = try #require(appSteps.firstIndex(of: "W16"))
+            #expect(u16Idx < w16Idx)
+
+            let (put, _) = try await bridge.putback(bodyId: bodyId, packs: ["mp4_3x2", "screen_3x2", "ddxbase"], mockCamera: true, sessionDir: sessionDir)
+            #expect(put.ok == true)
+            let putSteps = put.stepsRun.map(\.step)
+            let w17Idx = try #require(putSteps.firstIndex(of: "W17"))
+            let u17Idx = try #require(putSteps.firstIndex(of: "U17"))
+            #expect(w17Idx < u17Idx)
+        }
+    }
+
     private func generate57KClipFixture(repoRoot: URL, mp4URL: URL, xmlURL: URL) throws {
         let script = """
         import pathlib, sys

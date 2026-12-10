@@ -194,6 +194,34 @@
       "level": 17,
       "summary": "Put back stock 1080p 59.94p/50p drive mode (fhd60_oversample_fx30_601)"
     },
+    "U16": {
+      "file": "libJit_fx30_U16.so",
+      "sha256": "7d01d16c9cb42ac50f9e45e649dacb1f78d82495b4f85d33c4672b49dd6ab12b",
+      "size": 18184,
+      "level": 16,
+      "summary": "Apply ddxbase step 1: 133-word Thumb-2 dual cave (BASE redirect + sub-quad X shifter) at 0xb79dc0 (ddxbase_fx30_601_cave)"
+    },
+    "U17": {
+      "file": "libJit_fx30_U17.so",
+      "sha256": "a8614882c8275cf35428e0a0af612734aa15a666a6721ee5d99abec5ce1fd821",
+      "size": 18184,
+      "level": 17,
+      "summary": "Put back ddxbase step 2: zero 133-word cave at 0xb79dc0 (ddxbase_fx30_601_cave)"
+    },
+    "W16": {
+      "file": "libJit_fx30_W16.so",
+      "sha256": "0d490f4577972f9ca56bdce2050cc6c0b348584f34817c159184c0b081a8c6d6",
+      "size": 16808,
+      "level": 16,
+      "summary": "Apply ddxbase step 2: 2 atomic commit words at 0x723c8c + 0x825bb4 (ddxbase_fx30_601_commit)"
+    },
+    "W17": {
+      "file": "libJit_fx30_W17.so",
+      "sha256": "0b1931350a5036dd7dd9bcb79a73572ef374b5de0b9a30d1c9f43472c7d6b245",
+      "size": 16808,
+      "level": 17,
+      "summary": "Put back ddxbase step 1: revert 2 atomic commit words at 0x723c8c + 0x825bb4 (ddxbase_fx30_601_commit)"
+    },
     "Q19": {
       "file": "libJit_fx30_Q19.so",
       "sha256": "e588f5240a9215eb75267a99c7b46c4f6c13a8350906ab34f0f11cd85dbe899f",
@@ -311,6 +339,25 @@
       ],
       "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM"
     },
+    "ddxbase": {
+      "label": "Open-Gate Dead/Hot-Pixel Fix (ddxbase)",
+      "required": false,
+      "default_enabled": false,
+      "credit": "Maximapple (GPL-3.0-or-later)",
+      "hw_verified": true,
+      "conflicts_with": [
+        "fhd60_oversample"
+      ],
+      "apply_steps": [
+        "U16",
+        "W16"
+      ],
+      "putback_steps": [
+        "W17",
+        "U17"
+      ],
+      "summary": "Atomic 2-step BASE (0x8000) redirect + sub-quad X shifter (HW A/B + 61-min endurance verified on NTSC FX30 6.01 in fx30#46; credit Maximapple)"
+    },
     "fhd60_oversample": {
       "label": "1080p 59.94p/50p 6K-Oversampling (Standalone)",
       "required": false,
@@ -325,7 +372,8 @@
         "fx30_playback",
         "xavc_si",
         "v60_cardspeed",
-        "nr_off"
+        "nr_off",
+        "ddxbase"
       ],
       "apply_steps": [
         "G16"

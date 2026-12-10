@@ -434,7 +434,7 @@ class TestFx30601(unittest.TestCase):
         self.assertEqual(_sha256(di.read_bytes()), man["device_info"]["sha256"])
 
         all_helpers = list(man["readonly"].values()) + list(man["steps"].values())
-        self.assertEqual(len(all_helpers), 27)
+        self.assertEqual(len(all_helpers), 31)
         self.assertNotIn("og_57k", man["packs"])
         for step_code in ("K5", "K6", "K16", "K17", "K19", "K20"):
             self.assertNotIn(step_code, man["steps"])

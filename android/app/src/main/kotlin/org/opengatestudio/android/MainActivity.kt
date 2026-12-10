@@ -150,6 +150,19 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
         mutableStateOf(prefs.getBoolean(ramAckKey(CameraBodyOption.ZVE1), false))
     }
     var showAdvanced by remember { mutableStateOf(false) }
+    var includeDdxbase by remember { mutableStateOf(false) }
+    val ddxbaseSupported = selectedBody in setOf(
+        CameraBodyOption.ZVE1,
+        CameraBodyOption.A7S3,
+        CameraBodyOption.FX3,
+        CameraBodyOption.A7IV,
+        CameraBodyOption.FX30
+    )
+    val effectivePacks = if (ddxbaseSupported && includeDdxbase) {
+        selectedPreset.packs + "ddxbase"
+    } else {
+        selectedPreset.packs
+    }
 
     var bootstrapping by remember { mutableStateOf(true) }
     var pinsVerified by remember { mutableStateOf(false) }
@@ -596,7 +609,7 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                                 if (!pinsVerified) {
                                     scope.launch { runBootstrapAndQuery() }
                                 } else {
-                                    launchAction("express-apply", selectedPreset.packs)
+                                    launchAction("express-apply", effectivePacks)
                                 }
                             },
                             enabled = expressEnabled,
@@ -881,7 +894,7 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
-                    onClick = { launchAction("express-putback", selectedPreset.packs) },
+                    onClick = { launchAction("express-putback", effectivePacks) },
                     enabled = expressPutbackEnabled,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -946,6 +959,22 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                             Text("Camera is in Stills mode (Mass Storage)")
                         }
 
+                        if (ddxbaseSupported) {
+                            val ddxbaseNote = if (selectedBody in setOf(CameraBodyOption.ZVE1, CameraBodyOption.FX30)) {
+                                "Dead/Hot-Pixel Fix (ddxbase, HW A/B verified, credit: Maximapple)"
+                            } else {
+                                "Dead/Hot-Pixel Fix (ddxbase, emulator verified, credit: Maximapple)"
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = includeDdxbase,
+                                    enabled = !isRunning,
+                                    onCheckedChange = { includeDdxbase = it }
+                                )
+                                Text(ddxbaseNote)
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -971,14 +1000,14 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
-                                onClick = { launchAction("apply", selectedPreset.packs) },
+                                onClick = { launchAction("apply", effectivePacks) },
                                 enabled = !isRunning && pinsVerified && checklistReady && confirmFirmwareAndRam && liveUsbAllowed,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Legacy Multi-Step Apply")
                             }
                             OutlinedButton(
-                                onClick = { launchAction("putback", selectedPreset.packs) },
+                                onClick = { launchAction("putback", effectivePacks) },
                                 enabled = !isRunning && pinsVerified && checklistReady && confirmFirmwareAndRam && liveUsbAllowed,
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1026,7 +1055,7 @@ fun FieldCompanionScreen(onKeepScreenOn: (Boolean) -> Unit = {}) {
                         }
 
                         Text(
-                            text = "Legal & Licenses: Independent open-source tool (GPL-3.0-or-later; includes MIT sony-pmca-re). Not affiliated with or endorsed by Sony Group Corporation. Provided AS-IS at your sole risk; USB service mode may affect manufacturer warranty.",
+                            text = "Legal & Licenses: Independent open-source tool (GPL-3.0-or-later; includes MIT sony-pmca-re and GPL-3.0 ddxbase by Maximapple). Not affiliated with or endorsed by Sony Group Corporation. Provided AS-IS at your sole risk; USB service mode may affect manufacturer warranty.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
