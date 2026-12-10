@@ -22,6 +22,7 @@ import os
 import shutil
 import sys
 import time
+import traceback
 import zipfile
 from pathlib import Path
 from typing import Any, Iterator
@@ -37,7 +38,11 @@ from opengate_android.crypto_shim import (  # noqa: E402
 )
 from opengate_android.quick_reapply import plan_quick_reapply  # noqa: E402
 from opengate_android.runtime import export_session_zip, verify_unpacked_payload  # noqa: E402
-from opengate_android.usb_bridge_shim import install_usb_shim, uninstall_usb_shim  # noqa: E402
+from opengate_android.usb_bridge_shim import (  # noqa: E402
+    describe_bridge_devices,
+    install_usb_shim,
+    uninstall_usb_shim,
+)
 
 SERVICE_WAIT_TIMEOUT_SECONDS = 30.0
 SERVICE_WAIT_POLL_SECONDS = 0.5
@@ -46,6 +51,28 @@ _UNPACKED_TOP_DIRS = ("kits", "src", "cli", "transport", "android_runtime")
 
 def _dumps(payload: dict[str, Any]) -> str:
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+
+
+def _format_usb_devices_brief(devices: list[dict[str, Any]]) -> str:
+    """Format privacy-safe Sony USB descriptor summary (no serial numbers)."""
+    if not devices:
+        return "none"
+    parts: list[str] = []
+    for dev in devices:
+        vid = int(dev.get("idVendor", 0))
+        pid = int(dev.get("idProduct", 0))
+        name = str(dev.get("productName") or "").strip()
+        perm = dev.get("hasPermission")
+        ifaces = dev.get("interfaces") or []
+        iface_str = ",".join(
+            f"if{i.get('number', '?')}=cls{i.get('interfaceClass', '?')}/sub{i.get('interfaceSubclass', '?')}/proto0x{int(i.get('interfaceProtocol', 0)):02x}"
+            for i in ifaces
+        ) or "no-ifaces"
+        perm_str = "yes" if perm is True else ("no" if perm is False else "?")
+        label = f"{vid:04x}:{pid:04x}"
+        details = [p for p in (name, iface_str, f"perm={perm_str}") if p]
+        parts.append(f"{label} ({', '.join(details)})")
+    return "; ".join(parts)
 
 
 def _emit_event(on_event: Any, event: dict[str, Any]) -> None:
@@ -125,18 +152,21 @@ def _load_module_from_dir(mod_name: str, expected_dir: Path) -> Any:
     return importlib.import_module(mod_name)
 
 
+_PMCA_LIBUSB_MODULE = "pmca.usb.driver.generic.libusb"
+
+
 @contextlib.contextmanager
 def _activated_context(unpack_dir: Path, sessions_dir: Path) -> Iterator[dict[str, Any]]:
     saved_path = sys.path[:]
     saved_env = os.environ.get("OPENGATE_CAMERA_PRIVATE")
-    saved_mods = {name: sys.modules.get(name) for name in _ISOLATED_MODULES}
+    saved_mods = {name: sys.modules.get(name) for name in (*_ISOLATED_MODULES, _PMCA_LIBUSB_MODULE)}
 
     try:
         cli_dir, ct1_dir, ct6_dir, pmca_dir = _ensure_sys_path(unpack_dir)
         private_dir = sessions_dir / "camera_private"
         os.environ["OPENGATE_CAMERA_PRIVATE"] = str(private_dir)
 
-        for name in _ISOLATED_MODULES:
+        for name in (*_ISOLATED_MODULES, _PMCA_LIBUSB_MODULE):
             sys.modules.pop(name, None)
 
         ct1_common = _load_module_from_dir("ct1_common", ct1_dir)
@@ -185,7 +215,7 @@ def _activated_context(unpack_dir: Path, sessions_dir: Path) -> Iterator[dict[st
             os.environ.pop("OPENGATE_CAMERA_PRIVATE", None)
         else:
             os.environ["OPENGATE_CAMERA_PRIVATE"] = saved_env
-        for name in _ISOLATED_MODULES:
+        for name in (*_ISOLATED_MODULES, _PMCA_LIBUSB_MODULE):
             prev = saved_mods.get(name)
             if prev is None:
                 sys.modules.pop(name, None)
@@ -314,9 +344,22 @@ def query_companion_state(
     })
 
 
-def _make_run_context_cls(base_cls: Any, on_event: Any, captured_events: list[dict[str, Any]]) -> type:
+def _make_run_context_cls(
+    base_cls: Any,
+    on_event: Any,
+    captured_events: list[dict[str, Any]],
+    usb_diag_state: dict[str, Any] | None = None,
+) -> type:
     class _AndroidRunContext(base_cls):  # type: ignore[valid-type, misc]
         def emit(self, event_type: str, **fields: Any) -> dict[str, Any]:
+            if event_type == "wait_drive" and usb_diag_state is not None:
+                summary = usb_diag_state.get("summary")
+                if summary:
+                    fields.setdefault("diagnostic", summary)
+                    fields.setdefault("usb_devices", list(usb_diag_state.get("devices") or []))
+                    detail = str(fields.get("detail") or "")
+                    if summary not in detail:
+                        fields["detail"] = f"{detail}\nDiagnostic: {summary}" if detail else f"Diagnostic: {summary}"
             payload = super().emit(event_type, **fields)
             captured_events.append(payload)
             _emit_event(on_event, payload)
@@ -528,7 +571,25 @@ def execute_companion_run(
             return cancel_p is not None and cancel_p.exists()
 
         captured_events: list[dict[str, Any]] = []
-        ctx_cls = _make_run_context_cls(studio_live_apply.RunContext, on_event, captured_events)
+        usb_diag_state: dict[str, Any] = {
+            "last_sig": None,
+            "summary": None,
+            "error": None,
+            "devices": [],
+        }
+        active_ctx_holder: dict[str, Any] = {"ctx": None}
+        ctx_cls = _make_run_context_cls(
+            studio_live_apply.RunContext,
+            on_event,
+            captured_events,
+            usb_diag_state=usb_diag_state,
+        )
+
+        sessions_p.mkdir(parents=True, exist_ok=True)
+        run_stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        run_nonce = time.time_ns() % 1_000_000
+        events_file = sessions_p / f"companion_events_{run_stamp}_{run_nonce:06d}_{body_id}_{action}.jsonl"
+        log_file = sessions_p / f"companion_log_{run_stamp}_{run_nonce:06d}_{body_id}_{action}.txt"
 
         orig_wait_for_service = ct1_stage2_service.wait_for_service_device
         orig_usb_state = studio_live_apply.usb_state
@@ -561,15 +622,73 @@ def execute_companion_run(
                 time.sleep(min(SERVICE_WAIT_POLL_SECONDS, remaining))
 
         def _android_usb_state() -> str:
+            active_ctx = active_ctx_holder.get("ctx")
             try:
                 ct1_common.use_pmca()
                 msc, senser = ct1_stage2_service.libusb_devices()
-            except Exception:
+            except Exception as exc:
+                err_text = f"{type(exc).__name__}: {exc}"
+                tb = traceback.format_exc(limit=6)
+                raw_devs: list[dict[str, Any]] = []
+                bridge_err = ""
+                try:
+                    raw_devs = describe_bridge_devices(usb_bridge, ct1_common.SONY_VID)
+                except Exception as desc_exc:
+                    bridge_err = f"{type(desc_exc).__name__}: {desc_exc}"
+                dev_brief = _format_usb_devices_brief(raw_devs) if raw_devs else (bridge_err or "none")
+                summary = f"USB probe error ({err_text}); bridge sees: {dev_brief}"
+                usb_diag_state["error"] = err_text
+                usb_diag_state["devices"] = raw_devs
+                usb_diag_state["summary"] = summary
+                sig = ("exc", err_text, dev_brief)
+                if usb_diag_state.get("last_sig") != sig:
+                    usb_diag_state["last_sig"] = sig
+                    if active_ctx is not None:
+                        active_ctx.log_line(summary)
+                        active_ctx.log_line(tb.rstrip())
+                        active_ctx.emit(
+                            "usb_diagnostic",
+                            stage="usb_state",
+                            error=err_text,
+                            message=summary,
+                            devices=raw_devs,
+                        )
                 return "other"
+
             if len(msc) == 1 and len(senser) == 0:
+                usb_diag_state["error"] = None
+                usb_diag_state["summary"] = None
                 return "drive"
             if senser:
                 return "service"
+
+            raw_devs = []
+            bridge_err = ""
+            try:
+                raw_devs = describe_bridge_devices(usb_bridge, ct1_common.SONY_VID)
+            except Exception as desc_exc:
+                bridge_err = f"{type(desc_exc).__name__}: {desc_exc}"
+            if raw_devs or len(msc) > 1 or bridge_err:
+                dev_brief = _format_usb_devices_brief(raw_devs) if raw_devs else (bridge_err or "none")
+                summary = (
+                    f"Saw msc={len(msc)}, senser={len(senser)} (need 1 class-8 MSC or class-255 service); "
+                    f"bridge sees: {dev_brief}"
+                )
+                usb_diag_state["error"] = None
+                usb_diag_state["devices"] = raw_devs
+                usb_diag_state["summary"] = summary
+                sig = ("other", len(msc), len(senser), dev_brief)
+                if usb_diag_state.get("last_sig") != sig:
+                    usb_diag_state["last_sig"] = sig
+                    if active_ctx is not None:
+                        active_ctx.log_line(summary)
+                        active_ctx.emit(
+                            "usb_diagnostic",
+                            stage="usb_state",
+                            error=None,
+                            message=summary,
+                            devices=raw_devs,
+                        )
             return "other"
 
         def _android_pnp_sony_devices() -> list[dict[str, Any]]:
@@ -640,12 +759,31 @@ def execute_companion_run(
 
         try:
             with ctx_cls(
+                events_file=events_file,
+                log_file=log_file,
                 cancel_file=cancel_p,
                 firmware_confirmed=firmware_confirmed,
                 confirm_volatile_ram=confirm_volatile_ram,
                 simulate_events=False,
             ) as ctx:
+                active_ctx_holder["ctx"] = ctx
                 studio_live_apply._CTX = ctx
+                initial_devs: list[dict[str, Any]] = []
+                if not _is_cancelled():
+                    try:
+                        initial_devs = describe_bridge_devices(usb_bridge, ct1_common.SONY_VID)
+                    except Exception as exc:
+                        ctx.log_line(f"Initial bridge scan error: {type(exc).__name__}: {exc}")
+                ctx.log_line(
+                    f"Companion start: action={action} body={body_id} usb={_format_usb_devices_brief(initial_devs)}"
+                )
+                ctx.emit(
+                    "companion_start",
+                    mode="live_usb",
+                    action=action,
+                    body_id=body_id,
+                    usb_devices=initial_devs,
+                )
                 try:
                     if action in ("preflight", "dump"):
                         rc = studio_live_apply.run_readonly(

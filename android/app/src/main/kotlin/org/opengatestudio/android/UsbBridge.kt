@@ -11,6 +11,8 @@ import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -28,6 +30,9 @@ class UsbBridge(private val context: Context) {
         const val SONY_VID: Int = 0x054C
         const val DEFAULT_PERMISSION_TIMEOUT_MS: Long = 30_000L
         private const val ACTION_USB_PERMISSION = "org.opengatestudio.android.USB_PERMISSION"
+        private const val MAX_BULK_CHUNK_BYTES: Int = 16_384
+        private const val CLAIM_RETRY_ATTEMPTS: Int = 3
+        private const val CLAIM_RETRY_DELAY_MS: Long = 150L
     }
 
     data class OpenHandle(
@@ -40,6 +45,11 @@ class UsbBridge(private val context: Context) {
     private val usbManager: UsbManager =
         context.getSystemService(Context.USB_SERVICE) as UsbManager
     private val openHandles = ConcurrentHashMap<Int, OpenHandle>()
+
+    @Volatile
+    private var lastErrorMessage: String = ""
+
+    fun getLastErrorMessage(): String = lastErrorMessage
 
     fun findDevices(vendorId: Int?): List<Map<String, Any>> {
         val targetVid = vendorId ?: SONY_VID
@@ -59,13 +69,16 @@ class UsbBridge(private val context: Context) {
                     }
                     mapOf(
                         "number" to iface.id,
+                        "alternateSetting" to iface.alternateSetting,
                         "interfaceClass" to iface.interfaceClass,
+                        "interfaceSubclass" to iface.interfaceSubclass,
                         "interfaceProtocol" to iface.interfaceProtocol,
                         "endpoints" to eps
                     )
                 }
+                val hasPerm = runCatching { usbManager.hasPermission(dev) }.getOrDefault(false)
                 val serial = runCatching {
-                    if (usbManager.hasPermission(dev)) dev.serialNumber ?: "" else ""
+                    if (hasPerm) dev.serialNumber ?: "" else ""
                 }.getOrDefault("")
                 val productName = runCatching { dev.productName ?: "" }.getOrDefault("")
                 mapOf(
@@ -74,38 +87,116 @@ class UsbBridge(private val context: Context) {
                     "idProduct" to dev.productId,
                     "productName" to productName,
                     "serialNumber" to serial,
+                    "hasPermission" to hasPerm,
                     "interfaces" to ifaces
                 )
             }
     }
 
+    fun findDevicesJson(vendorId: Int?): String {
+        val targetVid = vendorId ?: SONY_VID
+        val arr = JSONArray()
+        usbManager.deviceList.values
+            .filter { it.vendorId == targetVid }
+            .sortedBy { it.deviceId }
+            .forEach { dev ->
+                val ifacesArr = JSONArray()
+                for (idx in 0 until dev.interfaceCount) {
+                    val iface = dev.getInterface(idx)
+                    val epsArr = JSONArray()
+                    for (eIdx in 0 until iface.endpointCount) {
+                        val ep = iface.getEndpoint(eIdx)
+                        epsArr.put(
+                            JSONObject().apply {
+                                put("address", ep.address)
+                                put("attributes", ep.attributes)
+                                put("maxPacketSize", ep.maxPacketSize)
+                            }
+                        )
+                    }
+                    ifacesArr.put(
+                        JSONObject().apply {
+                            put("number", iface.id)
+                            put("alternateSetting", iface.alternateSetting)
+                            put("interfaceClass", iface.interfaceClass)
+                            put("interfaceSubclass", iface.interfaceSubclass)
+                            put("interfaceProtocol", iface.interfaceProtocol)
+                            put("endpoints", epsArr)
+                        }
+                    )
+                }
+                val hasPerm = runCatching { usbManager.hasPermission(dev) }.getOrDefault(false)
+                val serial = runCatching {
+                    if (hasPerm) dev.serialNumber ?: "" else ""
+                }.getOrDefault("")
+                val productName = runCatching { dev.productName ?: "" }.getOrDefault("")
+                arr.put(
+                    JSONObject().apply {
+                        put("deviceId", dev.deviceId)
+                        put("idVendor", dev.vendorId)
+                        put("idProduct", dev.productId)
+                        put("productName", productName)
+                        put("serialNumber", serial)
+                        put("hasPermission", hasPerm)
+                        put("interfaces", ifacesArr)
+                    }
+                )
+            }
+        return arr.toString()
+    }
+
     fun openAndClaim(deviceId: Int, timeoutMs: Int): Int? {
+        lastErrorMessage = ""
         val device = usbManager.deviceList.values.firstOrNull { it.deviceId == deviceId }
-            ?: return null
+        if (device == null) {
+            lastErrorMessage = "USB device $deviceId disconnected before open"
+            return null
+        }
 
         if (!usbManager.hasPermission(device)) {
             val granted = requestPermissionBlocking(device, timeoutMs.toLong())
-            if (!granted) return null
+            if (!granted) {
+                lastErrorMessage = "USB permission denied or timed out for 054c:%04x".format(device.productId)
+                return null
+            }
         }
 
-        val connection = usbManager.openDevice(device) ?: return null
+        close(deviceId)
+        val connection = usbManager.openDevice(device)
+        if (connection == null) {
+            lastErrorMessage = "UsbManager.openDevice returned null for 054c:%04x".format(device.productId)
+            return null
+        }
+
         val claimed = mutableListOf<UsbInterface>()
         val endpoints = mutableMapOf<Int, UsbEndpoint>()
 
-        for (i in 0 until device.interfaceCount) {
-            val iface = device.getInterface(i)
-            // Force-claim detaches Android's built-in USB Mass Storage driver.
-            if (connection.claimInterface(iface, true)) {
-                claimed.add(iface)
-                for (e in 0 until iface.endpointCount) {
-                    val ep = iface.getEndpoint(e)
-                    endpoints[ep.address] = ep
+        for (attempt in 0 until CLAIM_RETRY_ATTEMPTS) {
+            claimed.clear()
+            endpoints.clear()
+            for (i in 0 until device.interfaceCount) {
+                val iface = device.getInterface(i)
+                // Force-claim detaches Android's built-in USB Mass Storage driver.
+                if (connection.claimInterface(iface, true)) {
+                    claimed.add(iface)
+                    for (e in 0 until iface.endpointCount) {
+                        val ep = iface.getEndpoint(e)
+                        endpoints[ep.address] = ep
+                    }
                 }
+            }
+            if (claimed.isNotEmpty()) break
+            if (attempt + 1 < CLAIM_RETRY_ATTEMPTS) {
+                runCatching { Thread.sleep(CLAIM_RETRY_DELAY_MS) }
             }
         }
 
         if (claimed.isEmpty()) {
             connection.close()
+            lastErrorMessage =
+                "claimInterface(force=true) failed for ${device.interfaceCount} interface(s) on 054c:%04x".format(
+                    device.productId
+                )
             return null
         }
 
@@ -117,8 +208,10 @@ class UsbBridge(private val context: Context) {
         val handle = openHandles[handleId] ?: error("Unknown USB handle $handleId")
         val endpoint = handle.endpointsByAddress[epAddress]
             ?: error("Unknown IN endpoint 0x${epAddress.toString(16)}")
-        val buf = ByteArray(length)
-        val n = handle.connection.bulkTransfer(endpoint, buf, length, timeoutMs)
+        val reqLen = length.coerceIn(0, MAX_BULK_CHUNK_BYTES)
+        if (reqLen == 0) return ByteArray(0)
+        val buf = ByteArray(reqLen)
+        val n = handle.connection.bulkTransfer(endpoint, buf, reqLen, timeoutMs)
         if (n < 0) error("bulkTransfer read failed ($n)")
         return buf.copyOf(n)
     }
@@ -127,9 +220,19 @@ class UsbBridge(private val context: Context) {
         val handle = openHandles[handleId] ?: error("Unknown USB handle $handleId")
         val endpoint = handle.endpointsByAddress[epAddress]
             ?: error("Unknown OUT endpoint 0x${epAddress.toString(16)}")
-        val n = handle.connection.bulkTransfer(endpoint, data, data.size, timeoutMs)
-        if (n < 0) error("bulkTransfer write failed ($n)")
-        return n
+        if (data.isEmpty()) {
+            val n = handle.connection.bulkTransfer(endpoint, data, 0, 0, timeoutMs)
+            if (n < 0) error("bulkTransfer zero-length write failed ($n)")
+            return 0
+        }
+        var offset = 0
+        while (offset < data.size) {
+            val chunk = minOf(MAX_BULK_CHUNK_BYTES, data.size - offset)
+            val n = handle.connection.bulkTransfer(endpoint, data, offset, chunk, timeoutMs)
+            if (n <= 0) error("bulkTransfer write failed ($n) at offset $offset/${data.size}")
+            offset += n
+        }
+        return offset
     }
 
     fun controlTransferIn(
@@ -166,17 +269,32 @@ class UsbBridge(private val context: Context) {
         timeoutMs: Int
     ): Int {
         val handle = openHandles[handleId] ?: error("Unknown USB handle $handleId")
+        val buf = if (data.isEmpty()) null else data
         val n = handle.connection.controlTransfer(
             requestType,
             request,
             value,
             index,
-            data,
+            buf,
             data.size,
             timeoutMs
         )
         if (n < 0) error("controlTransfer OUT failed ($n)")
         return n
+    }
+
+    fun clearHalt(handleId: Int, epAddress: Int) {
+        val handle = openHandles[handleId] ?: error("Unknown USB handle $handleId")
+        val n = handle.connection.controlTransfer(
+            0x02, // USB_DIR_OUT | USB_TYPE_STANDARD | USB_RECIP_ENDPOINT
+            0x01, // USB_REQ_CLEAR_FEATURE
+            0,    // ENDPOINT_HALT
+            epAddress,
+            null,
+            0,
+            5_000
+        )
+        if (n < 0) error("clearHalt failed ($n) on 0x${epAddress.toString(16)}")
     }
 
     fun controlTransfer(
@@ -210,7 +328,17 @@ class UsbBridge(private val context: Context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 if (intent?.action == ACTION_USB_PERMISSION) {
-                    val allowed = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                    val eventDev = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+                    }
+                    if (eventDev != null && eventDev.deviceId != device.deviceId) {
+                        return
+                    }
+                    val allowed = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) ||
+                        usbManager.hasPermission(device)
                     granted.set(allowed)
                     latch.countDown()
                 }
@@ -222,7 +350,10 @@ class UsbBridge(private val context: Context) {
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val permIntent = PendingIntent.getBroadcast(context, device.deviceId, Intent(ACTION_USB_PERMISSION), flags)
+        val permissionIntent = Intent(ACTION_USB_PERMISSION).apply {
+            setPackage(context.packageName)
+        }
+        val permIntent = PendingIntent.getBroadcast(context, device.deviceId, permissionIntent, flags)
         val filter = IntentFilter(ACTION_USB_PERMISSION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -234,10 +365,19 @@ class UsbBridge(private val context: Context) {
         try {
             usbManager.requestPermission(device, permIntent)
             val waitMs = timeoutMs.coerceAtLeast(DEFAULT_PERMISSION_TIMEOUT_MS)
-            latch.await(waitMs, TimeUnit.MILLISECONDS)
+            val deadline = System.currentTimeMillis() + waitMs
+            while (System.currentTimeMillis() < deadline) {
+                if (usbManager.hasPermission(device)) {
+                    granted.set(true)
+                    break
+                }
+                if (latch.await(250L, TimeUnit.MILLISECONDS)) {
+                    break
+                }
+            }
         } finally {
             runCatching { context.unregisterReceiver(receiver) }
         }
-        return granted.get()
+        return granted.get() || usbManager.hasPermission(device)
     }
 }

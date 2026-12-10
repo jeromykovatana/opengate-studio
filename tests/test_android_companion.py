@@ -475,6 +475,296 @@ class AndroidCompanionTests(unittest.TestCase):
             with zipfile.ZipFile(out_zip, "r") as zf:
                 self.assertEqual(zf.namelist(), ["session_1.json"])
 
+    def test_usb_bridge_chaquopy_proxies_and_json_swap(self) -> None:
+        class _JavaInt:
+            def __init__(self, val: int) -> None:
+                self._val = val
+
+            def intValue(self) -> int:
+                return self._val
+
+        class _JavaMap:
+            def __init__(self, data: dict) -> None:
+                self._data = data
+
+            def get(self, key: str):
+                return self._data.get(key)
+
+        class _JavaList:
+            def __init__(self, items: list) -> None:
+                self._items = items
+
+            def size(self) -> int:
+                return len(self._items)
+
+            def get(self, idx: int):
+                return self._items[idx]
+
+            def toArray(self):
+                return tuple(self._items)
+
+        class _JavaListNoToArray:
+            def __init__(self, items: list) -> None:
+                self._items = items
+
+            def size(self) -> _JavaInt:
+                return _JavaInt(len(self._items))
+
+            def get(self, idx: int):
+                return self._items[idx]
+
+        class _ProxyBridge:
+            def findDevices(self, vid: int | None):
+                return _JavaList([
+                    _JavaMap({
+                        "deviceId": _JavaInt(11),
+                        "idVendor": _JavaInt(0x054C),
+                        "idProduct": _JavaInt(0x0D2C),
+                        "productName": "ILCE-7SM3",
+                        "serialNumber": "HIDDEN_SERIAL",
+                        "hasPermission": True,
+                        "interfaces": _JavaListNoToArray([
+                            _JavaMap({
+                                "number": _JavaInt(0),
+                                "interfaceClass": _JavaInt(8),
+                                "interfaceSubclass": _JavaInt(6),
+                                "interfaceProtocol": _JavaInt(0x50),
+                                "endpoints": _JavaList([
+                                    _JavaMap({
+                                        "address": _JavaInt(0x81),
+                                        "attributes": _JavaInt(2),
+                                        "maxPacketSize": _JavaInt(512),
+                                    }),
+                                    _JavaMap({
+                                        "address": _JavaInt(0x02),
+                                        "attributes": _JavaInt(2),
+                                        "maxPacketSize": _JavaInt(512),
+                                    }),
+                                ]),
+                            }),
+                        ]),
+                    })
+                ])
+
+        class _JsonServiceBridge:
+            def findDevicesJson(self, vid: int | None) -> str:
+                del vid
+                return json.dumps([{
+                    "deviceId": 22,
+                    "idVendor": 0x054C,
+                    "idProduct": 0x0336,
+                    "productName": "Sony USB Device",
+                    "serialNumber": "",
+                    "hasPermission": True,
+                    "interfaces": [{
+                        "number": 0,
+                        "interfaceClass": 255,
+                        "interfaceSubclass": 0,
+                        "interfaceProtocol": 0,
+                        "endpoints": [
+                            {"address": 0x81, "attributes": 2, "maxPacketSize": 512},
+                            {"address": 0x02, "attributes": 2, "maxPacketSize": 512},
+                        ],
+                    }],
+                }])
+
+        ct1_dir = REPO_ROOT / "transport" / "camera_tests" / "CT1_usb_first_contact"
+        pmca_dir = REPO_ROOT / "transport" / "third_party" / "sony-pmca-re"
+        saved_path = sys.path[:]
+        try:
+            sys.path.insert(0, str(pmca_dir))
+            sys.path.insert(0, str(ct1_dir))
+            import ct1_stage2_service  # type: ignore[import-not-found]
+
+            install_usb_shim(_ProxyBridge())
+            msc, senser = ct1_stage2_service.libusb_devices()
+            self.assertEqual(len(msc), 1)
+            self.assertEqual(len(senser), 0)
+            self.assertEqual(msc[0].idProduct, 0x0D2C)
+
+            # Re-install with JSON service bridge and ensure pmca does not hold stale usb.core
+            install_usb_shim(_JsonServiceBridge())
+            msc2, senser2 = ct1_stage2_service.libusb_devices()
+            self.assertEqual(len(msc2), 0)
+            self.assertEqual(len(senser2), 1)
+            self.assertEqual(senser2[0].idProduct, 0x0336)
+        finally:
+            uninstall_usb_shim()
+            sys.path[:] = saved_path
+
+    def test_live_runner_surfaces_usb_diagnostics_and_exports_nonempty_bundle(self) -> None:
+        class _BoomBridge:
+            def findDevices(self, vid: int | None):
+                del vid
+                raise RuntimeError("chaquopy boom")
+
+        class _MtpBridge:
+            def findDevicesJson(self, vid: int | None) -> str:
+                del vid
+                return json.dumps([{
+                    "deviceId": 9,
+                    "idVendor": 0x054C,
+                    "idProduct": 0x0D2C,
+                    "productName": "ILCE-7SM3",
+                    "serialNumber": "SECRET_SERIAL_123",
+                    "hasPermission": True,
+                    "interfaces": [{
+                        "number": 0,
+                        "interfaceClass": 6,
+                        "interfaceSubclass": 1,
+                        "interfaceProtocol": 1,
+                        "endpoints": [],
+                    }],
+                }])
+
+        with tempfile.TemporaryDirectory(prefix="og_diag_bundle_") as tmp:
+            tmp_path = Path(tmp)
+            kit_dir = tmp_path / "assets"
+            unpack_dir = tmp_path / "unpacked"
+            built = build_android_kit.build_android_kit(out_dir=kit_dir, repo_root=REPO_ROOT)
+            boot = json.loads(bootstrap_kit(built["zip_path"], unpack_dir))
+            self.assertTrue(boot["ok"], boot)
+
+            # 1. Swallowed exception case
+            sessions_boom = tmp_path / "sessions_boom"
+            cancel_boom = tmp_path / "cancel_boom.flag"
+            boom_events: list[dict] = []
+
+            def _on_boom_ev(ev: dict) -> None:
+                boom_events.append(ev)
+                if ev.get("type") == "wait_drive":
+                    cancel_boom.write_text("cancel\n", encoding="utf8")
+
+            res_boom = json.loads(execute_companion_run(
+                unpack_dir,
+                sessions_boom,
+                "express-apply",
+                "a7s3_501",
+                offline_mock=False,
+                usb_bridge=_BoomBridge(),
+                firmware_confirmed="5.01",
+                confirm_volatile_ram=True,
+                cancel_file=cancel_boom,
+                on_event=_on_boom_ev,
+            ))
+            self.assertTrue(res_boom["cancelled"], res_boom)
+            diag_evs = [e for e in boom_events if e.get("type") == "usb_diagnostic"]
+            wait_evs = [e for e in boom_events if e.get("type") == "wait_drive"]
+            self.assertTrue(diag_evs, boom_events)
+            self.assertIn("RuntimeError: chaquopy boom", diag_evs[0]["message"])
+            self.assertTrue(wait_evs, boom_events)
+            self.assertIn("RuntimeError: chaquopy boom", wait_evs[0].get("diagnostic", ""))
+
+            boom_zip = tmp_path / "boom_bundle.zip"
+            exp_boom = json.loads(export_companion_bundle(sessions_boom, boom_zip))
+            self.assertTrue(exp_boom["ok"], exp_boom)
+            self.assertGreaterEqual(exp_boom["exported_count"], 2)
+            self.assertGreater(boom_zip.stat().st_size, 22)
+            with zipfile.ZipFile(boom_zip, "r") as zf:
+                combined = "\n".join(zf.read(n).decode("utf8", errors="replace") for n in zf.namelist())
+                self.assertIn("chaquopy boom", combined)
+                self.assertFalse(any("camera_private" in n for n in zf.namelist()))
+
+            # 2. Non-MSC device diagnostic + serial number privacy check
+            sessions_mtp = tmp_path / "sessions_mtp"
+            cancel_mtp = tmp_path / "cancel_mtp.flag"
+            mtp_events: list[dict] = []
+
+            def _on_mtp_ev(ev: dict) -> None:
+                mtp_events.append(ev)
+                if ev.get("type") == "wait_drive":
+                    cancel_mtp.write_text("cancel\n", encoding="utf8")
+
+            res_mtp = json.loads(execute_companion_run(
+                unpack_dir,
+                sessions_mtp,
+                "express-apply",
+                "a7s3_501",
+                offline_mock=False,
+                usb_bridge=_MtpBridge(),
+                firmware_confirmed="5.01",
+                confirm_volatile_ram=True,
+                cancel_file=cancel_mtp,
+                on_event=_on_mtp_ev,
+            ))
+            self.assertTrue(res_mtp["cancelled"], res_mtp)
+            mtp_diag = [e for e in mtp_events if e.get("type") == "usb_diagnostic"]
+            self.assertTrue(mtp_diag, mtp_events)
+            self.assertIn("054c:0d2c", mtp_diag[0]["message"])
+            self.assertIn("cls6", mtp_diag[0]["message"])
+            self.assertNotIn("SECRET_SERIAL_123", json.dumps(mtp_events))
+
+            mtp_zip = tmp_path / "mtp_bundle.zip"
+            exp_mtp = json.loads(export_companion_bundle(sessions_mtp, mtp_zip))
+            self.assertGreaterEqual(exp_mtp["exported_count"], 2)
+            with zipfile.ZipFile(mtp_zip, "r") as zf:
+                for n in zf.namelist():
+                    self.assertNotIn("SECRET_SERIAL_123", zf.read(n).decode("utf8", errors="replace"))
+
+    def test_known_answer_uses_expected_firmware_string(self) -> None:
+        ct1_dir = REPO_ROOT / "transport" / "camera_tests" / "CT1_usb_first_contact"
+        ct6_dir = REPO_ROOT / "transport" / "camera_tests" / "CT6_memory_read_check"
+        saved_path = sys.path[:]
+        try:
+            sys.path.insert(0, str(ct1_dir))
+            sys.path.insert(0, str(ct6_dir))
+            import ct1_common as c  # type: ignore[import-not-found]
+            import ct6_level1_run as R  # type: ignore[import-not-found]
+
+            prev_attrs = {
+                name: getattr(R, name)
+                for name in ("LEVEL", "DESIGN", "LIB", "LIB_SHA256", "KNOWN_LIBS",
+                             "known_answer", "check_result", "run_helper", "make_sim")
+            }
+            importlib.reload(R)
+            saved_fw = c.EXPECTED_FIRMWARE
+            saved_extracted = c.EXTRACTED
+            try:
+                with tempfile.TemporaryDirectory(prefix="og_known_answer_") as tmp:
+                    ext_dir = Path(tmp)
+                    want = b"<DeviceInfo>test-device-info</DeviceInfo>"
+                    known_path = ext_dir / R.KNOWN_FILE
+                    known_path.parent.mkdir(parents=True, exist_ok=True)
+                    known_path.write_bytes(want)
+                    c.EXTRACTED = ext_dir
+                    c.EXPECTED_FIRMWARE = "5.01"
+
+                    class _FakeSession:
+                        def __init__(self) -> None:
+                            self.messages: list[str] = []
+
+                        def say(self, msg: str) -> None:
+                            self.messages.append(msg)
+
+                        def log(self, *_args, **_kwargs) -> None:
+                            pass
+
+                    class _FakeCamera:
+                        def __init__(self, payload: bytes) -> None:
+                            self._payload = payload
+
+                        def _sendAdjustControlPacket(self, _a: int, cmd: int, _data: bytes) -> bytes:
+                            if cmd == R.GET_FILE2:
+                                return b"\x00\x00\x00\x00" + self._payload
+                            return b"\x00\x00\x00\x00"
+
+                    sess_ok = _FakeSession()
+                    R.known_answer(sess_ok, _FakeCamera(want))
+                    self.assertTrue(any("5.01" in m and "6.02" not in m for m in sess_ok.messages), sess_ok.messages)
+
+                    sess_bad = _FakeSession()
+                    with self.assertRaises(c.StopTest) as ctx:
+                        R.known_answer(sess_bad, _FakeCamera(b"wrong"))
+                    self.assertIn("5.01", str(ctx.exception))
+                    self.assertNotIn("6.02", str(ctx.exception))
+            finally:
+                c.EXPECTED_FIRMWARE = saved_fw
+                c.EXTRACTED = saved_extracted
+                for name, val in prev_attrs.items():
+                    setattr(R, name, val)
+        finally:
+            sys.path[:] = saved_path
+
 
 if __name__ == "__main__":
     unittest.main()
