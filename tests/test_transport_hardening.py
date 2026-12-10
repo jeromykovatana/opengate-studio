@@ -965,9 +965,11 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
             def __init__(self, active_result: Any) -> None:
                 self._active_result = active_result
                 self.checked_ifaces: list[int] = []
+                self.events: list[str] = []
 
             def is_kernel_driver_active(self, iface: int) -> bool:
                 self.checked_ifaces.append(iface)
+                self.events.append("verify")
                 if isinstance(self._active_result, BaseException):
                     raise self._active_result
                 return bool(self._active_result)
@@ -984,11 +986,23 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
         fake_usb_core.USBError = _FakeUSBError
         fake_usb_util = types.ModuleType("usb.util")
         claim_calls = {"n": 0}
+        release_calls = {"n": 0}
+        hook_state: dict[str, Any] = {"claim_error": None, "release_error": None}
 
         def _claim(dev: Any, iface: int) -> None:
             claim_calls["n"] += 1
+            dev.events.append("claim")
+            if hook_state["claim_error"] is not None:
+                raise hook_state["claim_error"]
+
+        def _release(dev: Any, iface: int) -> None:
+            release_calls["n"] += 1
+            dev.events.append("release")
+            if hook_state["release_error"] is not None:
+                raise hook_state["release_error"]
 
         fake_usb_util.claim_interface = _claim
+        fake_usb_util.release_interface = _release
         fake_usb_util.dispose_resources = lambda dev: None
         fake_usb_pkg = types.ModuleType("usb")
         fake_usb_pkg.core = fake_usb_core
@@ -1013,6 +1027,7 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
             msg_active = str(cm_active.exception)
             self.assertEqual(dev_active.checked_ifaces, [0])
             self.assertEqual(claim_calls["n"], 0)
+            self.assertEqual(release_calls["n"], 0)
             self.assertNotIn("macOS let go of the camera", buf_active.getvalue())
             self.assertIn("macOS 27+", msg_active)
             self.assertIn("Terminal.app", msg_active)
@@ -1023,7 +1038,7 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
                 any(e.get("kind") == "macos_detach_still_active" and e.get("interface") == 0 for e in sess_active.events)
             )
 
-            # 2. Clean detach (is_kernel_driver_active(0) == False): claims interface and reports release
+            # 2. Clean detach (is_kernel_driver_active(0) == False): probes claim+release in order and reports release
             dev_ok = _FakeDev(False)
             sess_ok = c.Session("macos27_ok", write=False, test="CT1")
             buf_ok = io.StringIO()
@@ -1032,16 +1047,19 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
                 ret_ok = s2.take_over_from_macos(sess_ok, drv_ok)
             self.assertIs(ret_ok, drv_ok)
             self.assertEqual(dev_ok.checked_ifaces, [0])
+            self.assertEqual(dev_ok.events, ["verify", "claim", "release"])
             self.assertEqual(claim_calls["n"], 1)
+            self.assertEqual(release_calls["n"], 1)
             self.assertIn("macOS let go of the camera", buf_ok.getvalue())
 
-            # 3. NotImplementedError from is_kernel_driver_active: gracefully falls through to claim_interface
+            # 3. NotImplementedError from is_kernel_driver_active: falls through to claim_interface + release_interface
             dev_ni = _FakeDev(NotImplementedError("unsupported"))
             sess_ni = c.Session("macos27_ni", write=False, test="CT1")
             buf_ni = io.StringIO()
             with contextlib.redirect_stdout(buf_ni):
                 s2.take_over_from_macos(sess_ni, _FakeDriver(dev_ni))
             self.assertEqual(claim_calls["n"], 2)
+            self.assertEqual(release_calls["n"], 2)
             self.assertIn("macOS let go of the camera", buf_ni.getvalue())
 
             # 4. USBError during is_kernel_driver_active: logs macos_detach_check_failed and stops cleanly
@@ -1051,10 +1069,59 @@ class TestWindowsEolListerStopAndMacOs27Hardening(unittest.TestCase):
             with contextlib.redirect_stdout(buf_err), self.assertRaises(c.StopTest) as cm_err:
                 s2.take_over_from_macos(sess_err, _FakeDriver(dev_err))
             self.assertEqual(claim_calls["n"], 2)
+            self.assertEqual(release_calls["n"], 2)
             self.assertNotIn("macOS let go of the camera", buf_err.getvalue())
             self.assertIn("Terminal.app", str(cm_err.exception))
             self.assertIn("Nothing was sent", str(cm_err.exception))
             self.assertTrue(any(e.get("kind") == "macos_detach_check_failed" for e in sess_err.events))
+
+            # 5. False-negative is_kernel_driver_active(0) == False with claim_interface failing (out of resources)
+            dev_claim_fail = _FakeDev(False)
+            sess_claim_fail = c.Session("macos27_claim_fail", write=False, test="CT1")
+            buf_claim_fail = io.StringIO()
+            hook_state["claim_error"] = _FakeUSBError("IOCreatePlugInInterfaceForService: out of resources")
+            try:
+                with (
+                    mock.patch.object(s2, "libusb_devices", return_value=([], [])),
+                    contextlib.redirect_stdout(buf_claim_fail),
+                    self.assertRaises(c.StopTest) as cm_claim,
+                ):
+                    s2.take_over_from_macos(sess_claim_fail, _FakeDriver(dev_claim_fail))
+            finally:
+                hook_state["claim_error"] = None
+            msg_claim = str(cm_claim.exception)
+            self.assertEqual(dev_claim_fail.checked_ifaces, [0])
+            self.assertEqual(release_calls["n"], 2)
+            self.assertNotIn("macOS let go of the camera", buf_claim_fail.getvalue())
+            self.assertIn("out of resources", msg_claim)
+            self.assertIn("Terminal.app", msg_claim)
+            self.assertIn("Use Terminal Instead", msg_claim)
+            self.assertIn("Removable Volumes", msg_claim)
+            self.assertIn("Nothing was sent", msg_claim)
+            self.assertTrue(
+                any(
+                    e.get("kind") == "macos_claim_failed"
+                    and e.get("interface") == 0
+                    and "out of resources" in e.get("error", "")
+                    for e in sess_claim_fail.events
+                )
+            )
+
+            # 6. release_interface(0) raising USBError after successful claim_interface(0) logs note and continues
+            dev_rel_err = _FakeDev(False)
+            sess_rel_err = c.Session("macos27_rel_err", write=False, test="CT1")
+            buf_rel_err = io.StringIO()
+            hook_state["release_error"] = _FakeUSBError("busy")
+            try:
+                with contextlib.redirect_stdout(buf_rel_err):
+                    s2.take_over_from_macos(sess_rel_err, _FakeDriver(dev_rel_err))
+            finally:
+                hook_state["release_error"] = None
+            self.assertEqual(dev_rel_err.events, ["verify", "claim", "release"])
+            self.assertIn("macOS let go of the camera", buf_rel_err.getvalue())
+            self.assertTrue(
+                any(e.get("kind") == "note" and "release" in e.get("text", "") for e in sess_rel_err.events)
+            )
 
 
 if __name__ == "__main__":
