@@ -3,12 +3,12 @@
 
 Generates:
   - expected_sites_ogsq_s3_v6.h            (L5/L6: 0x8c0 + 0x820 MULTI_REC NTSC/PAL, 40 cp_sites + 2 stored records)
-  - expected_mp_ogfile2560_hs_s_s3_v3.h    (V19/V20: 23.98p/25p/29.97p 149 av-cam + 12 libmpr incl. mp4_3x2 = 161 sites)
+  - expected_mp_ogfile2560_hs_s_s3_v3.h    (V19/V20: 23.98p/25p/29.97p 149 av-cam + 24 libmpr incl. mp4_3x2 = 173 sites)
   - expected_mp_ogfile2560_hs_s_s3_nometa.h (L19/L20: 23.98p/25p/29.97p fallback 149 av-cam + 4 libmpr = 153 sites)
   - expected_words_hdmi32_s3_501.h         (H16/H17: 30 aligned 4-byte ram_word entries + 15 guards)
   - expected_mp_og_highbitrate_s3_501.h    (B19/B20: 108 av-cam sites + 54 av guards + 1 libmpr ELF magic guard)
   - expected_mp_og_xavcsi_addon_s3_501.h   (I19/I20: 62 orthogonal XAVC S-I 23.98p/25p/29.97p delta sites)
-  - s3_expected.h, s3_expected.json        (s3read_v9: 25 cp_sites, 12 lm_sites, 101 av_sites)
+  - s3_expected.h, s3_expected.json        (s3read_v9: 25 cp_sites, 24 lm_sites, 101 av_sites)
 
 Enforces cross-pack disjointness so no kind==0 guard in V19/L19/B19/I19 overlaps any kind==1 site across V19/L19/B19/I19.
 """
@@ -210,7 +210,7 @@ def load_mp_pack_v19(av: bytes, lm: bytes, include_mp4: bool = True) -> dict:
             assert off not in v1_lm_offs
             assert len(old) == len(new) <= 16 and old != new and lm[off:off + len(old)] == old
             sites["libmpr.so"].append((off, old, new))
-        assert len(sites["libmpr.so"]) == 12
+        assert len(sites["libmpr.so"]) == 24
     else:
         assert len(sites["libmpr.so"]) == 4
 
@@ -256,7 +256,7 @@ def load_mp_pack_v19(av: bytes, lm: bytes, include_mp4: bool = True) -> dict:
         "sites": sites,
         "guards": {"av-cam.bin": g_av, "libmpr.so": g_lm},
         "comment": (
-            "Union of 23.98p/25p/29.97p Long-GOP (4 L1-comb + 149 av-cam) and mp4_3x2_s3_501 (8 libmpr)."
+            "Union of 23.98p/25p/29.97p Long-GOP (4 L1-comb + 149 av-cam) and mp4_3x2_s3_501 (20 libmpr)."
             if include_mp4
             else "Data-only 23.98p/25p/29.97p Long-GOP fallback (4 L1-comb + 149 av-cam)."
         ),
@@ -304,7 +304,7 @@ def load_mp_pack_i19(av: bytes, lm: bytes, v19_site_keys: set[tuple[str, int]]) 
         src = av if b == "av-cam.bin" else lm
         assert len(old) == len(new) <= 16 and old != new and src[off:off + len(old)] == old
         sites[b].append((off, old, new))
-    assert len(sites["libmpr.so"]) + len(sites["av-cam.bin"]) == 62
+    assert len(sites["libmpr.so"]) + len(sites["av-cam.bin"]) == 74
 
     g_av: list[tuple[int, bytes]] = []
     g_lm: list[tuple[int, bytes]] = []
@@ -542,7 +542,7 @@ def emit_s3_expected(cp: bytes, av: bytes, lm: bytes) -> None:
         return f"B{len(blobs) - 1}"
 
     mp4_hdr_offs = sorted(int(p["file_off"], 16) for p in mp4["patches"] if p["binary"] == "libmpr.so")
-    assert len(mp4_hdr_offs) == 8
+    assert len(mp4_hdr_offs) == 20
     hdr_expr = " || ".join(f"(off) == {o:#x}UL" for o in mp4_hdr_offs)
 
     out.append(
@@ -601,7 +601,7 @@ def emit_s3_expected(cp: bytes, av: bytes, lm: bytes) -> None:
         assert lm[off:off + len(old)] == old
         lm_entries.append((off, old, new))
     lmr = [f"    {{{off:#x}UL, {len(old)}, {blob(old)}, {blob(new)}}}," for off, old, new in sorted(lm_entries, key=lambda x: x[0])]
-    assert len(lmr) == 12 and len(avr) == 101
+    assert len(lmr) == 24 and len(avr) == 101
 
     out.append("static const struct mp_site lm_sites[] = {\n" + "\n".join(lmr) + "\n};")
     out.append("static const struct mp_site av_sites[] = {\n" + "\n".join(avr) + "\n};")
@@ -1559,7 +1559,7 @@ def main() -> None:
     print(f"wrote {h_hdr}: {n_words} words, {n_guards} guards")
 
     emit_s3_expected(cp, av, lm)
-    print("wrote s3_expected.h and s3_expected.json (s3read_v9: 25 cp_sites, 12 lm_sites, 101 av_sites)")
+    print("wrote s3_expected.h and s3_expected.json (s3read_v9: 25 cp_sites, 24 lm_sites, 101 av_sites)")
 
     emit_fused_s3(cp, av, lm, v19, b19, i19)
 

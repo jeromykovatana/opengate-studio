@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generate zv_expected.h and zv_expected.json for zvread_v4 (ZV-E1 2.02).
 
-Extends zvread_v3 to observe baseline sites + all 8 mp4_3x2 libmpr.so sites
-(12 lm_sites + 101 av_sites).
+Extends zvread_v3 to observe baseline sites + all 20 mp4_3x2 libmpr.so sites
+(24 lm_sites + 101 av_sites).
 """
 import argparse
 import hashlib
@@ -91,9 +91,13 @@ def main() -> None:
         blobs.append(f"static const unsigned char B{len(blobs)}[] = {c_bytes(b)};")
         return f"B{len(blobs) - 1}"
 
+    mp4_hdr_offs = sorted(int(p["file_off"], 16) for p in mp4["patches"] if p["binary"] == "libmpr.so")
+    assert len(mp4_hdr_offs) == 20
+    hdr_expr = " || ".join(f"(off) == {o:#x}UL" for o in mp4_hdr_offs)
     out.append(
         f'#define ZV_LABEL "{LABEL}"\n#define CP_LO {CP_LO:#x}U\n#define CP_HI {CP_HI:#x}U\n'
-        f'#define AVCAM_PHYS {AVCAM_PHYS:#x}UL\n#define AVCAM_RESERVE "{AVCAM_RESERVE}"'
+        f'#define AVCAM_PHYS {AVCAM_PHYS:#x}UL\n#define AVCAM_RESERVE "{AVCAM_RESERVE}"\n'
+        f"#define IS_MP4_HDR(off) ({hdr_expr})"
     )
     out.append(
         "struct id_file { const char *name; unsigned char sha256[32]; };\n"
@@ -158,7 +162,7 @@ def main() -> None:
         assert lm[o : o + len(old)] == old
         lm_entries.append((o, old, new))
     lm_entries.sort(key=lambda x: x[0])
-    assert len(lm_entries) == 12 and len(avr) == 101
+    assert len(lm_entries) == 24 and len(avr) == 101
     lmr = [f"    {{{o:#x}UL, {len(old)}, {blob(old)}, {blob(new)}}}," for o, old, new in lm_entries]
     out.append("static const struct mp_site lm_sites[] = {\n" + "\n".join(lmr) + "\n};")
     out.append("static const struct mp_site av_sites[] = {\n" + "\n".join(avr) + "\n};")

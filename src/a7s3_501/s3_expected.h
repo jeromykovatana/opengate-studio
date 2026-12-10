@@ -264,24 +264,48 @@ static const unsigned char B258[] = {1,192,131,82};
 static const unsigned char B259[] = {1,224,129,82};
 static const unsigned char B260[] = {1,28,162,114};
 static const unsigned char B261[] = {1,64,161,114};
-static const unsigned char B262[] = {128,190,64,121};
-static const unsigned char B263[] = {0,64,129,82};
-static const unsigned char B264[] = {32,0,128,82};
-static const unsigned char B265[] = {0,0,128,82};
-static const unsigned char B266[] = {112,8};
-static const unsigned char B267[] = {0,10};
-static const unsigned char B268[] = {112,8};
-static const unsigned char B269[] = {0,10};
-static const unsigned char B270[] = {112,8};
-static const unsigned char B271[] = {0,10};
-static const unsigned char B272[] = {112,8};
-static const unsigned char B273[] = {0,10};
+static const unsigned char B262[] = {160,255,8,169};
+static const unsigned char B263[] = {191,3,8,169};
+static const unsigned char B264[] = {226,3,21,170};
+static const unsigned char B265[] = {191,127,9,169};
+static const unsigned char B266[] = {128,186,64,121};
+static const unsigned char B267[] = {132,186,64,121};
+static const unsigned char B268[] = {191,99,2,57};
+static const unsigned char B269[] = {226,3,21,170};
+static const unsigned char B270[] = {160,115,0,185};
+static const unsigned char B271[] = {128,190,64,121};
+static const unsigned char B272[] = {128,190,64,121};
+static const unsigned char B273[] = {135,74,64,185};
+static const unsigned char B274[] = {191,3,2,57};
+static const unsigned char B275[] = {31,192,33,113};
+static const unsigned char B276[] = {160,119,0,185};
+static const unsigned char B277[] = {224,8,65,122};
+static const unsigned char B278[] = {32,0,128,82};
+static const unsigned char B279[] = {229,7,159,26};
+static const unsigned char B280[] = {191,163,2,57};
+static const unsigned char B281[] = {6,64,129,82};
+static const unsigned char B282[] = {160,227,1,57};
+static const unsigned char B283[] = {192,0,128,26};
+static const unsigned char B284[] = {128,74,64,185};
+static const unsigned char B285[] = {164,3,14,41};
+static const unsigned char B286[] = {191,175,0,185};
+static const unsigned char B287[] = {165,31,15,41};
+static const unsigned char B288[] = {160,127,0,185};
+static const unsigned char B289[] = {191,87,0,249};
+static const unsigned char B290[] = {112,8};
+static const unsigned char B291[] = {0,10};
+static const unsigned char B292[] = {112,8};
+static const unsigned char B293[] = {0,10};
+static const unsigned char B294[] = {112,8};
+static const unsigned char B295[] = {0,10};
+static const unsigned char B296[] = {112,8};
+static const unsigned char B297[] = {0,10};
 #define S3_LABEL "s3read_v9"
 #define CP_LO 0xc0000U
 #define CP_HI 0x2100000U
 #define AVCAM_PHYS 0x401000000UL
 #define AVCAM_RESERVE "@0x401000000"
-#define IS_MP4_HDR(off) ((off) == 0x223884UL || (off) == 0x2239e0UL || (off) == 0x223cc4UL || (off) == 0x223d10UL || (off) == 0x2260ccUL || (off) == 0x2260d0UL || (off) == 0x254110UL || (off) == 0x25411cUL)
+#define IS_MP4_HDR(off) ((off) == 0x223884UL || (off) == 0x2239e0UL || (off) == 0x223cc4UL || (off) == 0x223d10UL || (off) == 0x2260ccUL || (off) == 0x2260d0UL || (off) == 0x2540f8UL || (off) == 0x2540fcUL || (off) == 0x254100UL || (off) == 0x254108UL || (off) == 0x25410cUL || (off) == 0x254110UL || (off) == 0x254114UL || (off) == 0x254118UL || (off) == 0x25411cUL || (off) == 0x254120UL || (off) == 0x254124UL || (off) == 0x254128UL || (off) == 0x25412cUL || (off) == 0x254130UL)
 struct id_file { const char *name; unsigned char sha256[32]; };
 struct id_page { unsigned int address; unsigned char sha256[32]; };
 struct cp_site { const char *name; unsigned int address, length; const unsigned char *stock, *target; int soft; };
@@ -333,12 +357,24 @@ static const struct mp_site lm_sites[] = {
     {0x223d10UL, 4, B256, B257},
     {0x2260ccUL, 4, B258, B259},
     {0x2260d0UL, 4, B260, B261},
-    {0x254110UL, 4, B262, B263},
-    {0x25411cUL, 4, B264, B265},
-    {0x2d440eUL, 2, B266, B267},
-    {0x2d443eUL, 2, B268, B269},
-    {0x2d4486UL, 2, B270, B271},
-    {0x2d44b6UL, 2, B272, B273},
+    {0x2540f8UL, 4, B262, B263},
+    {0x2540fcUL, 4, B264, B265},
+    {0x254100UL, 4, B266, B267},
+    {0x254108UL, 4, B268, B269},
+    {0x25410cUL, 4, B270, B271},
+    {0x254110UL, 4, B272, B273},
+    {0x254114UL, 4, B274, B275},
+    {0x254118UL, 4, B276, B277},
+    {0x25411cUL, 4, B278, B279},
+    {0x254120UL, 4, B280, B281},
+    {0x254124UL, 4, B282, B283},
+    {0x254128UL, 4, B284, B285},
+    {0x25412cUL, 4, B286, B287},
+    {0x254130UL, 4, B288, B289},
+    {0x2d440eUL, 2, B290, B291},
+    {0x2d443eUL, 2, B292, B293},
+    {0x2d4486UL, 2, B294, B295},
+    {0x2d44b6UL, 2, B296, B297},
 };
 static const struct mp_site av_sites[] = {
     {0x38d8f8UL, 16, B48, B49},

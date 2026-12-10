@@ -24,9 +24,9 @@
       "guards": 31
     },
     "libmpr.so": {
-      "sites": 13,
-      "bytes": 44,
-      "guards": 19
+      "sites": 25,
+      "bytes": 92,
+      "guards": 21
     }
   },
   "patches": [
@@ -897,18 +897,114 @@
     {
       "binary": "libmpr.so",
       "kind": "L4-nrt",
+      "file_off": "0x252fc4",
+      "old": "a0ff08a9",
+      "new": "bf0308a9",
+      "note": "Zeroes b_pixelAspectValid ([x29,#0x80]) and stores empty std::string._M_p ([x29,#0x88]=x29+0x98)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fc8",
+      "old": "e20315aa",
+      "new": "bf7f09a9",
+      "note": "Zeroes std::string._M_string_length ([x29,#0x90]) and SSO buffer NUL ([x29,#0x98])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fcc",
+      "old": "80ba4079",
+      "new": "84ba4079",
+      "note": "Loads pixel width into caller-saved w4 (mov w1, #-1 at -0x0c stays untouched)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fd4",
+      "old": "bf630239",
+      "new": "e20315aa",
+      "note": "Sets arg2 (x2 = &VideoLayout = x29+0x70)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fd8",
+      "old": "a07300b9",
+      "new": "80be4079",
+      "note": "Loads stock height (2160/1080/720/4320) after SetVideoFrame has already succeeded"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
       "file_off": "0x252fdc",
       "old": "80be4079",
-      "new": "00408152",
-      "note": "NrtMetaWrapper::Init numOfVerticalLine = #0xa00"
+      "new": "874a40b9",
+      "note": "Loads aspectRatio enum into caller-saved w7 (1=\"16:9\", 2=\"256:135\")"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fe0",
+      "old": "bf030239",
+      "new": "1fc02171",
+      "note": "Tests height == 2160 (0x870)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fe4",
+      "old": "a07700b9",
+      "new": "e008417a",
+      "note": "Z=1 iff (height == 2160 && aspectRatio == 1); Z=0 for 1080p, 720p, DCI 4K (aspectRatio=2), 8K"
     },
     {
       "binary": "libmpr.so",
       "kind": "L4-nrt",
       "file_off": "0x252fe8",
       "old": "20008052",
-      "new": "00008052",
-      "note": "NrtMetaWrapper::Init b_aspectValid = 0 (preserve rtmd gyro)"
+      "new": "e5079f1a",
+      "note": "b_aspectValid = 0 iff (height == 2160 && aspectRatio == 1), else 1 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252fec",
+      "old": "bfa30239",
+      "new": "06408152",
+      "note": "Loads 2560 constant into caller-saved w6 (preserves NZCV)"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252ff0",
+      "old": "a0e30139",
+      "new": "c000801a",
+      "note": "numOfVerticalLine = 2560 iff (height == 2160 && aspectRatio == 1), else original height"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252ff4",
+      "old": "804a40b9",
+      "new": "a4030e29",
+      "note": "Stores VideoLayout.pixel ([x29,#0x70]) and VideoLayout.numOfVerticalLine ([x29,#0x74])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252ff8",
+      "old": "bfaf00b9",
+      "new": "a51f0f29",
+      "note": "Stores VideoLayout.b_aspectValid ([x29,#0x78]) and VideoLayout.aspectRatio ([x29,#0x7c])"
+    },
+    {
+      "binary": "libmpr.so",
+      "kind": "L4-nrt",
+      "file_off": "0x252ffc",
+      "old": "a07f00b9",
+      "new": "bf5700f9",
+      "note": "Zeroes trailing VideoLayout optional flag+value ([x29,#0xa8..#0xaf]) before SetVideoLayout"
     },
     {
       "binary": "libmpr.so",
@@ -1210,15 +1306,27 @@
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x252fcc",
-      "bytes": "80ba407901008012bf630239a07300b9",
-      "note": "code guard near 0x252fdc"
+      "file_off": "0x252fbc",
+      "bytes": "a0a20091e3031aaa",
+      "note": "pre-site 8B guard before guarded NrtMetaWrapper::Init block"
     },
     {
       "binary": "libmpr.so",
-      "file_off": "0x252fec",
-      "bytes": "bfa30239a0e30139804a40b9bfaf00b9",
-      "note": "code guard near 0x252fe8"
+      "file_off": "0x252fd0",
+      "bytes": "01008012",
+      "note": "untouched mov w1, #-1 inside guarded NrtMetaWrapper::Init span"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x253000",
+      "bytes": "c00640f9",
+      "note": "post-site 4B ldr x0, [x22, #8] guard after guarded NrtMetaWrapper::Init block"
+    },
+    {
+      "binary": "libmpr.so",
+      "file_off": "0x253008",
+      "bytes": "f303002aa06f40b91f000071",
+      "note": "post-call 12B guard after SetVideoLayout call"
     },
     {
       "binary": "libmpr.so",

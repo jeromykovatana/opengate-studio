@@ -75,15 +75,15 @@ static const char *preflight_verdict(const struct preflight_counts *c)
         c->oz_target == 0 && (c->oz_stock + c->oz_runtime == 1) &&
         (c->ozg_stock + c->ozg_runtime == 2) &&
         c->mp_base_stock == 105 && c->mp_base_target == 0 &&
-        c->mp_hdr_stock == 8 && c->mp_hdr_target == 0)
+        c->mp_hdr_stock == 20 && c->mp_hdr_target == 0)
         return "\nVERDICT READY (stock preflight)\n";
     if (c->cp_og_target == 21 && c->cp_og_stock == 0 &&
         c->sr_stock == 0 && (c->sr_target + c->sr_runtime == 1) &&
         c->oz_target == 1 && c->oz_stock == 0 &&
         c->ozg_stock == 2 &&
         c->mp_base_target == 105 && c->mp_base_stock == 0 &&
-        ((c->mp_hdr_target == 8 && c->mp_hdr_stock == 0) ||
-         (c->mp_hdr_stock == 8 && c->mp_hdr_target == 0)))
+        ((c->mp_hdr_target == 20 && c->mp_hdr_stock == 0) ||
+         (c->mp_hdr_stock == 20 && c->mp_hdr_target == 0)))
         return "\nVERDICT READY (open gate applied)\n";
     return "\nVERDICT NOT READY\n";
 }

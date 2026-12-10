@@ -48,6 +48,8 @@ def main() -> None:
         ("N17", 17, "Put back Spatial + Temporal NR Off (nr_off_a6700_200)"),
         ("Q19", 19, "Fused Safe Daily single-pass apply (L13 + L5/L6 + L16 + S16 + V19)"),
         ("Q20", 20, "Fused Safe Daily single-pass put back (V20 + S17 + L17 + L6 + L14)"),
+        ("L41", 41, "Standalone: apply 1080p 50p/60p 6K oversampling 0x0B20->0x0820 (credit: gudelgado1, GPL-3.0; refuses Open Gate)"),
+        ("L42", 42, "Standalone: put back stock 1080p 50p/60p 0x0820->0x0B20 (fhd60_oversample_a6700_200)"),
     ]
     steps = {}
     for code, level, summary in step_specs:
@@ -68,7 +70,7 @@ def main() -> None:
             "required": False,
             "apply_steps": ["V19"],
             "putback_steps": ["V20"],
-            "summary": "Patches av-cam.bin (23.98p/25p/29.97p/50p UseCore=2 + S-I) and libmpr.so (COMB + 9 MP4/NRT/playback/level/CompareResolution sites)",
+            "summary": "Patches av-cam.bin (23.98p/25p/29.97p/50p UseCore=2 + S-I) and libmpr.so (COMB + 21 MP4/guarded-NRT/playback/level/CompareResolution sites)",
         },
         "screen_3x2": {
             "label": "3:2 Rear LCD Fill & Focus Frames",
@@ -92,6 +94,17 @@ def main() -> None:
             "apply_steps": ["N16"],
             "putback_steps": ["N17"],
             "summary": "Disables CAMNRS spatial NR and CamNrv temporal NR in coprocessor RAM",
+        },
+        "fhd60_oversample": {
+            "label": "1080p 50p/60p 6K Oversampling (Standalone, gudelgado1)",
+            "required": False,
+            "default_enabled": False,
+            "standalone": True,
+            "conflicts_with": ["core_open_gate", "mp4_3x2", "screen_3x2", "v60_cardspeed", "nr_off"],
+            "credit": "gudelgado1 (GPL-3.0, fx30-open-gate-test PR #34)",
+            "apply_steps": ["L41"],
+            "putback_steps": ["L42"],
+            "summary": "Standalone: redirects 1080p 59.94p/50p drive mode 0x0B20 (1984x1116 3x3 skip) -> 0x0820 (5952x3348 6K 1:1 readout) on stock sensor window; mutually exclusive with core_open_gate",
         },
     }
 
