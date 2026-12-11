@@ -346,9 +346,39 @@ No. Leave a normal formatted SD or CFexpress card in **Slot 1** only so the came
 
 ---
 
+## Opt-In Persistent Mode (BIONZ XR V8 — `persistent/`)
+
+By default, all Studio kits in `kits/*` (including the macOS SwiftUI app and Android companion APK) remain **100% Volatile RAM Only (`persistent_writes: false`)**.
+
+For users who want Open Gate armed across battery swaps via **`C1` 1.5s hold**, an isolated, opt-in **Persistent V8** package is available under [`persistent/`](persistent/README.md) and `cli/studio_cli.py persistent` (modeled on [`ImweBa/fx3a-open-gate`](https://github.com/ImweBa/fx3a-open-gate), GPLv3):
+
+| Body | Firmware | Status | Summary |
+|---|---|---|---|
+| **Sony ZV-E1** | **`2.02` (NTSC 60 Hz)** | ✅ **Live Hardware-Verified (2026-12-10)** | Verified end-to-end on physical hardware: `compat` (`COMPAT=YES`, `60/60` guards, `552` stock sites `READY`, `dmmwb` `stock(10MB)`) -> `probe` (`0x66`) -> `ramtest` (`C1` toggle + `3840×2560` `SAR 1:1 / DAR 3:2` XAVC S-I `23.98p` @ `228.9 Mbps` with intact `rtmd` gyro + 10s battery-pull revert) -> `install` (`LIVE_SELFCHECK_GATE: PASS`, `/setting/opengated`, exact `1,475 B` in-place `/usr/bin/startBTCore.sh`) -> **persistent `C1` toggle verified after 10s battery-pull cold boot**. |
+| **Sony FX3** | **`7.02`** | 🧪 **Offline-Verified / Awaiting Live HW Test** | `6/6` simulated USB modes + `15/15` USB safety refusals + host Rules A–E tests passed (`avdec32_fx3_v2` playback fix included); live hardware test pending. |
+
+```bash
+# List persistent targets and verify all 12 SHA-256 helper pins offline
+python3 cli/studio_cli.py persistent --list --json
+
+# Offline selftest (simulated USB + 15/15 safety refusals, 0 USB contact)
+for m in compat probe ramtest status install uninstall; do
+  python3 cli/studio_cli.py persistent --body zve1_202 --mode "$m" --selftest --json
+done
+```
+
+**Mandatory Safety Rules:**
+- **Zero Sony ELF edits on flash:** Never modifies `appFw.so`, `im.elf`, `av-cam.bin`, or `libmpr.so` on flash; modifies only `/setting/opengated` + exact-length in-place `/usr/bin/startBTCore.sh` (and includes self-contained `uninstall` restoring 100% stock bytes).
+- **Required live order:** Always run `compat` -> `probe` -> volatile `ramtest` (battery pull reverts) on your exact body before running `install --go` (requires **Bluetooth ON** + typed confirmation `FLASH ZVE1` / `FLASH FX3`).
+- **ZV-E1 frame rate limit:** Shoot **23.98p (NTSC)** or **25p (PAL)** only (`29.97p` / `50p` / `60p` / `120p` are unsupported).
+- **macOS & emergency recovery:** Run `.command` launchers directly from `Terminal.app` (for macOS *Removable Volumes* permission) over a direct USB-C port. Without a cable, booting twice consecutively with **no SD card inserted** triggers Rule A automatic removal of `/setting/opengated`.
+
+---
+
 ## Credits, License & Legal
 
 - **Original Open-Gate Research & Volatile RAM Loader:** [ArcaneLantern](https://github.com/ArcaneLantern) (`a7iv-open-gate-test`, `a7siii-open-gate-test`, `fx3-open-gate-test`, `zve1-open-gate-test`)
+- **Persistent Userspace V8 Pattern & Rules A–E Spine:** [ImweBa/fx3a-open-gate](https://github.com/ImweBa/fx3a-open-gate) (GPLv3)
 - **Sony USB Service Protocol Tooling:** [ma1co/Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored MIT components in `transport/third_party/sony-pmca-re`)
 - **License & Notices:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

@@ -70,6 +70,14 @@ SOFTWARE.
 
 The Studio prototype keeps only the runtime canvas/module code and adds ZV-E1-specific relocation mappings, fail-closed DISP guards, and read-only OPD discovery. Pilot's persistent AP/CP installers, firmware flashing commands, bootstrap image patches, and `nflasha5`/WBI write paths are **not included or used**. All prototype camera changes remain volatile-RAM-only.
 
+### D. Opt-In Persistent V8 Architecture (`persistent/`)
+
+Files under `persistent/` (opt-in `cli/studio_cli.py persistent`, licensed under **GNU GPL v3**) adapt:
+
+- [`ImweBa/fx3a-open-gate`](https://github.com/ImweBa/fx3a-open-gate) (GNU GPL v3): persistent userspace daemon pattern, exact-length in-place `/usr/bin/startBTCore.sh` boot hook, `C1` long-press toggle, installer/uninstaller structure, and Rules A–E anti-brick spine (`og_safety.c`).
+- [`ArcaneLantern/fx3-open-gate-test`](https://github.com/ArcaneLantern/fx3-open-gate-test) and [`ArcaneLantern/zve1-open-gate-test`](https://github.com/ArcaneLantern/zve1-open-gate-test) (GNU GPL v3): FX3 `7.02` & ZV-E1 `2.02` offset tables, DMM raw write buffer resizing logic, L5 stored-record handling, and CT6 transport helpers.
+- **Factory recovery bytes notice:** `persistent/*/build/og_bt_stock.h` (and `libJit_*_uninstall.so`) embed Sony's unmodified stock `/usr/bin/startBTCore.sh` script (`503 B` for FX3 `7.02`, `1,475 B` for ZV-E1 `2.02`) solely so `uninstall` can restore exact factory files in-place even after a camera Settings Reset wipes `/setting`. Those original factory script bytes remain Sony's property.
+
 ### D. Maximapple — `ddxbase` Open-Gate Dead/Hot-Pixel Fix (GNU GPL v3)
 
 The `ddxbase` modular pack (`designs/ddxbase_*.json`, `src/ddxbase/`, and `libJit_*_{U16,U17,W16,W17}.so`) integrates the root-cause analysis, atomic 2-step Thumb-2 BASE (`0x8000`) defect-table redirect design (including the FX30 sub-quad `-(x_off & 3)` shifter and IMX510 `4224x2816` `+8`-row `rect.y_off` fix), and hardware A/B proofs on ZV-E1 `2.02` (`zve1#34`, `zve1#49`) and FX30 `6.01` (`fx30#35`, `fx30#46`) contributed by **Maximapple** (`jeromykovatana/opengate-studio#10`; upstream PRs `zve1#34`/`#49`, `fx3#24`, `a7siii#14`, `a7iv#20`, `fx30#35`) under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. All changes execute strictly in volatile coprocessor RAM.

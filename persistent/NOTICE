@@ -1,0 +1,50 @@
+persistent-open-gate (FX3 7.02 & ZV-E1 2.02)
+============================================
+
+This project is free software released under the GNU General Public License
+version 3 (see the LICENSE file). It is a derivative work adapting site data,
+record definitions, ported helper code, DMM buffer engine, and loader-safety
+rules from the GPL v3 upstream kits and ImweBa's persistent daemon architecture.
+
+Copyright notices
+-----------------
+
+Copyright (C) 2026 jeromykovatana / Camera Upgrades
+  - Multi-body parameterization for FX3 7.02 and ZV-E1 2.02, ZV-E1 DMM raw
+    write buffer engine integration in opengated, ZV-E1 exact 1475-byte
+    in-place startBTCore.sh boot hook, offline site/guard/DMM header generator,
+    and standalone host safety test suite.
+
+Copyright (C) 2026 ImweBa (https://github.com/ImweBa/fx3a-open-gate, GPL v3)
+  - Permanent-loader packaging, in-place startBTCore.sh boot hook pattern,
+    C1 1.5s hold toggle, two-state daemon architecture, installer/uninstaller,
+    and A-E anti-brick spine (og_safety.h / og_safety.c).
+
+Copyright (C) the contributors of ArcaneLantern/fx3-open-gate-test and
+ArcaneLantern/zve1-open-gate-test (GPL v3)
+  https://github.com/ArcaneLantern/fx3-open-gate-test
+  https://github.com/ArcaneLantern/zve1-open-gate-test
+  - Open-gate / output-size / encoder / rear-screen / XAVC S-I / playback /
+    DMM raw-write-buffer site designs, stored-record definitions, readcheck
+    record resolver & DMM unit-object busy check, av-cam level-29/30 code-write
+    method, USB helper protocol and runners, and loader-safety rules A-E.
+  - Contributors credited upstream include Chris Seibel (Seibeltron),
+    jeromykovatana, and ProjectFaceroll.
+
+Third-party dependency
+----------------------
+
+Sony-PMCA-RE  -  Copyright (c) 2015 ma1co  -  MIT License
+  https://github.com/ma1co/Sony-PMCA-RE
+  OpenGate Studio invokes its vendored MIT components in
+  transport/third_party/sony-pmca-re/ (SHA-256 pinned in PINNED.json) to
+  enter service mode over USB and upload each helper library.
+
+Sony's factory file (unmodified, included for recovery only)
+------------------------------------------------------------
+
+The uninstall helper libraries embed Sony's unmodified factory
+/usr/bin/startBTCore.sh (503 bytes for FX3 7.02, 1,475 bytes for ZV-E1 2.02)
+solely so uninstall can restore the camera's exact factory file in-place even
+if a camera factory reset wiped /setting. These bytes remain Sony's property
+and are not covered by this project's GPL v3 license.

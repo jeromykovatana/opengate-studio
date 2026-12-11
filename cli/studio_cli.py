@@ -26,6 +26,7 @@ import bionz_clip_check as bcc  # noqa: E402
 import studio_cineprobe  # noqa: E402
 import studio_conformance  # noqa: E402
 import studio_creator  # noqa: E402
+import studio_persistent  # noqa: E402
 import studio_report  # noqa: E402
 
 try:
@@ -1507,6 +1508,23 @@ def cmd_diff_cineprobe(path_a: Path, path_b: Path, body: str | None) -> tuple[in
         return 2, {"ok": False, "error": str(err)}
 
 
+def cmd_persistent(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
+    if args.list:
+        payload = studio_persistent.list_targets()
+        return (0 if payload.get("ok", False) else 1), payload
+    if not args.body:
+        return 2, {"ok": False, "error": "--body is required unless --list is passed"}
+    return studio_persistent.run_mode(
+        args.body,
+        args.mode,
+        go=args.go,
+        selftest=args.selftest,
+        confirm=args.confirm,
+        session_dir=args.session_dir,
+        quiet=True,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", action="store_true", help="Output JSON")
@@ -1666,6 +1684,16 @@ def main(argv: list[str] | None = None) -> int:
     p_cdiff.add_argument("--body", default=None)
     p_cdiff.add_argument("--json", action="store_true")
 
+    p_pers = sub.add_parser("persistent", help="Opt-in V8 persistent open-gate tools (ZV-E1 2.02 HW-verified, FX3 7.02 offline-verified)")
+    p_pers.add_argument("--list", action="store_true", help="List supported persistent targets, status, and pinned SHA-256 checks")
+    p_pers.add_argument("--body", choices=tuple(studio_persistent.PERSISTENT_TARGETS.keys()), default=None)
+    p_pers.add_argument("--mode", choices=studio_persistent.MODES, default="compat")
+    p_pers.add_argument("--selftest", action="store_true", help="Run offline simulated USB + 15/15 safety refusal checks")
+    p_pers.add_argument("--go", action="store_true", help="Execute live USB session (default is offline selftest)")
+    p_pers.add_argument("--confirm", default=None, help="Typed install confirmation phrase ('FLASH ZVE1' or 'FLASH FX3')")
+    p_pers.add_argument("--session-dir", type=Path, default=None)
+    p_pers.add_argument("--json", action="store_true")
+
     args = ap.parse_args(argv)
     if args.cmd == "list-bodies":
         rc, payload = cmd_list_bodies()
@@ -1715,6 +1743,8 @@ def main(argv: list[str] | None = None) -> int:
         rc, payload = cmd_inspect_cineprobe(args.result_path, args.body)
     elif args.cmd == "diff-cineprobe":
         rc, payload = cmd_diff_cineprobe(args.path_a, args.path_b, args.body)
+    elif args.cmd == "persistent":
+        rc, payload = cmd_persistent(args)
     else:
         rc, payload = 2, {"ok": False, "error": f"Unsupported command {args.cmd}"}
 

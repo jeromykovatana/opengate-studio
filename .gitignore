@@ -31,3 +31,6 @@ android/app/build/
 android/local.properties
 android/app/src/main/assets/opengate_kit.zip
 android/app/src/main/assets/payload_manifest.json
+
+# Live persistent session logs (NEVER commit)
+persistent/*/out/
